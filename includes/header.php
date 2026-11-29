@@ -7,6 +7,7 @@ $isAbout = ($currentPage === 'about');
 $isHome = ($currentPage === 'home');
 $isCart = ($currentPage === 'cart');
 $isFaq = ($currentPage === 'faq');
+$isTrack = ($currentPage === 'track' || $currentPage === 'track-order');
 $homePath = !$isHome ? '/' : '';
 
 if (!class_exists('Nutronyx\Services\CartService')) {
@@ -72,6 +73,7 @@ $isAnnouncementActive = (!empty($announcement) && !empty($announcement['is_enabl
                 <ul class="nav-list">
                     <li class="nav-item"><a href="<?= $homePath ?>#home" class="nav-link <?= $isHome ? 'active' : '' ?>">Home</a></li>
                     <li class="nav-item"><a href="shop" class="nav-link <?= $isShop ? 'active' : '' ?>">Shop</a></li>
+                    <li class="nav-item"><a href="track-order" class="nav-link <?= $isTrack ? 'active' : '' ?>">Track Order</a></li>
                     <li class="nav-item"><a href="about" class="nav-link <?= $isAbout ? 'active' : '' ?>">About</a></li>
                     <li class="nav-item"><a href="partner" class="nav-link <?= $isPartner ? 'active' : '' ?>">Become A Partner</a></li>
                     <li class="nav-item"><a href="contact" class="nav-link <?= $isContact ? 'active' : '' ?>">Contact</a></li>

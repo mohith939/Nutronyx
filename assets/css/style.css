@@ -224,7 +224,7 @@ button {
     display: flex;
     align-items: center;
     list-style: none;
-    gap: 40px;
+    gap: clamp(16px, 1.8vw, 32px);
 }
 
 .nav-link {

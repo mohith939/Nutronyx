@@ -2,7 +2,7 @@
 /**
  * NUTRONYX — Real-Time Ekart Logistics Order Tracking Portal
  * Live synchronized with Ekart Logistics Enterprise Gateway
- * Supports verification via Order Number + Mobile, or directly via Ekart AWB
+ * Supports verification via Order Number ONLY, Mobile Number ONLY, or Ekart AWB ONLY
  */
 
 declare(strict_types=1);
@@ -13,6 +13,8 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_start();
 }
 
+$currentPage = 'track';
+
 use Nutronyx\Database;
 use Nutronyx\Context;
 use Nutronyx\Services\OrderService;
@@ -21,49 +23,51 @@ use Nutronyx\Services\EkartLogisticsService;
 $db = Database::getConnection();
 
 // Helper to load order, items, shipment and perform live sync with Ekart
-function loadOrderTrackingDetails(PDO $db, string $orderId, bool $doLiveSync = true): ?array {
-    $stmt = $db->prepare("
-        SELECT o.*, c.name as customer_name
-        FROM orders o
-        JOIN customers c ON o.customer_id = c.id
-        WHERE o.id = :oid
-    ");
-    $stmt->execute([':oid' => $orderId]);
-    $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$order) return null;
+if (!function_exists('loadOrderTrackingDetails')) {
+    function loadOrderTrackingDetails(PDO $db, string $orderId, bool $doLiveSync = true): ?array {
+        $stmt = $db->prepare("
+            SELECT o.*, c.name as customer_name
+            FROM orders o
+            JOIN customers c ON o.customer_id = c.id
+            WHERE o.id = :oid
+        ");
+        $stmt->execute([':oid' => $orderId]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$order) return null;
 
-    $iStmt = $db->prepare("SELECT sku, title, quantity, total_amount FROM order_items WHERE order_id = :oid");
-    $iStmt->execute([':oid' => $order['id']]);
-    $order['items'] = $iStmt->fetchAll(PDO::FETCH_ASSOC);
+        $iStmt = $db->prepare("SELECT sku, title, quantity, total_amount FROM order_items WHERE order_id = :oid");
+        $iStmt->execute([':oid' => $order['id']]);
+        $order['items'] = $iStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $sStmt = $db->prepare("SELECT * FROM shipments WHERE order_id = :oid ORDER BY shipped_at DESC LIMIT 1");
-    $sStmt->execute([':oid' => $order['id']]);
-    $order['shipment'] = $sStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        $sStmt = $db->prepare("SELECT * FROM shipments WHERE order_id = :oid ORDER BY shipped_at DESC LIMIT 1");
+        $sStmt->execute([':oid' => $order['id']]);
+        $order['shipment'] = $sStmt->fetch(PDO::FETCH_ASSOC) ?: null;
 
-    $order['sync_result'] = null;
-    if ($doLiveSync && $order['shipment'] && !empty($order['shipment']['tracking_number'])) {
-        try {
-            $syncRes = OrderService::syncEkartStatus($order['id']);
-            $order['sync_result'] = $syncRes;
-            // Reload updated order & shipment
-            $stmt->execute([':oid' => $orderId]);
-            $order = $stmt->fetch(PDO::FETCH_ASSOC);
-            $order['items'] = $iStmt->fetchAll(PDO::FETCH_ASSOC);
-            $sStmt->execute([':oid' => $order['id']]);
-            $order['shipment'] = $sStmt->fetch(PDO::FETCH_ASSOC) ?: null;
-        } catch (\Throwable $ignore) {}
+        $order['sync_result'] = null;
+        if ($doLiveSync && $order['shipment'] && !empty($order['shipment']['tracking_number'])) {
+            try {
+                $syncRes = OrderService::syncEkartStatus($order['id']);
+                $order['sync_result'] = $syncRes;
+                // Reload updated order & shipment
+                $stmt->execute([':oid' => $orderId]);
+                $order = $stmt->fetch(PDO::FETCH_ASSOC);
+                $order['items'] = $iStmt->fetchAll(PDO::FETCH_ASSOC);
+                $sStmt->execute([':oid' => $order['id']]);
+                $order['shipment'] = $sStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            } catch (\Throwable $ignore) {}
+        }
+
+        // Fetch live checkpoints from order_timeline
+        $tlStmt = $db->prepare("
+            SELECT * FROM order_timeline 
+            WHERE order_id = :oid AND event_type IN ('EKART_UPDATE', 'FULFILLMENT') 
+            ORDER BY created_at DESC, id DESC
+        ");
+        $tlStmt->execute([':oid' => $order['id']]);
+        $order['ekart_checkpoints'] = $tlStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return $order;
     }
-
-    // Fetch live checkpoints from order_timeline
-    $tlStmt = $db->prepare("
-        SELECT * FROM order_timeline 
-        WHERE order_id = :oid AND event_type IN ('EKART_UPDATE', 'FULFILLMENT') 
-        ORDER BY created_at DESC, id DESC
-    ");
-    $tlStmt->execute([':oid' => $order['id']]);
-    $order['ekart_checkpoints'] = $tlStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    return $order;
 }
 
 // -------------------------------------------------------------------------
@@ -84,16 +88,18 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'live_track') {
         $stmt = $db->prepare("SELECT order_id FROM shipments WHERE UPPER(tracking_number) = UPPER(:awb) ORDER BY shipped_at DESC LIMIT 1");
         $stmt->execute([':awb' => $reqAwb]);
         $targetOrderId = $stmt->fetchColumn() ?: null;
-    } elseif (!empty($reqOrderNum) && !empty($reqMobile)) {
-        $stmt = $db->prepare("SELECT id, shipping_phone FROM orders WHERE UPPER(order_number) = UPPER(:onum) LIMIT 1");
-        $stmt->execute([':onum' => $reqOrderNum]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row) {
-            $c1 = preg_replace('/\D/', '', (string)$row['shipping_phone']);
-            $c2 = preg_replace('/\D/', '', $reqMobile);
-            if (substr($c1, -10) === substr($c2, -10)) {
-                $targetOrderId = $row['id'];
-            }
+    } elseif (!empty($reqOrderNum)) {
+        $cleanOnum = str_replace(['-', ' '], '', strtoupper($reqOrderNum));
+        $stmt = $db->prepare("SELECT id FROM orders WHERE UPPER(order_number) = UPPER(:onum) OR UPPER(REPLACE(order_number, '-', '')) = :cleanOnum ORDER BY created_at DESC LIMIT 1");
+        $stmt->execute([':onum' => $reqOrderNum, ':cleanOnum' => $cleanOnum]);
+        $targetOrderId = $stmt->fetchColumn() ?: null;
+    } elseif (!empty($reqMobile)) {
+        $cleanMobile = preg_replace('/\D/', '', $reqMobile);
+        if (strlen($cleanMobile) >= 10) {
+            $last10 = substr($cleanMobile, -10);
+            $stmt = $db->prepare("SELECT id FROM orders WHERE shipping_phone LIKE :p ORDER BY created_at DESC LIMIT 1");
+            $stmt->execute([':p' => '%' . $last10]);
+            $targetOrderId = $stmt->fetchColumn() ?: null;
         }
     }
 
@@ -158,22 +164,46 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === 'live_track') {
 }
 
 // -------------------------------------------------------------------------
-// Standard Page GET / POST Query Resolution
+// Standard Page GET / POST Query Resolution (ANY ONE FIELD WORKS INDEPENDENTLY)
 // -------------------------------------------------------------------------
+$searchQuery = trim((string)($_GET['q'] ?? $_GET['query'] ?? $_POST['query'] ?? ''));
 $orderNumber = trim((string)($_GET['order_number'] ?? $_GET['order'] ?? $_POST['order_number'] ?? ''));
 $mobileNumber = trim((string)($_GET['mobile'] ?? $_GET['phone'] ?? $_POST['mobile'] ?? ''));
 $awbNumber = trim((string)($_GET['awb'] ?? $_GET['tracking_number'] ?? $_GET['tracking_id'] ?? $_POST['awb'] ?? ''));
 
-// Detect if user typed an Ekart AWB into the order number input field
+// If user typed into a generic query field, smart-detect its type
+if (!empty($searchQuery)) {
+    $cleanQuery = trim($searchQuery);
+    $digitsOnly = preg_replace('/\D/', '', $cleanQuery);
+    if (str_starts_with(strtoupper($cleanQuery), 'LUAP') || str_starts_with(strtoupper($cleanQuery), 'EKT') || (strlen($digitsOnly) >= 12 && strlen($cleanQuery) >= 12)) {
+        $awbNumber = $cleanQuery;
+    } elseif (strlen($digitsOnly) === 10 || (strlen($digitsOnly) > 10 && (str_starts_with($digitsOnly, '91') || str_starts_with($digitsOnly, '0')))) {
+        $mobileNumber = $cleanQuery;
+    } else {
+        $orderNumber = $cleanQuery;
+    }
+}
+
+// Auto-detect if user typed an Ekart AWB into the order number input field
 if (empty($awbNumber) && !empty($orderNumber) && (str_starts_with(strtoupper($orderNumber), 'LUAP') || str_starts_with(strtoupper($orderNumber), 'EKT') || strlen($orderNumber) >= 14)) {
     $awbNumber = $orderNumber;
+    $orderNumber = '';
+}
+
+// Auto-detect if user typed a 10-digit phone number into the order number field
+if (empty($mobileNumber) && !empty($orderNumber) && preg_match('/^\+?[0-9]{10,13}$/', str_replace([' ', '-'], '', $orderNumber))) {
+    $mobileNumber = $orderNumber;
+    $orderNumber = '';
 }
 
 $matchedOrder = null;
+$userOrdersForPhone = [];
 $error = '';
+$activeSearchMode = 'order'; // 'order', 'mobile', or 'awb'
 
 if (!empty($awbNumber)) {
-    // 1. Direct search by Ekart AWB / Tracking number
+    // 1. Direct search by Ekart AWB / Tracking number ONLY
+    $activeSearchMode = 'awb';
     $stmt = $db->prepare("SELECT order_id FROM shipments WHERE UPPER(tracking_number) = UPPER(:awb) ORDER BY shipped_at DESC LIMIT 1");
     $stmt->execute([':awb' => $awbNumber]);
     $oid = $stmt->fetchColumn();
@@ -183,24 +213,58 @@ if (!empty($awbNumber)) {
             $orderNumber = $matchedOrder['order_number'];
         }
     } else {
-        $error = 'No shipment found matching Ekart AWB ' . htmlspecialchars($awbNumber) . '. Please verify your AWB or enter your Nutronyx Order Number and Phone.';
+        $error = 'No shipment found matching Ekart AWB "' . htmlspecialchars($awbNumber) . '". Please check your tracking number or search by Order Number or Mobile Number.';
     }
-} elseif (!empty($orderNumber) && !empty($mobileNumber)) {
-    // 2. Search by Order Number + Phone
-    $cleanMobile = preg_replace('/\D/', '', $mobileNumber);
-    $stmt = $db->prepare("SELECT id, shipping_phone FROM orders WHERE UPPER(order_number) = UPPER(:onum) LIMIT 1");
-    $stmt->execute([':onum' => $orderNumber]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if ($row) {
-        $orderCleanPhone = preg_replace('/\D/', '', (string)$row['shipping_phone']);
-        if (substr($orderCleanPhone, -10) === substr($cleanMobile, -10)) {
-            $matchedOrder = loadOrderTrackingDetails($db, (string)$row['id'], true);
-        } else {
-            $error = 'The mobile number does not match records for order ' . htmlspecialchars($orderNumber) . '. Please verify your registered phone number.';
+} elseif (!empty($orderNumber)) {
+    // 2. Direct search by Order Number ONLY (e.g. NX-7885 or NX7885, no mobile required)
+    $activeSearchMode = 'order';
+    $cleanOnum = str_replace(['-', ' '], '', strtoupper($orderNumber));
+    $stmt = $db->prepare("
+        SELECT id, shipping_phone 
+        FROM orders 
+        WHERE UPPER(order_number) = UPPER(:onum) 
+           OR UPPER(REPLACE(order_number, '-', '')) = :cleanOnum 
+        ORDER BY created_at DESC 
+        LIMIT 1
+    ");
+    $stmt->execute([':onum' => $orderNumber, ':cleanOnum' => $cleanOnum]);
+    $oid = $stmt->fetchColumn();
+    if ($oid) {
+        $matchedOrder = loadOrderTrackingDetails($db, (string)$oid, true);
+        if ($matchedOrder) {
+            $orderNumber = $matchedOrder['order_number'];
         }
     } else {
-        $error = 'No order found with order number ' . htmlspecialchars($orderNumber) . '. Please check your confirmation SMS or email.';
+        $error = 'No order found with order number "' . htmlspecialchars($orderNumber) . '". Please verify your order number or track using your registered Mobile Number.';
+    }
+} elseif (!empty($mobileNumber)) {
+    // 3. Direct search by Mobile Number ONLY (no order number required)
+    $activeSearchMode = 'mobile';
+    $cleanMobile = preg_replace('/\D/', '', $mobileNumber);
+    if (strlen($cleanMobile) >= 10) {
+        $last10 = substr($cleanMobile, -10);
+        $stmt = $db->prepare("
+            SELECT o.id, o.order_number, o.order_status, o.grand_total_amount, o.created_at, s.tracking_number, s.status as shipment_status
+            FROM orders o
+            LEFT JOIN customers c ON o.customer_id = c.id
+            LEFT JOIN shipments s ON s.order_id = o.id
+            WHERE o.shipping_phone LIKE :p1 OR c.phone LIKE :p2
+            ORDER BY o.created_at DESC
+        ");
+        $stmt->execute([':p1' => '%' . $last10, ':p2' => '%' . $last10]);
+        $userOrdersForPhone = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!empty($userOrdersForPhone)) {
+            // Load latest order by default
+            $matchedOrder = loadOrderTrackingDetails($db, (string)$userOrdersForPhone[0]['id'], true);
+            if ($matchedOrder) {
+                $orderNumber = $matchedOrder['order_number'];
+            }
+        } else {
+            $error = 'No orders found associated with mobile number +91 ' . htmlspecialchars($last10) . '. Please ensure you enter the mobile number used during checkout.';
+        }
+    } else {
+        $error = 'Please enter a valid 10-digit mobile number.';
     }
 }
 ?>
@@ -220,7 +284,7 @@ if (!empty($awbNumber)) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=20261128_v1">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261124_v3">
     <style>
     :root {
         --ekart-forest: #144D29;
@@ -233,7 +297,7 @@ if (!empty($awbNumber)) {
         --ekart-text-muted: #586B5F;
     }
 
-    body.track-body { 
+    body.track-page-body, body.track-body { 
         background-color: var(--ekart-bg); 
         min-height: 100vh; 
         display: flex; 
@@ -253,6 +317,8 @@ if (!empty($awbNumber)) {
         .track-card { padding: 22px 18px !important; margin-bottom: 30px !important; width: 95% !important; }
         .form-grid-search { grid-template-columns: 1fr !important; }
         .carrier-row { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+        .track-tabs-container { gap: 6px !important; }
+        .form-tab-btn { padding: 8px 14px !important; font-size: 12px !important; }
     }
 
     .track-card { 
@@ -454,24 +520,98 @@ if (!empty($awbNumber)) {
     }
 
     .form-tab-btn {
-        padding: 8px 18px;
-        font-size: 12.5px;
+        padding: 9px 20px;
+        font-size: 13px;
         font-weight: 700;
         border-radius: 9999px;
-        border: 1px solid #D2C9B8;
-        background: transparent;
+        border: 1.5px solid #D2C9B8;
+        background: #FAF9F6;
         color: #586B5F;
         cursor: pointer;
         transition: all 0.2s ease;
+    }
+    .form-tab-btn:hover {
+        border-color: var(--ekart-forest);
+        color: var(--ekart-forest);
     }
     .form-tab-btn.active {
         background: var(--ekart-forest);
         color: #FFFFFF;
         border-color: var(--ekart-forest);
+        box-shadow: 0 4px 12px rgba(20, 77, 41, 0.18);
+    }
+
+    /* Multi-Order Switcher Banner */
+    .user-orders-banner {
+        background: #F0FDF4;
+        border: 1.5px solid #BBF7D0;
+        border-radius: 16px;
+        padding: 16px 20px;
+        margin-bottom: 24px;
+    }
+    .user-orders-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #144D29;
+        margin-bottom: 12px;
+    }
+    .user-orders-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .order-select-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 16px;
+        border-radius: 9999px;
+        background: #FFFFFF;
+        border: 1.5px solid #D1D5DB;
+        color: #374151;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    .order-select-pill:hover {
+        border-color: #144D29;
+        color: #144D29;
+        transform: translateY(-1px);
+    }
+    .order-select-pill.active {
+        background: #144D29;
+        border-color: #144D29;
+        color: #FFFFFF;
+        box-shadow: 0 3px 8px rgba(20, 77, 41, 0.25);
+    }
+    .pill-status {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.08);
+    }
+    .order-select-pill.active .pill-status {
+        background: rgba(255, 255, 255, 0.25);
+        color: #FFFFFF;
+    }
+    .pill-ekart-tag {
+        font-size: 9.5px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #10B981;
+        color: #FFFFFF;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
     }
     </style>
 </head>
-<body class="track-body">
+<body class="nutronyx-body track-page-body">
 
     <?php include __DIR__ . '/includes/header.php'; ?>
 
@@ -487,39 +627,48 @@ if (!empty($awbNumber)) {
 
         <div class="track-card">
             
-            <!-- Toggle Search Method Tabs -->
-            <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 22px;">
-                <button type="button" class="form-tab-btn <?= empty($awbNumber) ? 'active' : '' ?>" onclick="window.switchTrackTab('order')">
-                    Order Number + Phone
+            <!-- Method Tabs (Either Order Number OR Mobile Number OR Ekart AWB - Any ONE works!) -->
+            <div class="track-tabs-container" style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 22px;">
+                <button type="button" class="form-tab-btn <?= $activeSearchMode === 'order' ? 'active' : '' ?>" onclick="window.switchTrackTab('order')">
+                    Order Number
                 </button>
-                <button type="button" class="form-tab-btn <?= !empty($awbNumber) ? 'active' : '' ?>" onclick="window.switchTrackTab('awb')">
+                <button type="button" class="form-tab-btn <?= $activeSearchMode === 'mobile' ? 'active' : '' ?>" onclick="window.switchTrackTab('mobile')">
+                    Mobile Number
+                </button>
+                <button type="button" class="form-tab-btn <?= $activeSearchMode === 'awb' ? 'active' : '' ?>" onclick="window.switchTrackTab('awb')">
                     Ekart Waybill / AWB
                 </button>
             </div>
 
-            <!-- Tab 1: Order Number + Mobile Form -->
-            <form id="trackOrderForm" action="track-order" method="GET" style="display: <?= empty($awbNumber) ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 20px;">
-                <div class="form-grid-search" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                    <div>
-                        <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Nutronyx Order Number</label>
-                        <input type="text" name="order_number" value="<?= htmlspecialchars($orderNumber) ?>" placeholder="e.g. NX-1049" style="width: 100%; padding: 11px 14px; border: 1.5px solid #E2DBD0; border-radius: 10px; font-size: 13.5px; text-transform: uppercase; outline: none; background: #FAF9F6; font-weight: 600;">
-                    </div>
-                    <div>
-                        <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Contact Mobile Number</label>
-                        <input type="tel" name="mobile" value="<?= htmlspecialchars($mobileNumber) ?>" placeholder="e.g. 9876543210" style="width: 100%; padding: 11px 14px; border: 1.5px solid #E2DBD0; border-radius: 10px; font-size: 13.5px; outline: none; background: #FAF9F6; font-weight: 600;">
-                    </div>
+            <!-- Tab 1: Track via Order Number ONLY -->
+            <form id="trackOrderForm" action="track-order" method="GET" style="display: <?= $activeSearchMode === 'order' ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 14px;">
+                <div>
+                    <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Nutronyx Order Number</label>
+                    <input type="text" name="order_number" value="<?= htmlspecialchars($orderNumber) ?>" placeholder="e.g. NX-7885 or NX7885" required style="width: 100%; padding: 12px 16px; border: 1.5px solid #E2DBD0; border-radius: 12px; font-size: 14px; text-transform: uppercase; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.03em;">
                 </div>
                 <button type="submit" class="btn-track" style="align-self: center; width: 100%; max-width: 260px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <span>Track Order</span>
+                    <span>Track via Order #</span>
                 </button>
             </form>
 
-            <!-- Tab 2: Ekart AWB Direct Form -->
-            <form id="trackAwbForm" action="track-order" method="GET" style="display: <?= !empty($awbNumber) ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 20px;">
+            <!-- Tab 2: Track via Mobile Number ONLY -->
+            <form id="trackMobileForm" action="track-order" method="GET" style="display: <?= $activeSearchMode === 'mobile' ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 14px;">
                 <div>
-                    <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Ekart Logistics AWB / Tracking ID</label>
-                    <input type="text" name="awb" value="<?= htmlspecialchars($awbNumber) ?>" placeholder="e.g. LUAP500039A2026 or 500999A3408005" style="width: 100%; padding: 11px 14px; border: 1.5px solid #E2DBD0; border-radius: 10px; font-size: 14px; text-transform: uppercase; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.05em;">
+                    <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Registered Mobile Number</label>
+                    <input type="tel" name="mobile" value="<?= htmlspecialchars($mobileNumber) ?>" placeholder="e.g. 9392633211 or +91 9392633211" required style="width: 100%; padding: 12px 16px; border: 1.5px solid #E2DBD0; border-radius: 12px; font-size: 14px; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.03em;">
+                </div>
+                <button type="submit" class="btn-track" style="align-self: center; width: 100%; max-width: 260px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    <span>Track via Mobile #</span>
+                </button>
+            </form>
+
+            <!-- Tab 3: Track via Ekart AWB ONLY -->
+            <form id="trackAwbForm" action="track-order" method="GET" style="display: <?= $activeSearchMode === 'awb' ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 14px;">
+                <div>
+                    <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Ekart Logistics AWB / Waybill ID</label>
+                    <input type="text" name="awb" value="<?= htmlspecialchars($awbNumber) ?>" placeholder="e.g. LUAP500039A2026" required style="width: 100%; padding: 12px 16px; border: 1.5px solid #E2DBD0; border-radius: 12px; font-size: 14px; text-transform: uppercase; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.05em;">
                 </div>
                 <button type="submit" class="btn-track" style="align-self: center; width: 100%; max-width: 260px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
@@ -527,10 +676,39 @@ if (!empty($awbNumber)) {
                 </button>
             </form>
 
+            <p style="text-align: center; font-size: 12px; color: #6B7280; margin: 10px 0 18px;">
+                &bull; Track instantly using any <strong>ONE</strong>: Order Number or Mobile Number or Ekart AWB (both not required)
+            </p>
+
             <!-- Error Banner -->
             <?php if (!empty($error)): ?>
                 <div style="background: #FEF2F2; border: 1.5px solid #FECACA; color: #991B1B; padding: 14px 18px; border-radius: 12px; font-size: 13.5px; text-align: center; margin-top: 14px;">
                     &#9888; <?= htmlspecialchars($error) ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Multi-Order Switcher Bar (When multiple orders match customer phone) -->
+            <?php if (!empty($userOrdersForPhone) && count($userOrdersForPhone) > 1 && $matchedOrder): ?>
+                <div class="user-orders-banner">
+                    <div class="user-orders-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        <span>Found <?= count($userOrdersForPhone) ?> Orders for this number &mdash; Switch Order:</span>
+                    </div>
+                    <div class="user-orders-pills">
+                        <?php foreach ($userOrdersForPhone as $uOrd): 
+                            $isCur = ($uOrd['id'] === $matchedOrder['id']);
+                            $hasLiveEkart = !empty($uOrd['tracking_number']);
+                        ?>
+                            <a href="track-order?order_number=<?= urlencode($uOrd['order_number']) ?>&mobile=<?= urlencode($mobileNumber) ?>" 
+                               class="order-select-pill <?= $isCur ? 'active' : '' ?>">
+                                <strong><?= htmlspecialchars($uOrd['order_number']) ?></strong>
+                                <span class="pill-status"><?= htmlspecialchars($uOrd['order_status']) ?></span>
+                                <?php if ($hasLiveEkart): ?>
+                                    <span class="pill-ekart-tag">Ekart Live</span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             <?php endif; ?>
 
@@ -754,20 +932,18 @@ if (!empty($awbNumber)) {
     <script>
     window.switchTrackTab = function(type) {
         const orderForm = document.getElementById('trackOrderForm');
+        const mobileForm = document.getElementById('trackMobileForm');
         const awbForm = document.getElementById('trackAwbForm');
         const btns = document.querySelectorAll('.form-tab-btn');
 
-        if (type === 'awb') {
-            if (orderForm) orderForm.style.display = 'none';
-            if (awbForm) awbForm.style.display = 'flex';
-            if (btns[0]) btns[0].classList.remove('active');
-            if (btns[1]) btns[1].classList.add('active');
-        } else {
-            if (orderForm) orderForm.style.display = 'flex';
-            if (awbForm) awbForm.style.display = 'none';
-            if (btns[0]) btns[0].classList.add('active');
-            if (btns[1]) btns[1].classList.remove('active');
-        }
+        if (orderForm) orderForm.style.display = (type === 'order') ? 'flex' : 'none';
+        if (mobileForm) mobileForm.style.display = (type === 'mobile') ? 'flex' : 'none';
+        if (awbForm) awbForm.style.display = (type === 'awb') ? 'flex' : 'none';
+
+        btns.forEach(btn => btn.classList.remove('active'));
+        if (type === 'order' && btns[0]) btns[0].classList.add('active');
+        if (type === 'mobile' && btns[1]) btns[1].classList.add('active');
+        if (type === 'awb' && btns[2]) btns[2].classList.add('active');
     };
 
     window.copyToClipboard = function(text) {
@@ -908,5 +1084,6 @@ if (!empty($awbNumber)) {
         to { transform: rotate(360deg); }
     }
     </style>
+    <script src="assets/js/main.js?v=20261124_v3"></script>
 </body>
 </html>
