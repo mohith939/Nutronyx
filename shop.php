@@ -38,6 +38,11 @@ if (count($storeReviews) < 3) {
     $storeReviews = ReviewService::getApprovedReviewsForProduct('all', 6);
 }
 $ratingStats = ReviewService::getProductRatingStats('prod_abc_powder');
+$flagshipReviewCount = (int)($ratingStats['count'] ?? 0);
+if ($flagshipReviewCount === 0 && !empty($storeReviews)) {
+    $flagshipReviewCount = count($storeReviews);
+}
+$flagshipAvgRating = !empty($ratingStats['average']) ? number_format((float)$ratingStats['average'], 1) : '5.0';
 
 // Fetch all active products and their variants for the catalog section (only storefront visible)
 $catalogProducts = ProductService::getProducts(null, 'ACTIVE', null, true);
@@ -82,7 +87,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
     <!-- Global Base & Component Stylesheet -->
     <link rel="stylesheet" href="assets/css/style.css?v=20261124_v3">
     <!-- Scoped Shop Page Stylesheet -->
-    <link rel="stylesheet" href="assets/css/shop.css?v=20261129_v1">
+    <link rel="stylesheet" href="assets/css/shop.css?v=20261129_v2">
 </head>
 <body class="nutronyx-body shop-page-body">
 
@@ -159,6 +164,21 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                         <span class="dossier-eyebrow">DAILY WELLNESS POWDER</span>
                         <h3 class="dossier-title">ABC+</h3>
                         
+                        <!-- Rating Stars & Average Score (Redirects to Customer Reviews below) -->
+                        <a href="#shop-customer-reviews" class="dossier-rating-wrap" onclick="scrollToShopReviews(event)" aria-label="Rated <?= htmlspecialchars($flagshipAvgRating) ?> out of 5 stars based on <?= $flagshipReviewCount ?> reviews. Jump to reviews.">
+                            <div class="dossier-stars" aria-hidden="true">
+                                <?php 
+                                $roundedStar = (int)round((float)$flagshipAvgRating);
+                                for ($s = 1; $s <= 5; $s++): 
+                                ?>
+                                    <span class="dossier-star <?= $s <= $roundedStar ? 'star-filled' : 'star-empty' ?>">&#9733;</span>
+                                <?php endfor; ?>
+                            </div>
+                            <span class="dossier-rating-score"><?= htmlspecialchars($flagshipAvgRating) ?></span>
+                            <span class="dossier-rating-sep" aria-hidden="true">&bull;</span>
+                            <span class="dossier-rating-count"><?= $flagshipReviewCount ?> <?= $flagshipReviewCount === 1 ? 'Review' : 'Reviews' ?></span>
+                        </a>
+
                         <p class="dossier-desc">
                             ABC+ is a carefully crafted blend of Amla, Beetroot, Carrot, Ginger, and Lemon, created to bring the goodness of five natural ingredients into your daily routine. Rich in naturally occurring antioxidants and key nutrients, it provides vitamin C, beta-carotene, and plant-based compounds that support immunity, digestion, healthy circulation, and overall wellness. A simple, convenient way to make natural nutrition part of your lifestyle.
                         </p>
@@ -788,6 +808,23 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
 
     <!-- Review Modal Interactions & AJAX Submission -->
     <script>
+    function scrollToShopReviews(e) {
+        if (e) e.preventDefault();
+        const reviewsEl = document.getElementById('shop-customer-reviews');
+        if (reviewsEl) {
+            const headerOffset = 95;
+            const elementPosition = reviewsEl.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            window.scrollTo({
+                top: offsetPosition,
+                behavior: 'smooth'
+            });
+            if (history.pushState) {
+                history.pushState(null, null, '#shop-customer-reviews');
+            }
+        }
+    }
+
     function openStoreReviewModal() {
         const modal = document.getElementById('storeReviewModal');
         if (!modal) return;

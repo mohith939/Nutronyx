@@ -714,8 +714,75 @@
     font-weight: 600;
     color: #122B1E;
     letter-spacing: -0.02em;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
     line-height: 1.15;
+}
+
+/* Rating Stars Link under ABC+ in Flagship Dossier */
+.dossier-rating-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    margin-bottom: 16px;
+    padding: 2px 0;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    width: fit-content;
+}
+
+.dossier-rating-wrap:hover {
+    opacity: 0.85;
+    transform: translateY(-1px);
+}
+
+.dossier-stars {
+    display: inline-flex;
+    gap: 2px;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.dossier-star.star-filled {
+    color: #F59E0B; /* Warm golden amber */
+}
+
+.dossier-star.star-empty {
+    color: #D1D5DB;
+}
+
+.dossier-rating-score {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #122B1E;
+    line-height: 1;
+}
+
+.dossier-rating-sep {
+    color: #9CA3AF;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.dossier-rating-count {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #55665B;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(85, 102, 91, 0.35);
+    transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.dossier-rating-wrap:hover .dossier-rating-count {
+    color: #144D29;
+    text-decoration-color: #144D29;
+}
+
+#shop-customer-reviews {
+    scroll-margin-top: 100px;
 }
 
 .dossier-desc {
