@@ -163,7 +163,7 @@ $currentPage = 'cart';
                         </svg>
                     </div>
                     <h2 class="cart-empty-title">Your Shopping Cart is Empty</h2>
-                    <p class="cart-empty-text">It seems you haven't added any items to your ritual yet. Explore our cold-milled single-origin powders and revitalize your daily routine.</p>
+                    <p class="cart-empty-text">Discover our thoughtfully crafted natural nutrition products and take the first step towards everyday wellness.</p>
                     <a href="shop" class="btn-cart-proceed" style="display:inline-flex; width:auto; padding:12px 28px;">
                         Explore Products
                     </a>
