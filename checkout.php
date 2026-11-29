@@ -348,7 +348,7 @@ $currentPage = 'checkout';
                         </svg>
                     </div>
 
-                    <h1 class="order-success-title">Your Botanical Ritual is On Its Way!</h1>
+                    <h1 class="order-success-title">Your Order is Confirmed!</h1>
                     <p class="order-success-sub">
                         Thank you, <strong><?= htmlspecialchars($placedOrder['shipping_name'] ?? $placedOrder['customer_name'] ?? 'valued patron') ?></strong>. 
                         Your formulation order has been confirmed and scheduled for dispatch.
