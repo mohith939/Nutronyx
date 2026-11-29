@@ -3,7 +3,7 @@
  * NUTRONYX — Partnership Application Handler
  * Validates partnership applications, enforces anti-spam and CSRF,
  * logs to SQLite database via InquiryService, and dispatches notification
- * email to nutronyx.offical@gmail.com.
+ * email to support@nutronyx.in.
  */
 
 declare(strict_types=1);
@@ -149,7 +149,7 @@ try {
     ]);
 } catch (\Throwable $e) {
     error_log("NUTRONYX Partnership Application DB Error: " . $e->getMessage());
-    sendPartnerResponse(false, 'An internal error occurred while saving your application. Please email us directly at nutronyx.offical@gmail.com.', ['server' => $e->getMessage()], 500);
+    sendPartnerResponse(false, 'An internal error occurred while saving your application. Please email us directly at support@nutronyx.in.', ['server' => $e->getMessage()], 500);
 }
 
 // Regenerate CSRF token

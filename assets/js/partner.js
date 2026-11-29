@@ -616,7 +616,7 @@ function initPartnerApplicationForm() {
                 submitBtn.disabled = false;
                 submitBtn.querySelector(".btn-text").textContent = "SUBMIT PARTNERSHIP APPLICATION";
             }
-            showAlert("Connection error. Please try again or email us at nutronyx.offical@gmail.com.");
+            showAlert("Connection error. Please try again or email us at support@nutronyx.in.");
         }
     });
 

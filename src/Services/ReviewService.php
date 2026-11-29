@@ -562,6 +562,31 @@ class ReviewService
             ':oid' => $verifiedOrderId
         ]);
 
+        // Fetch product title for alert context
+        $productTitle = null;
+        try {
+            $pStmt = $db->prepare("SELECT title FROM products WHERE id = :pid LIMIT 1");
+            $pStmt->execute([':pid' => $productId]);
+            $productTitle = $pStmt->fetchColumn() ?: null;
+        } catch (\Throwable $t) {}
+
+        // Dispatch real-time review alert to support@nutronyx.in
+        try {
+            EmailNotificationService::notifyCustomerReview([
+                'id' => $id,
+                'product_id' => $productId,
+                'customer_name' => $customerName,
+                'customer_email' => $customerEmail,
+                'customer_phone' => $customerPhone,
+                'rating' => $rating,
+                'title' => $title,
+                'comment' => $comment,
+                'is_verified' => (bool)$isVerified
+            ], $productTitle);
+        } catch (\Throwable $emErr) {
+            error_log("EmailNotificationService review alert error: " . $emErr->getMessage());
+        }
+
         return [
             'success' => true,
             'id' => $id,

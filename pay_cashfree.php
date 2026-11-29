@@ -7,6 +7,7 @@ use Nutronyx\Database;
 use Nutronyx\Context;
 use Nutronyx\Services\CartService;
 use Nutronyx\Services\CashfreePaymentService;
+use Nutronyx\Services\EmailNotificationService;
 
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_start();
@@ -129,6 +130,13 @@ if (isset($_GET['cf_action']) && $_GET['cf_action'] === 'return') {
         $updatedOrder['items'] = $iStmt->fetchAll(PDO::FETCH_ASSOC);
 
         $_SESSION['nutronyx_last_order'] = $updatedOrder;
+
+        // Dispatch real-time payment confirmation alert to support@nutronyx.in
+        try {
+            EmailNotificationService::notifyOrderPaid($updatedOrder, (string)$cfPaymentId, 'Cashfree');
+        } catch (\Throwable $emErr) {
+            error_log("EmailNotificationService payment alert error: " . $emErr->getMessage());
+        }
 
         header('Location: checkout?confirmed=' . urlencode($orderNumber));
         exit;

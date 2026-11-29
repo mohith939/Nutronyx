@@ -6,6 +6,7 @@ require_once __DIR__ . '/src/bootstrap.php';
 use Nutronyx\Services\CartService;
 use Nutronyx\Services\OrderService;
 use Nutronyx\Services\CashfreePaymentService;
+use Nutronyx\Services\EmailNotificationService;
 use Nutronyx\Database;
 use Nutronyx\Context;
 
@@ -136,6 +137,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $placedOrder = OrderService::createOrder($orderData);
 
             if ($placedOrder) {
+                // Dispatch real-time order alert to support@nutronyx.in
+                try {
+                    EmailNotificationService::notifyOrderPlaced($placedOrder, $orderItems);
+                } catch (\Throwable $emErr) {
+                    error_log("EmailNotificationService order alert error: " . $emErr->getMessage());
+                }
+
                 if ($paymentMethod === 'COD') {
                     CartService::clear();
                     CartService::clearShippingEstimate();

@@ -140,6 +140,17 @@ try {
         } catch (Throwable $ce) {
             error_log('Customer sync error: ' . $ce->getMessage());
         }
+
+        // 4. Dispatch real-time lead alert to support@nutronyx.in
+        try {
+            \Nutronyx\Services\EmailNotificationService::notifyLeadCapture(
+                $mobile,
+                'Welcome Offer (FIRST10)',
+                $_SERVER['REMOTE_ADDR'] ?? null
+            );
+        } catch (Throwable $emErr) {
+            error_log('Lead capture email notification error: ' . $emErr->getMessage());
+        }
     }
 } catch (Throwable $e) {
     error_log('Lead capture error: ' . $e->getMessage());
