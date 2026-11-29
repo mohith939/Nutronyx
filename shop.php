@@ -82,7 +82,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
     <!-- Global Base & Component Stylesheet -->
     <link rel="stylesheet" href="assets/css/style.css?v=20261124_v3">
     <!-- Scoped Shop Page Stylesheet -->
-    <link rel="stylesheet" href="assets/css/shop.css?v=20261124_v3">
+    <link rel="stylesheet" href="assets/css/shop.css?v=20261129_v1">
 </head>
 <body class="nutronyx-body shop-page-body">
 
@@ -716,7 +716,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
             <!-- Review Form View -->
             <div id="storeReviewFormWrap">
                 <h3 id="reviewModalTitle" class="review-modal-title">Share Your Experience</h3>
-                <p class="review-modal-sub">We value genuine feedback from our wellness community.</p>
+                <p class="review-modal-sub">Your experience matters. Share your feedback and help others make informed wellness choices.</p>
 
                 <div id="reviewModalErrorNotice" class="review-modal-alert-error" style="display: none;"></div>
 
@@ -738,29 +738,32 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                     <div class="review-form-row">
                         <div class="review-form-group">
                             <label for="reviewName" class="review-form-label">Your Name <span class="required">*</span></label>
-                            <input type="text" id="reviewName" name="customer_name" required placeholder="e.g. Meenakshi S." class="review-form-input">
+                            <input type="text" id="reviewName" name="customer_name" required placeholder="Enter your name" class="review-form-input">
                         </div>
                         <div class="review-form-group">
-                            <label for="reviewEmail" class="review-form-label">Email Address</label>
-                            <input type="email" id="reviewEmail" name="customer_email" placeholder="you@example.com" class="review-form-input">
+                            <label for="reviewEmail" class="review-form-label">Email Address (Optional)</label>
+                            <input type="email" id="reviewEmail" name="customer_email" placeholder="Enter your email address" class="review-form-input">
                         </div>
                     </div>
 
                     <div class="review-form-group">
-                        <label for="reviewTitle" class="review-form-label">Review Title</label>
-                        <input type="text" id="reviewTitle" name="title" placeholder="Give your experience a short title" class="review-form-input">
+                        <label for="reviewTitle" class="review-form-label">Review Title (Optional)</label>
+                        <input type="text" id="reviewTitle" name="title" placeholder="Summarize your experience" class="review-form-input">
                     </div>
 
                     <div class="review-form-group">
-                        <label for="reviewComment" class="review-form-label">Your Experience <span class="required">*</span></label>
-                        <textarea id="reviewComment" name="comment" required rows="4" placeholder="Tell us about the taste, quality, packaging and your overall experience with NUTRONYX" class="review-form-textarea"></textarea>
+                        <label for="reviewComment" class="review-form-label">Your Review <span class="required">*</span></label>
+                        <textarea id="reviewComment" name="comment" required rows="4" placeholder="Tell us about your experience with the product, including its taste, quality, ease of use, and how it fits into your daily routine." class="review-form-textarea"></textarea>
                     </div>
 
-                    <div class="review-form-actions">
-                        <button type="button" class="btn-review-cancel" onclick="closeStoreReviewModal()">Cancel</button>
-                        <button type="submit" id="btnSubmitReview" class="btn-review-submit">
-                            <span>Submit Review</span>
-                        </button>
+                    <div class="review-bottom-row">
+                        <p class="review-privacy-note">Your email address will not be displayed publicly.</p>
+                        <div class="review-form-actions">
+                            <button type="button" class="btn-review-cancel" onclick="closeStoreReviewModal()">Cancel</button>
+                            <button type="submit" id="btnSubmitReview" class="btn-review-submit">
+                                <span>Submit Review</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
