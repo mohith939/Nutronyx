@@ -162,7 +162,7 @@ $currentPage = 'cart';
                             <path d="M16 10a4 4 0 0 1-8 0"></path>
                         </svg>
                     </div>
-                    <h2 class="cart-empty-title">Your Shopping Cart is Empty</h2>
+                    <h2 class="cart-empty-title">Your Cart is Empty</h2>
                     <p class="cart-empty-text">Discover our thoughtfully crafted natural nutrition products and take the first step towards everyday wellness.</p>
                     <a href="shop" class="btn-cart-proceed" style="display:inline-flex; width:auto; padding:12px 28px;">
                         Explore Products
