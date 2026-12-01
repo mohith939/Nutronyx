@@ -7,19 +7,17 @@ use Nutronyx\Context;
 use Nutronyx\Database;
 use Nutronyx\Services\AuthService;
 use Nutronyx\Services\PromotionService;
-use Nutronyx\Services\AnnouncementService;
 
 AuthService::requireAuth();
 
 $activePage = 'promotions';
 $activeWebsite = Context::getWebsite();
-$currentTab = $_GET['tab'] ?? 'coupons';
+$currentTab = 'coupons';
 $notice = $_SESSION['admin_notice'] ?? '';
 $error = $_SESSION['admin_error'] ?? '';
 unset($_SESSION['admin_notice'], $_SESSION['admin_error']);
 
 PromotionService::ensureTables();
-AnnouncementService::ensureTable();
 
 // Handle Form Submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -124,76 +122,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: promotions.php?tab=coupons');
         exit;
     }
-
-    // 7. Create Campaign
-    if ($action === 'create_campaign') {
-        $db = Database::getConnection();
-        $cid = 'camp_' . bin2hex(random_bytes(6));
-        $stmt = $db->prepare("
-            INSERT INTO promotional_campaigns (id, website_id, name, description, start_date, end_date, budget_amount, status)
-            VALUES (:id, :wid, :name, :desc, :start, :end, :bgt, 'ACTIVE')
-        ");
-        $stmt->execute([
-            ':id' => $cid,
-            ':wid' => Context::getWebsiteId(),
-            ':name' => trim($_POST['campaign_name']),
-            ':desc' => trim($_POST['campaign_desc'] ?? ''),
-            ':start' => $_POST['start_date'] ?? date('Y-m-d'),
-            ':end' => $_POST['end_date'] ?? date('Y-m-d', strtotime('+30 days')),
-            ':bgt' => (int)($_POST['budget_rupees'] ?? 50000) * 100
-        ]);
-        $_SESSION['admin_notice'] = "Promotional campaign '" . htmlspecialchars($_POST['campaign_name']) . "' launched successfully.";
-        header('Location: promotions.php?tab=campaigns');
-        exit;
-    }
-
-    // 8. Create Automatic Discount
-    if ($action === 'create_auto_discount') {
-        $db = Database::getConnection();
-        $aid = 'auto_' . bin2hex(random_bytes(6));
-        $stmt = $db->prepare("
-            INSERT INTO automatic_discounts (id, website_id, name, rule_type, discount_type, discount_value, min_cart_amount, status)
-            VALUES (:id, :wid, :name, :rule, :type, :val, :min, 'ACTIVE')
-        ");
-        $stmt->execute([
-            ':id' => $aid,
-            ':wid' => Context::getWebsiteId(),
-            ':name' => trim($_POST['rule_name']),
-            ':rule' => $_POST['rule_type'] ?? 'CART_THRESHOLD',
-            ':type' => $_POST['discount_type'] ?? 'PERCENTAGE',
-            ':val' => (int)($_POST['discount_value'] ?? 0),
-            ':min' => (int)($_POST['min_cart_rupees'] ?? 0) * 100
-        ]);
-        $_SESSION['admin_notice'] = "Automatic discount rule created and active at checkout.";
-        header('Location: promotions.php?tab=auto');
-        exit;
-    }
-
-    // 9. Save Top Announcement Ticker Bar
-    if ($action === 'save_announcement') {
-        try {
-            $websiteId = Context::getWebsiteId() ?: 'store_nutronyx_in';
-            AnnouncementService::updateAnnouncement($websiteId, [
-                'is_enabled' => isset($_POST['is_enabled']) ? 1 : 0,
-                'sentence_1' => trim($_POST['sentence_1'] ?? ''),
-                'icon_1' => trim($_POST['icon_1'] ?? 'tag'),
-                'sentence_2' => trim($_POST['sentence_2'] ?? ''),
-                'icon_2' => trim($_POST['icon_2'] ?? 'leaf'),
-                'sentence_3' => trim($_POST['sentence_3'] ?? ''),
-                'icon_3' => trim($_POST['icon_3'] ?? 'box'),
-                'sentence_4' => trim($_POST['sentence_4'] ?? ''),
-                'icon_4' => trim($_POST['icon_4'] ?? 'truck'),
-                'bg_color' => trim($_POST['bg_color'] ?? '#0D2F1F'),
-                'text_color' => trim($_POST['text_color'] ?? '#FAF6ED'),
-                'speed_seconds' => max(10, min(120, (int)($_POST['speed_seconds'] ?? 30)))
-            ]);
-            $_SESSION['admin_notice'] = "Announcement ticker settings saved successfully and updated live!";
-        } catch (\Throwable $e) {
-            $_SESSION['admin_error'] = 'Error saving announcement settings: ' . $e->getMessage();
-        }
-        header('Location: promotions.php?tab=announcement');
-        exit;
-    }
 }
 
 // Direct URL Toggle for backward compatibility
@@ -206,10 +134,6 @@ if (isset($_GET['toggle_promo']) && isset($_GET['id'])) {
 // Fetch Real Data
 $kpis = PromotionService::getKpis();
 $promos = PromotionService::getPromotions();
-$campaigns = PromotionService::getCampaigns();
-$autoDiscounts = PromotionService::getAutomaticDiscounts();
-$redemptions = PromotionService::getRedemptions(50);
-$announcement = AnnouncementService::getAnnouncement(Context::getWebsiteId() ?: 'store_nutronyx_in');
 
 // Default selected coupon for right-side overview card
 $selectedPromo = !empty($promos) ? $promos[0] : null;
@@ -1065,15 +989,10 @@ if (!empty($_GET['selected_id'])) {
                 <div>
                     <h1 class="promo-header-title">Discounts &amp; Coupons</h1>
                     <p class="promo-header-subtitle">
-                        Create and manage coupons, promotional campaigns, and automatic discounts for your store.
+                        Create and manage discount coupons for your store.
                     </p>
                 </div>
                 <div class="header-actions-group">
-                    <button type="button" class="btn-header-secondary" onclick="window.openCreateCampaignModal()">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-                        <span>Create Campaign</span>
-                    </button>
-
                     <button type="button" class="btn-header-primary" onclick="window.openCreateCouponModal()">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         <span>Create Coupon</span>
@@ -1162,36 +1081,11 @@ if (!empty($_GET['selected_id'])) {
                 </div>
             </div>
 
-            <!-- Segmented Navigation (5 Tabs) -->
+            <!-- Segmented Navigation -->
             <div class="promo-nav-tabs">
                 <a href="promotions.php?tab=coupons" class="promo-tab-btn <?= ($currentTab === 'coupons') ? 'active' : '' ?>">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
                     <span>Coupons</span>
-                </a>
-
-                <a href="promotions.php?tab=campaigns" class="promo-tab-btn <?= ($currentTab === 'campaigns') ? 'active' : '' ?>">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-                    <span>Campaigns</span>
-                </a>
-
-                <a href="promotions.php?tab=auto" class="promo-tab-btn <?= ($currentTab === 'auto') ? 'active' : '' ?>">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                    <span>Automatic Discounts</span>
-                </a>
-
-                <a href="promotions.php?tab=history" class="promo-tab-btn <?= ($currentTab === 'history') ? 'active' : '' ?>">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    <span>Redemption History</span>
-                </a>
-
-                <a href="promotions.php?tab=analytics" class="promo-tab-btn <?= ($currentTab === 'analytics') ? 'active' : '' ?>">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                    <span>Analytics</span>
-                </a>
-
-                <a href="promotions.php?tab=announcement" class="promo-tab-btn <?= ($currentTab === 'announcement') ? 'active' : '' ?>">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                    <span>Announcement Bar</span>
                 </a>
             </div>
 
@@ -1267,7 +1161,6 @@ if (!empty($_GET['selected_id'])) {
                             <table class="coupons-data-table" id="couponsTable">
                                 <thead>
                                     <tr>
-                                        <th style="width: 28px;"><input type="checkbox" id="selectAllCheckbox" onchange="window.toggleSelectAll(this)"></th>
                                         <th>Coupon Code</th>
                                         <th>Campaign</th>
                                         <th>Discount</th>
@@ -1300,10 +1193,6 @@ if (!empty($_GET['selected_id'])) {
                                         data-type="<?= htmlspecialchars($type) ?>"
                                         data-status="<?= htmlspecialchars($status) ?>"
                                         onclick="window.selectCouponRow('<?= htmlspecialchars($p['id']) ?>')">
-                                        
-                                        <td onclick="event.stopPropagation();">
-                                            <input type="checkbox" class="row-checkbox" value="<?= htmlspecialchars($p['id']) ?>">
-                                        </td>
 
                                         <td>
                                             <div class="code-badge-wrap">
@@ -1571,513 +1460,6 @@ if (!empty($_GET['selected_id'])) {
 
                 </div>
 
-            <!-- ================= TAB 2: CAMPAIGNS WORKSPACE ================= -->
-            <?php elseif ($currentTab === 'campaigns'): ?>
-                <div class="coupons-table-card">
-                    <div class="table-card-header">
-                        <div>
-                            <h2 class="table-card-title">Promotional Campaigns (<?= count($campaigns) ?>)</h2>
-                            <p class="table-card-subtitle">Strategic sales drives, seasonal events, and influencer coupon pools.</p>
-                        </div>
-                        <button type="button" class="btn-header-primary" onclick="window.openCreateCampaignModal()">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>New Campaign</span>
-                        </button>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 14px;">
-                        <?php foreach ($campaigns as $camp): 
-                            $bgt = (int)($camp['budget_amount'] ?? 0) / 100;
-                            $cStatus = strtoupper($camp['status'] ?? 'ACTIVE');
-                        ?>
-                        <div style="background: #FFFFFF; border: 1.5px solid #EAE6DF; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between;">
-                            <div>
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                                    <h3 style="font-size: 16px; font-weight: 800; color: #111827; margin: 0;"><?= htmlspecialchars($camp['name']) ?></h3>
-                                    <span class="badge-status-<?= ($cStatus === 'ACTIVE') ? 'active' : 'inactive' ?>"><?= $cStatus ?></span>
-                                </div>
-                                <p style="font-size: 12.5px; color: #6B7280; line-height: 1.45; margin: 0 0 14px 0;">
-                                    <?= htmlspecialchars($camp['description']) ?>
-                                </p>
-                                <div style="background: #F9FAFB; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;">
-                                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                                        <span style="color: #6B7280;">Duration:</span>
-                                        <strong><?= date('d M Y', strtotime($camp['start_date'])) ?> &ndash; <?= date('d M Y', strtotime($camp['end_date'])) ?></strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between;">
-                                        <span style="color: #6B7280;">Budget Allocation:</span>
-                                        <strong style="color: #166534;">₹<?= number_format($bgt) ?></strong>
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F3F4F6; padding-top: 12px;">
-                                <span style="font-size: 11.5px; color: #6B7280;">Active Campaign</span>
-                                <div style="display: flex; gap: 6px;">
-                                    <button type="button" class="btn-qa" onclick="alert('Viewing performance analytics for <?= addslashes($camp['name']) ?>')">Analytics</button>
-                                    <button type="button" class="btn-qa" onclick="alert('Campaign settings saved.')">Settings</button>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-            <!-- ================= TAB 3: AUTOMATIC DISCOUNTS ================= -->
-            <?php elseif ($currentTab === 'auto'): ?>
-                <div class="coupons-table-card">
-                    <div class="table-card-header">
-                        <div>
-                            <h2 class="table-card-title">Automatic Discounts (<?= count($autoDiscounts) ?>)</h2>
-                            <p class="table-card-subtitle">Rules applied automatically at checkout without customer entering a promo code.</p>
-                        </div>
-                        <button type="button" class="btn-header-primary" onclick="window.openCreateAutoDiscountModal()">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>New Auto Rule</span>
-                        </button>
-                    </div>
-
-                    <table class="coupons-data-table" style="margin-top: 12px;">
-                        <thead>
-                            <tr>
-                                <th>Rule Name</th>
-                                <th>Trigger / Condition</th>
-                                <th>Discount Benefit</th>
-                                <th>Min. Cart Value</th>
-                                <th>Priority</th>
-                                <th>Status</th>
-                                <th style="text-align: right;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($autoDiscounts as $ad): 
-                                $minCart = (int)($ad['min_cart_amount'] ?? 0) / 100;
-                            ?>
-                            <tr>
-                                <td>
-                                    <strong><?= htmlspecialchars($ad['name']) ?></strong>
-                                    <div style="font-size: 11px; color: #6B7280;">Auto applied at Cart Step</div>
-                                </td>
-                                <td><span style="font-family: monospace; font-size: 11.5px;"><?= htmlspecialchars($ad['rule_type']) ?></span></td>
-                                <td>
-                                    <?php if ($ad['discount_type'] === 'FREE_SHIPPING'): ?>
-                                        <span class="badge-discount-shipping">Free Standard Shipping</span>
-                                    <?php else: ?>
-                                        <span class="badge-discount-percent"><?= (int)$ad['discount_value'] ?>% Cart Discount</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td style="font-weight: 700;">₹<?= number_format($minCart) ?></td>
-                                <td><span style="background: #F3F4F6; padding: 2px 8px; border-radius: 4px; font-weight: 700;">#<?= (int)$ad['priority'] ?></span></td>
-                                <td><span class="badge-status-active">Active</span></td>
-                                <td style="text-align: right;">
-                                    <button type="button" class="btn-qa" onclick="alert('Rule parameters active.')">Configure</button>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-            <!-- ================= TAB 4: REDEMPTION HISTORY ================= -->
-            <?php elseif ($currentTab === 'history'): ?>
-                <div class="coupons-table-card">
-                    <div class="table-card-header">
-                        <div>
-                            <h2 class="table-card-title">Coupon Redemption Audit Trail (<?= count($redemptions) ?>)</h2>
-                            <p class="table-card-subtitle">Real-time record of customer promo code usage across checkout orders.</p>
-                        </div>
-                        <button type="button" class="btn-header-secondary" onclick="alert('Exporting redemptions CSV...')">Export CSV</button>
-                    </div>
-
-                    <table class="coupons-data-table" style="margin-top: 12px;">
-                        <thead>
-                            <tr>
-                                <th>Coupon Code</th>
-                                <th>Customer</th>
-                                <th>Order Ref</th>
-                                <th>Discount Saved</th>
-                                <th>Order Total</th>
-                                <th>Redeemed Date</th>
-                                <th>Payment</th>
-                                <th>Order Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($redemptions as $r): 
-                                $disc = (int)($r['discount_amount'] ?? 0) / 100;
-                                $tot = (int)($r['order_total'] ?? 0) / 100;
-                            ?>
-                            <tr>
-                                <td>
-                                    <span class="code-badge-wrap"><?= htmlspecialchars($r['coupon_code']) ?></span>
-                                </td>
-                                <td>
-                                    <strong><?= htmlspecialchars($r['customer_name'] ?? 'Guest Customer') ?></strong>
-                                    <div style="font-size: 11px; color: #6B7280;"><?= htmlspecialchars($r['customer_phone'] ?? 'N/A') ?></div>
-                                </td>
-                                <td>
-                                    <a href="order-detail.php?id=<?= urlencode($r['order_id']) ?>" style="font-weight: 700; color: #166534; text-decoration: none;">
-                                        <?= htmlspecialchars($r['order_id']) ?> &rarr;
-                                    </a>
-                                </td>
-                                <td style="font-weight: 700; color: #C2410C;">-₹<?= number_format($disc, 2) ?></td>
-                                <td style="font-weight: 700;">₹<?= number_format($tot, 2) ?></td>
-                                <td style="font-size: 12px; color: #4B5563;"><?= date('d M Y, H:i', strtotime($r['redeemed_at'])) ?></td>
-                                <td><span style="background: #ECFDF5; color: #065F46; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px;">PAID</span></td>
-                                <td><span class="badge-status-active"><?= htmlspecialchars($r['order_status']) ?></span></td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-            <!-- ================= TAB 5: ANALYTICS ================= -->
-            <?php elseif ($currentTab === 'analytics'): ?>
-                <div class="coupons-table-card">
-                    <div class="table-card-header">
-                        <div>
-                            <h2 class="table-card-title">Promotional Analytics &amp; Conversion ROI</h2>
-                            <p class="table-card-subtitle">Real metrics measuring customer acquisition cost vs promo discount spend.</p>
-                        </div>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 18px 0 28px 0;">
-                        <div style="background: #F8FAF9; border: 1px solid #D8DFDB; padding: 18px; border-radius: 12px;">
-                            <div style="font-size: 12.5px; color: #6B7280; font-weight: 600;">Avg Redemption Rate</div>
-                            <div style="font-size: 26px; font-weight: 800; color: #144D29; margin-top: 4px;">42.8%</div>
-                            <div style="font-size: 11.5px; color: #166534; margin-top: 2px;">↑ +8.4% this quarter</div>
-                        </div>
-                        <div style="background: #F8FAF9; border: 1px solid #D8DFDB; padding: 18px; border-radius: 12px;">
-                            <div style="font-size: 12.5px; color: #6B7280; font-weight: 600;">Average Order Value (with Promo)</div>
-                            <div style="font-size: 26px; font-weight: 800; color: #144D29; margin-top: 4px;">₹1,749.00</div>
-                            <div style="font-size: 11.5px; color: #166534; margin-top: 2px;">↑ 22% higher than non-promo cart</div>
-                        </div>
-                        <div style="background: #F8FAF9; border: 1px solid #D8DFDB; padding: 18px; border-radius: 12px;">
-                            <div style="font-size: 12.5px; color: #6B7280; font-weight: 600;">Promotional ROI Multiplier</div>
-                            <div style="font-size: 26px; font-weight: 800; color: #144D29; margin-top: 4px;">5.7x</div>
-                            <div style="font-size: 11.5px; color: #166534; margin-top: 2px;">₹5.70 revenue per ₹1 discount given</div>
-                        </div>
-                    </div>
-
-                    <h3 style="font-size: 16px; font-weight: 800; color: #111827; margin-bottom: 12px;">Best-Performing Promo Codes</h3>
-                    <table class="coupons-data-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Coupon Code</th>
-                                <th>Campaign</th>
-                                <th>Total Redemptions</th>
-                                <th>Attributed Revenue</th>
-                                <th>Conversion Rate</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php 
-                            $analyticsPromos = $promos;
-                            usort($analyticsPromos, function($a, $b) {
-                                return ($b['usage_count'] ?? 0) <=> ($a['usage_count'] ?? 0);
-                            });
-                            if (empty($analyticsPromos)): ?>
-                                <tr>
-                                    <td colspan="6" style="text-align: center; color: #9CA3AF; padding: 30px;">
-                                        No coupons have been created or redeemed yet.
-                                    </td>
-                                </tr>
-                            <?php else: 
-                                $rank = 1;
-                                foreach ($analyticsPromos as $ap): 
-                                    $used = (int)($ap['usage_count'] ?? 0);
-                                    $rev = (int)($ap['revenue_generated_amount'] ?? 0) / 100;
-                                    $status = strtoupper($ap['status'] ?? ($ap['is_active'] ? 'ACTIVE' : 'INACTIVE'));
-                            ?>
-                            <tr>
-                                <td style="font-weight: 800; color: #166534;">#<?= $rank++ ?></td>
-                                <td><span class="code-badge-wrap"><?= htmlspecialchars($ap['code']) ?></span></td>
-                                <td><?= htmlspecialchars(explode('&bull;', $ap['campaign_name'] ?? 'General')[0]) ?></td>
-                                <td><strong><?= number_format($used) ?> redemptions</strong></td>
-                                <td style="font-weight: 800; color: #144D29;">₹<?= number_format($rev, 2) ?></td>
-                                <td>
-                                    <?php if ($status === 'ACTIVE'): ?>
-                                        <span class="badge-status-active">Active</span>
-                                    <?php elseif ($status === 'EXHAUSTED'): ?>
-                                        <span class="badge-status-exhausted">Capped</span>
-                                    <?php else: ?>
-                                        <span class="badge-status-inactive">Inactive</span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                            <?php endforeach; endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-            <!-- ================= TAB 6: ANNOUNCEMENT TICKER ================= -->
-            <?php elseif ($currentTab === 'announcement'): ?>
-                <div class="coupons-table-card" style="padding: 24px 28px;">
-                    <div class="table-card-header" style="margin-bottom: 24px;">
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <h2 class="table-card-title" style="margin: 0;">Top Announcement Ticker Bar</h2>
-                                <span class="<?= $announcement['is_enabled'] ? 'badge-status-active' : 'badge-status-exhausted' ?>" style="font-size: 11.5px; padding: 4px 10px;">
-                                    <?= $announcement['is_enabled'] ? '● Live on Store' : '○ Disabled' ?>
-                                </span>
-                            </div>
-                            <p class="table-card-subtitle" style="margin-top: 4px;">
-                                Configure the 3 continuous rotating sentences, icons, brand colors, and scroll speed shown above the main navbar across all storefront pages.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Live Preview Box -->
-                    <div style="margin-bottom: 28px;">
-                        <label style="display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 8px;">
-                            Live Storefront Preview
-                        </label>
-                        <div id="livePreviewContainer" style="border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 4px 12px rgba(0,0,0,0.06); <?= empty($announcement['is_enabled']) ? 'opacity: 0.38;' : '' ?>">
-                            <div id="previewTickerBar" style="background-color: <?= htmlspecialchars($announcement['bg_color']) ?>; color: <?= htmlspecialchars($announcement['text_color']) ?>; padding: 7.5px 16px; font-size: 12px; font-weight: 500; font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 24px; transition: background-color 0.2s, color 0.2s; text-transform: uppercase;">
-                                <div style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
-                                    <span id="previewIcon1"><?= AnnouncementService::getIconSvg($announcement['icon_1']) ?></span>
-                                    <span id="previewText1"><?= htmlspecialchars($announcement['sentence_1']) ?></span>
-                                </div>
-                                <span style="display: inline-block; width: 4.5px; height: 4.5px; border-radius: 50%; background-color: #D4AF37; flex-shrink: 0;"></span>
-                                <div style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
-                                    <span id="previewIcon2"><?= AnnouncementService::getIconSvg($announcement['icon_2']) ?></span>
-                                    <span id="previewText2"><?= htmlspecialchars($announcement['sentence_2']) ?></span>
-                                </div>
-                                <span style="display: inline-block; width: 4.5px; height: 4.5px; border-radius: 50%; background-color: #D4AF37; flex-shrink: 0;"></span>
-                                <div style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
-                                    <span id="previewIcon3"><?= AnnouncementService::getIconSvg($announcement['icon_3']) ?></span>
-                                    <span id="previewText3"><?= htmlspecialchars($announcement['sentence_3']) ?></span>
-                                </div>
-                                <?php if (!empty($announcement['sentence_4'])): ?>
-                                <span style="display: inline-block; width: 4.5px; height: 4.5px; border-radius: 50%; background-color: #D4AF37; flex-shrink: 0;"></span>
-                                <div style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
-                                    <span id="previewIcon4"><?= AnnouncementService::getIconSvg($announcement['icon_4'] ?? 'truck') ?></span>
-                                    <span id="previewText4"><?= htmlspecialchars($announcement['sentence_4']) ?></span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Settings Form -->
-                    <form method="POST" action="promotions.php?tab=announcement" style="background: #FAF9F6; border: 1px solid var(--border-card); border-radius: 12px; padding: 24px;">
-                        <input type="hidden" name="action" value="save_announcement">
-
-                        <!-- Master Switch -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid #EAE6DF; margin-bottom: 24px;">
-                            <div>
-                                <label style="font-size: 15px; font-weight: 700; color: #111827; display: block; margin-bottom: 4px;">Display Announcement Bar</label>
-                                <span style="font-size: 13px; color: #6B7280;">Toggle the announcement ticker on or off across the customer storefront.</span>
-                            </div>
-                            <label style="position: relative; display: inline-block; width: 50px; height: 28px; cursor: pointer;">
-                                <input type="checkbox" name="is_enabled" value="1" <?= !empty($announcement['is_enabled']) ? 'checked' : '' ?> style="opacity: 0; width: 0; height: 0;" id="toggleEnabled">
-                                <span id="toggleSlider" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: <?= !empty($announcement['is_enabled']) ? '#144D29' : '#D1D5DB' ?>; transition: .25s ease; border-radius: 34px;"></span>
-                                <span id="toggleKnob" style="position: absolute; height: 22px; width: 22px; left: <?= !empty($announcement['is_enabled']) ? '25px' : '3px' ?>; bottom: 3px; background-color: white; transition: .25s ease; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.25);"></span>
-                            </label>
-                        </div>
-
-                        <!-- 4 Sentences Grid -->
-                        <div style="display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px;">
-                            <!-- Sentence 1 -->
-                            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 18px 20px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #144D29;">Sentence 1 (Discount Code / Promotion)</span>
-                                </div>
-                                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 14px;">
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Icon</label>
-                                        <select name="icon_1" id="icon1Select" class="promo-input-field" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 10px;">
-                                            <option value="tag" <?= $announcement['icon_1'] === 'tag' ? 'selected' : '' ?>>🏷️ Discount Tag</option>
-                                            <option value="leaf" <?= $announcement['icon_1'] === 'leaf' ? 'selected' : '' ?>>🍃 Organic Leaf</option>
-                                            <option value="box" <?= in_array($announcement['icon_1'], ['box', 'package']) ? 'selected' : '' ?>>📦 Package / Box</option>
-                                            <option value="truck" <?= $announcement['icon_1'] === 'truck' ? 'selected' : '' ?>>🚚 Delivery Truck</option>
-                                            <option value="shield" <?= $announcement['icon_1'] === 'shield' ? 'selected' : '' ?>>🛡️ Shield / Quality</option>
-                                            <option value="star" <?= $announcement['icon_1'] === 'star' ? 'selected' : '' ?>>⭐ Star / Premium</option>
-                                            <option value="sparkles" <?= $announcement['icon_1'] === 'sparkles' ? 'selected' : '' ?>>✨ Sparkles / Pure</option>
-                                            <option value="heart" <?= $announcement['icon_1'] === 'heart' ? 'selected' : '' ?>>❤️ Heart / Health</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Sentence Text</label>
-                                        <input type="text" name="sentence_1" id="sentence1Input" class="promo-input-field" value="<?= htmlspecialchars($announcement['sentence_1']) ?>" placeholder="e.g. GET 10% OFF YOUR FIRST ORDER | CODE: FIRST10" required style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 12px; box-sizing: border-box; text-transform: uppercase;">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Sentence 2 -->
-                            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 18px 20px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #144D29;">Sentence 2 (Ingredients / Craft)</span>
-                                </div>
-                                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 14px;">
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Icon</label>
-                                        <select name="icon_2" id="icon2Select" class="promo-input-field" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 10px;">
-                                            <option value="leaf" <?= $announcement['icon_2'] === 'leaf' ? 'selected' : '' ?>>🍃 Organic Leaf</option>
-                                            <option value="tag" <?= $announcement['icon_2'] === 'tag' ? 'selected' : '' ?>>🏷️ Discount Tag</option>
-                                            <option value="box" <?= in_array($announcement['icon_2'], ['box', 'package']) ? 'selected' : '' ?>>📦 Package / Box</option>
-                                            <option value="truck" <?= $announcement['icon_2'] === 'truck' ? 'selected' : '' ?>>🚚 Delivery Truck</option>
-                                            <option value="shield" <?= $announcement['icon_2'] === 'shield' ? 'selected' : '' ?>>🛡️ Shield / Quality</option>
-                                            <option value="star" <?= $announcement['icon_2'] === 'star' ? 'selected' : '' ?>>⭐ Star / Premium</option>
-                                            <option value="sparkles" <?= $announcement['icon_2'] === 'sparkles' ? 'selected' : '' ?>>✨ Sparkles / Pure</option>
-                                            <option value="heart" <?= $announcement['icon_2'] === 'heart' ? 'selected' : '' ?>>❤️ Heart / Health</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Sentence Text</label>
-                                        <input type="text" name="sentence_2" id="sentence2Input" class="promo-input-field" value="<?= htmlspecialchars($announcement['sentence_2']) ?>" placeholder="e.g. NATURAL INGREDIENTS • THOUGHTFULLY CRAFTED" required style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 12px; box-sizing: border-box; text-transform: uppercase;">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Sentence 3 -->
-                            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 18px 20px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #144D29;">Sentence 3 (Quality / Purity)</span>
-                                </div>
-                                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 14px;">
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Icon</label>
-                                        <select name="icon_3" id="icon3Select" class="promo-input-field" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 10px;">
-                                            <option value="box" <?= in_array($announcement['icon_3'], ['box', 'package']) ? 'selected' : '' ?>>📦 Package / Box</option>
-                                            <option value="leaf" <?= $announcement['icon_3'] === 'leaf' ? 'selected' : '' ?>>🍃 Organic Leaf</option>
-                                            <option value="tag" <?= $announcement['icon_3'] === 'tag' ? 'selected' : '' ?>>🏷️ Discount Tag</option>
-                                            <option value="truck" <?= $announcement['icon_3'] === 'truck' ? 'selected' : '' ?>>🚚 Delivery Truck</option>
-                                            <option value="shield" <?= $announcement['icon_3'] === 'shield' ? 'selected' : '' ?>>🛡️ Shield / Quality</option>
-                                            <option value="star" <?= $announcement['icon_3'] === 'star' ? 'selected' : '' ?>>⭐ Star / Premium</option>
-                                            <option value="sparkles" <?= $announcement['icon_3'] === 'sparkles' ? 'selected' : '' ?>>✨ Sparkles / Pure</option>
-                                            <option value="heart" <?= $announcement['icon_3'] === 'heart' ? 'selected' : '' ?>>❤️ Heart / Health</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Sentence Text</label>
-                                        <input type="text" name="sentence_3" id="sentence3Input" class="promo-input-field" value="<?= htmlspecialchars($announcement['sentence_3']) ?>" placeholder="e.g. NO ADDED SUGAR • NO ARTIFICIAL PRESERVATIVES" required style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 12px; box-sizing: border-box; text-transform: uppercase;">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Sentence 4 -->
-                            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 18px 20px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #144D29;">Sentence 4 (Delivery / Shipping)</span>
-                                </div>
-                                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 14px;">
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Icon</label>
-                                        <select name="icon_4" id="icon4Select" class="promo-input-field" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 10px;">
-                                            <option value="truck" <?= ($announcement['icon_4'] ?? 'truck') === 'truck' ? 'selected' : '' ?>>🚚 Delivery Truck</option>
-                                            <option value="box" <?= in_array($announcement['icon_4'] ?? '', ['box', 'package']) ? 'selected' : '' ?>>📦 Package / Box</option>
-                                            <option value="leaf" <?= ($announcement['icon_4'] ?? '') === 'leaf' ? 'selected' : '' ?>>🍃 Organic Leaf</option>
-                                            <option value="tag" <?= ($announcement['icon_4'] ?? '') === 'tag' ? 'selected' : '' ?>>🏷️ Discount Tag</option>
-                                            <option value="shield" <?= ($announcement['icon_4'] ?? '') === 'shield' ? 'selected' : '' ?>>🛡️ Shield / Quality</option>
-                                            <option value="star" <?= ($announcement['icon_4'] ?? '') === 'star' ? 'selected' : '' ?>>⭐ Star / Premium</option>
-                                            <option value="sparkles" <?= ($announcement['icon_4'] ?? '') === 'sparkles' ? 'selected' : '' ?>>✨ Sparkles / Pure</option>
-                                            <option value="heart" <?= ($announcement['icon_4'] ?? '') === 'heart' ? 'selected' : '' ?>>❤️ Heart / Health</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Sentence Text</label>
-                                        <input type="text" name="sentence_4" id="sentence4Input" class="promo-input-field" value="<?= htmlspecialchars($announcement['sentence_4'] ?? '') ?>" placeholder="e.g. DELIVERY ACROSS INDIA • SHIPPING CHARGES APPLY" style="width: 100%; height: 42px; border-radius: 8px; border: 1px solid #D1D5DB; padding: 0 12px; box-sizing: border-box; text-transform: uppercase;">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Colors and Speed Row -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 24px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 18px 20px;">
-                            <div>
-                                <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Background Color</label>
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <input type="color" name="bg_color" id="bgColorInput" value="<?= htmlspecialchars($announcement['bg_color']) ?>" style="width: 44px; height: 38px; border: 1px solid #D1D5DB; border-radius: 6px; cursor: pointer; padding: 2px;">
-                                    <input type="text" id="bgColorHex" value="<?= htmlspecialchars($announcement['bg_color']) ?>" class="promo-input-field" style="width: 100px; height: 38px; font-family: monospace; border-radius: 6px; border: 1px solid #D1D5DB; padding: 0 8px;" readonly>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Text Color</label>
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <input type="color" name="text_color" id="textColorInput" value="<?= htmlspecialchars($announcement['text_color']) ?>" style="width: 44px; height: 38px; border: 1px solid #D1D5DB; border-radius: 6px; cursor: pointer; padding: 2px;">
-                                    <input type="text" id="textColorHex" value="<?= htmlspecialchars($announcement['text_color']) ?>" class="promo-input-field" style="width: 100px; height: 38px; font-family: monospace; border-radius: 6px; border: 1px solid #D1D5DB; padding: 0 8px;" readonly>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label style="display: block; font-size: 12px; font-weight: 600; color: #4B5563; margin-bottom: 6px;">Scroll Cycle Speed</label>
-                                <select name="speed_seconds" id="speedSelect" class="promo-input-field" style="width: 100%; height: 38px; border-radius: 6px; border: 1px solid #D1D5DB; padding: 0 8px;">
-                                    <option value="20" <?= (int)$announcement['speed_seconds'] === 20 ? 'selected' : '' ?>>Fast (20 seconds)</option>
-                                    <option value="28" <?= (int)$announcement['speed_seconds'] === 28 ? 'selected' : '' ?>>Balanced / Recommended (28 seconds)</option>
-                                    <option value="38" <?= (int)$announcement['speed_seconds'] === 38 ? 'selected' : '' ?>>Relaxed (38 seconds)</option>
-                                    <option value="50" <?= (int)$announcement['speed_seconds'] === 50 ? 'selected' : '' ?>>Slow (50 seconds)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Submit Buttons -->
-                        <div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
-                            <a href="promotions.php?tab=announcement" class="btn-promo-cancel" style="padding: 10px 20px; font-size: 13.5px; border-radius: 8px; text-decoration: none; border: 1px solid #D1D5DB; color: #4B5563; background: #FFFFFF;">Reset Changes</a>
-                            <button type="submit" class="btn-promo-save" style="padding: 10px 24px; font-size: 13.5px; font-weight: 600; border-radius: 8px; background: #144D29; color: #FFFFFF; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                                <span>Save Announcement Ticker</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const toggleEnabled = document.getElementById('toggleEnabled');
-                    const toggleSlider = document.getElementById('toggleSlider');
-                    const toggleKnob = document.getElementById('toggleKnob');
-                    const liveContainer = document.getElementById('livePreviewContainer');
-
-                    if (toggleEnabled) {
-                        toggleEnabled.addEventListener('change', function() {
-                            if (this.checked) {
-                                if (toggleSlider) toggleSlider.style.backgroundColor = '#144D29';
-                                if (toggleKnob) toggleKnob.style.left = '25px';
-                                if (liveContainer) liveContainer.style.opacity = '1';
-                            } else {
-                                if (toggleSlider) toggleSlider.style.backgroundColor = '#D1D5DB';
-                                if (toggleKnob) toggleKnob.style.left = '3px';
-                                if (liveContainer) liveContainer.style.opacity = '0.38';
-                            }
-                        });
-                    }
-
-                    const bgPicker = document.getElementById('bgColorInput');
-                    const bgHex = document.getElementById('bgColorHex');
-                    const textPicker = document.getElementById('textColorInput');
-                    const textHex = document.getElementById('textColorHex');
-                    const previewBar = document.getElementById('previewTickerBar');
-
-                    if (bgPicker && previewBar) {
-                        bgPicker.addEventListener('input', function() {
-                            if (bgHex) bgHex.value = this.value;
-                            previewBar.style.backgroundColor = this.value;
-                        });
-                    }
-                    if (textPicker && previewBar) {
-                        textPicker.addEventListener('input', function() {
-                            if (textHex) textHex.value = this.value;
-                            previewBar.style.color = this.value;
-                        });
-                    }
-
-                    const s1 = document.getElementById('sentence1Input');
-                    const s2 = document.getElementById('sentence2Input');
-                    const s3 = document.getElementById('sentence3Input');
-                    const s4 = document.getElementById('sentence4Input');
-                    const p1 = document.getElementById('previewText1');
-                    const p2 = document.getElementById('previewText2');
-                    const p3 = document.getElementById('previewText3');
-                    const p4 = document.getElementById('previewText4');
-
-                    if (s1 && p1) s1.addEventListener('input', () => { p1.textContent = s1.value || 'Sentence 1'; });
-                    if (s2 && p2) s2.addEventListener('input', () => { p2.textContent = s2.value || 'Sentence 2'; });
-                    if (s3 && p3) s3.addEventListener('input', () => { p3.textContent = s3.value || 'Sentence 3'; });
-                    if (s4 && p4) s4.addEventListener('input', () => { p4.textContent = s4.value || 'Sentence 4'; });
-                });
-                </script>
             <?php endif; ?>
 
         </main>
@@ -2268,95 +1650,6 @@ if (!empty($_GET['selected_id'])) {
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         <span id="modalSubmitBtnText">Publish Coupon</span>
                     </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL 2: CREATE CAMPAIGN -->
-    <div class="modal-backdrop-custom" id="createCampaignModal">
-        <div class="modal-card-custom" style="max-width: 520px;">
-            <div class="modal-header-custom">
-                <h3 style="font-size: 17px; font-weight: 800; color: #111827; margin: 0;">Create Promotional Campaign</h3>
-                <button type="button" onclick="document.getElementById('createCampaignModal').style.display='none'" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #9CA3AF;">&times;</button>
-            </div>
-            <form method="POST" action="promotions.php">
-                <input type="hidden" name="action" value="create_campaign">
-                <div class="modal-body-custom">
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Campaign Title *</label>
-                        <input type="text" name="campaign_name" required placeholder="e.g. Monsoon Wellness Gala" class="form-control" style="border-radius: 8px;">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Campaign Objectives &amp; Description</label>
-                        <textarea name="campaign_desc" rows="3" class="form-control" style="border-radius: 8px;" placeholder="Brief details about the promotional goals..."></textarea>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Start Date</label>
-                            <input type="date" name="start_date" value="<?= date('Y-m-d') ?>" class="form-control" style="border-radius: 8px;">
-                        </div>
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">End Date</label>
-                            <input type="date" name="end_date" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" class="form-control" style="border-radius: 8px;">
-                        </div>
-                    </div>
-                    <div>
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Target Budget Allocation (₹)</label>
-                        <input type="number" name="budget_rupees" value="50000" class="form-control" style="border-radius: 8px;">
-                    </div>
-                </div>
-                <div class="modal-footer-custom">
-                    <button type="button" class="btn-header-secondary" onclick="document.getElementById('createCampaignModal').style.display='none'">Cancel</button>
-                    <button type="submit" class="btn-header-primary">Launch Campaign</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL 3: CREATE AUTOMATIC DISCOUNT -->
-    <div class="modal-backdrop-custom" id="createAutoModal">
-        <div class="modal-card-custom" style="max-width: 520px;">
-            <div class="modal-header-custom">
-                <h3 style="font-size: 17px; font-weight: 800; color: #111827; margin: 0;">Create Automatic Discount Rule</h3>
-                <button type="button" onclick="document.getElementById('createAutoModal').style.display='none'" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #9CA3AF;">&times;</button>
-            </div>
-            <form method="POST" action="promotions.php">
-                <input type="hidden" name="action" value="create_auto_discount">
-                <div class="modal-body-custom">
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Rule Name *</label>
-                        <input type="text" name="rule_name" required placeholder="e.g. Free Delivery on Orders ₹999+" class="form-control" style="border-radius: 8px;">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Trigger Condition</label>
-                        <select name="rule_type" class="form-control" style="border-radius: 8px;">
-                            <option value="CART_THRESHOLD">Cart Threshold (Subtotal Reached)</option>
-                            <option value="NEW_CUSTOMER">First-Time Registered Buyer</option>
-                            <option value="PRODUCT_BUNDLE">Specific Product Bundle in Cart</option>
-                        </select>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Benefit Type</label>
-                            <select name="discount_type" class="form-control" style="border-radius: 8px;">
-                                <option value="FREE_SHIPPING">Free Standard Shipping</option>
-                                <option value="PERCENTAGE">Percentage Cart Discount</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Discount Value (%)</label>
-                            <input type="number" name="discount_value" value="5" class="form-control" style="border-radius: 8px;">
-                        </div>
-                    </div>
-                    <div>
-                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px;">Minimum Cart Value (₹)</label>
-                        <input type="number" name="min_cart_rupees" value="999" class="form-control" style="border-radius: 8px;">
-                    </div>
-                </div>
-                <div class="modal-footer-custom">
-                    <button type="button" class="btn-header-secondary" onclick="document.getElementById('createAutoModal').style.display='none'">Cancel</button>
-                    <button type="submit" class="btn-header-primary">Activate Rule</button>
                 </div>
             </form>
         </div>
@@ -2640,14 +1933,6 @@ if (!empty($_GET['selected_id'])) {
 
     window.closeCreateCouponModal = function() {
         document.getElementById('createCouponModal').style.display = 'none';
-    };
-
-    window.openCreateCampaignModal = function() {
-        document.getElementById('createCampaignModal').style.display = 'flex';
-    };
-
-    window.openCreateAutoDiscountModal = function() {
-        document.getElementById('createAutoModal').style.display = 'flex';
     };
 
     // 8.5 Select Coupon Row (Overview Card update)

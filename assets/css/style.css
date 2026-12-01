@@ -932,13 +932,13 @@ button {
         width: 100%;
     }
     .panel-item {
-        background: #FFFFFF !important;
-        padding: 14px 18px;
-        border-radius: 14px;
-        border: 1px solid rgba(20, 61, 36, 0.12) !important;
-        box-shadow: 0 4px 18px rgba(20, 48, 35, 0.08) !important;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background: transparent !important;
+        padding: 4px 0;
+        border-radius: 0;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
         opacity: 1 !important;
     }
     .panel-item .item-name {
@@ -952,13 +952,13 @@ button {
         color: #4A5B52 !important;
     }
     .panel-item .item-thumb-wrapper {
-        width: 48px;
-        height: 48px;
-        min-width: 48px;
-        background: #FBF7F0;
-        border-radius: 50%;
-        padding: 5px;
-        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+        width: 45px;
+        height: 45px;
+        min-width: 45px;
+        background: transparent;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
     }
     .hero-scroll-indicator {
         display: none;
@@ -1166,14 +1166,16 @@ button {
     }
     .panel-items {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 14px;
+        width: fit-content;
+        margin: 0 auto;
     }
     .panel-item {
-        background: #FFFFFF !important;
-        padding: 14px 18px;
-        border-radius: 14px;
-        border: 1px solid rgba(20, 61, 36, 0.12) !important;
-        box-shadow: 0 4px 18px rgba(20, 48, 35, 0.08) !important;
+        background: transparent !important;
+        padding: 4px 0;
+        border-radius: 0;
+        border: none !important;
+        box-shadow: none !important;
         opacity: 1 !important;
     }
 }
@@ -2412,23 +2414,34 @@ button {
 
 @media (max-width: 768px) {
     .ritual-stage-wrapper {
-        min-height: 520px;
-        align-items: flex-end;
-        padding-bottom: 36px;
+        min-height: auto;
+        display: block;
+        padding: 44px 0 52px 0;
+    }
+    .ritual-stage-bg {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        max-width: 480px;
+        height: 250px;
+        margin: 0 auto 24px auto;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     }
     .ritual-bg-photo {
-        object-position: 15% center;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
     }
     .ritual-gradient-scrim {
-        background: linear-gradient(
-            0deg, 
-            #FAF7F2 0%, 
-            rgba(250, 247, 242, 0.94) 55%, 
-            rgba(250, 247, 242, 0.4) 85%, 
-            rgba(250, 247, 242, 0) 100%
-        );
+        display: none;
     }
     .ritual-content-wrap {
+        width: 100%;
+        padding: 0 20px;
         justify-content: center;
     }
     .ritual-copy-card {
@@ -2439,12 +2452,23 @@ button {
     .ritual-eyebrow-container {
         justify-content: center;
     }
+    .ritual-hero-title {
+        font-size: clamp(28px, 6vw, 36px);
+        margin-bottom: 14px;
+    }
     .ritual-hero-sub {
-        margin-left: auto;
-        margin-right: auto;
+        max-width: 100%;
+        margin: 0 auto 24px auto;
+        font-size: 14.5px;
     }
     .ritual-cta-block {
         justify-content: center;
+    }
+    .btn-discover-ritual {
+        width: 100%;
+        max-width: 300px;
+        justify-content: center;
+        padding: 14px 24px;
     }
 }
 

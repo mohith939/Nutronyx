@@ -638,13 +638,6 @@ $currentPage = 'checkout';
                                                    value="<?= htmlspecialchars($_POST['pincode'] ?? '') ?>"
                                                    oninput="onPincodeInput(this.value)">
                                         </div>
-                                        <div id="pincodeEkartNotice" style="font-size: 11.5px; color: #166534; margin-top: 5px; display: <?= (!empty($_POST['pincode']) && !empty($_SESSION['checkout_shipping_pincode'])) ? 'flex' : 'none' ?>; align-items: center; gap: 4px;">
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                            <span id="pincodeEkartText"><?= htmlspecialchars($_SESSION['checkout_courier_name'] ?? 'Ekart Express Logistics') ?> • <?= ($cart['is_free_shipping']) ? 'FREE Delivery' : ('₹' . number_format($cart['shipping_rupees'], 2)) ?></span>
-                                        </div>
-                                        <div id="pincodeLocationText" style="font-size: 12px; color: #374151; font-weight: 600; margin-top: 4px; display: none;">
-                                            Delivering to: <span id="pincodeResolvedArea" style="color: #111827;"></span>
-                                        </div>
                                     </div>
                                 </div>
 
@@ -705,9 +698,6 @@ $currentPage = 'checkout';
                                             APPLY
                                         </button>
                                     </div>
-                                    <p class="coupon-hints" style="font-size:11.5px; color:#6B7280; margin-top:8px; margin-bottom:0;">
-                                        Get 10% off your first order with code <strong onclick="quickApplyCheckout('FIRST10')" style="color:#143D24; cursor:pointer; text-decoration:underline;">FIRST10</strong>.
-                                    </p>
                                 </div>
 
                                 <div id="checkoutAppliedCouponContainer" style="<?= empty($cart['applied_coupon']) ? 'display:none;' : '' ?>">
@@ -720,6 +710,44 @@ $currentPage = 'checkout';
                                         <span class="coupon-remove-btn" onclick="removeCheckoutCoupon()" style="color:#C33; font-weight:700; cursor:pointer; font-size:11.5px;">Remove</span>
                                     </div>
                                 </div>
+
+                                <?php if (!empty($activeCoupons)): ?>
+                                    <div class="cart-available-offers-box" style="margin-top: 12px; background: #FAF9F6; border: 1px solid #ECE7DE; border-radius: 10px; padding: 11px 13px;">
+                                        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #1E5736; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                                            <span>Available Offers</span>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                                            <?php foreach ($activeCoupons as $ac): 
+                                                $acCode = htmlspecialchars($ac['code']);
+                                                $isApplied = (!empty($cart['applied_coupon']) && strtoupper($cart['applied_coupon']['code']) === strtoupper($ac['code']));
+                                                if (!empty($ac['description'])) {
+                                                    $desc = htmlspecialchars($ac['description']);
+                                                } elseif (($ac['discount_type'] ?? '') === 'FIXED_AMOUNT' || ($ac['discount_type'] ?? '') === 'FIXED') {
+                                                    $rupeesVal = (int)(($ac['discount_value'] ?? 0) / 100);
+                                                    $desc = "Enjoy ₹{$rupeesVal} off your order with code {$acCode}.";
+                                                } elseif (($ac['discount_type'] ?? '') === 'FREE_SHIPPING') {
+                                                    $desc = "Free delivery on your order with code {$acCode}.";
+                                                } else {
+                                                    $desc = "Enjoy {$ac['discount_value']}% off your order with code {$acCode}.";
+                                                }
+                                            ?>
+                                                <div class="cart-offer-item" data-coupon-code="<?= $acCode ?>" style="background: #FFFFFF; border: 1px solid <?= $isApplied ? '#A7F3D0' : '#E5E7EB' ?>; border-radius: 8px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                                                    <div style="flex: 1;">
+                                                        <div style="display: flex; align-items: center; gap: 6px;">
+                                                            <span style="font-family: monospace; font-size: 12px; font-weight: 700; background: #F3F4F6; color: #1E5736; padding: 2px 7px; border-radius: 4px; border: 1px dashed #CBD5E1;"><?= $acCode ?></span>
+                                                        </div>
+                                                        <div style="font-size: 11.5px; color: #4B5563; margin-top: 4px; line-height: 1.35;"><?= $desc ?></div>
+                                                    </div>
+                                                    <div class="cart-offer-btn-wrap">
+                                                        <span id="checkout-badge-<?= $acCode ?>" style="display: <?= $isApplied ? 'inline-block' : 'none' ?>; font-size: 11px; font-weight: 700; color: #059669; background: #ECFDF5; padding: 4px 8px; border-radius: 6px;">Applied</span>
+                                                        <button type="button" onclick="quickApplyCheckout('<?= $acCode ?>')" data-code="<?= $acCode ?>" class="checkout-offer-apply-btn" style="display: <?= $isApplied ? 'none' : 'inline-block' ?>; font-size: 11.5px; font-weight: 700; color: #1E5736; background: transparent; border: 1px solid #1E5736; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s;">APPLY</button>
+                                                    </div>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                             </div>
 
                             <!-- Price Breakdown -->
@@ -857,9 +885,6 @@ $currentPage = 'checkout';
     function onPincodeInput(val) {
         const pin = val.replace(/\D/g, '');
         clearTimeout(pincodeTimer);
-        const noticeEl = document.getElementById('pincodeEkartNotice');
-        const noticeTxt = document.getElementById('pincodeEkartText');
-        const locEl = document.getElementById('pincodeLocationText');
         const shipEl = document.getElementById('checkoutShippingText');
 
         if (pin.length === 6) {
@@ -867,8 +892,6 @@ $currentPage = 'checkout';
                 calculateEkartShipping(pin);
             }, 250);
         } else {
-            if (noticeEl) noticeEl.style.display = 'none';
-            if (locEl) locEl.style.display = 'none';
             if (shipEl && !<?= $cart['is_free_shipping'] ? 'true' : 'false' ?>) {
                 shipEl.innerHTML = '<span style="color:#6B7280; font-size:12.5px;">Enter PIN code</span>';
             }
@@ -888,10 +911,6 @@ $currentPage = 'checkout';
     }
 
     function calculateEkartShipping(pincode) {
-        const noticeEl = document.getElementById('pincodeEkartNotice');
-        const noticeTxt = document.getElementById('pincodeEkartText');
-        const locEl = document.getElementById('pincodeLocationText');
-        const locArea = document.getElementById('pincodeResolvedArea');
         const shipEl = document.getElementById('checkoutShippingText');
 
         if (shipEl) shipEl.innerHTML = '<span style="color:#6B7280; font-size:12px;">Calculating...</span>';
@@ -905,41 +924,35 @@ $currentPage = 'checkout';
         .then(data => {
             if (data.success && data.cart) {
                 updateCheckoutPriceUI(data.cart);
-                if (noticeEl && noticeTxt) {
-                    noticeEl.style.display = 'flex';
-                    noticeTxt.style.color = '#166534';
-                    const shipLabel = data.is_free ? 'FREE Delivery' : ('₹' + parseFloat(data.shipping_rupees).toFixed(2));
-                    noticeTxt.textContent = data.courier + ' (' + (data.zone || 'Express') + ') • ' + shipLabel;
-                }
-                if (locEl && locArea && (data.location || data.city || data.state)) {
-                    locEl.style.display = 'block';
-                    locArea.textContent = data.location || [data.city, data.state].filter(Boolean).join(', ');
-                }
-                // Auto-fill City & State if not manually modified
+                // Auto-fill City & State from Ekart pincode lookup
                 const cityInput = document.getElementById('city');
                 const stateSelect = document.getElementById('state');
                 if (data.city && cityInput && (!cityInput.value.trim() || cityInput.value === 'Bengaluru')) {
                     cityInput.value = data.city.split('/')[0].trim();
                 }
                 if (data.state && stateSelect) {
+                    const targetState = data.state.trim().toLowerCase();
+                    let matchedIndex = -1;
                     for (let i = 0; i < stateSelect.options.length; i++) {
-                        const optVal = stateSelect.options[i].value.toLowerCase();
-                        const optTxt = stateSelect.options[i].text.toLowerCase();
-                        const targetState = data.state.toLowerCase();
-                        if (optVal === targetState || optTxt.includes(targetState) || targetState.includes(optVal)) {
-                            stateSelect.selectedIndex = i;
+                        const optVal = stateSelect.options[i].value.trim().toLowerCase();
+                        const optTxt = stateSelect.options[i].text.trim().toLowerCase();
+                        if (!optVal) continue;
+                        if (optVal === targetState || optTxt === targetState) {
+                            matchedIndex = i;
                             break;
                         }
+                        if (matchedIndex === -1 && (optTxt.includes(targetState) || targetState.includes(optVal))) {
+                            matchedIndex = i;
+                        }
+                    }
+                    if (matchedIndex !== -1) {
+                        stateSelect.selectedIndex = matchedIndex;
+                        stateSelect.value = stateSelect.options[matchedIndex].value;
+                        stateSelect.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 }
             } else if (data.error) {
                 if (shipEl) shipEl.innerHTML = '<span style="color:#DC2626; font-size:12px;">Check PIN</span>';
-                if (locEl) locEl.style.display = 'none';
-                if (noticeEl && noticeTxt) {
-                    noticeEl.style.display = 'flex';
-                    noticeTxt.style.color = '#DC2626';
-                    noticeTxt.textContent = data.error;
-                }
             }
         })
         .catch(err => {

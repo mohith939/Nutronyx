@@ -60,7 +60,6 @@
             <div class="footer-col footer-col-connect">
                 <h3 class="footer-col-heading">LET'S CONNECT</h3>
                 <span class="col-accent-dash" aria-hidden="true"></span>
-                <p class="footer-connect-sub">Your wellness concierge.</p>
 
                 <!-- Social Icons (Instagram & Email from Reference Image 1) -->
                 <div class="footer-social-row">
