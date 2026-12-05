@@ -49,13 +49,13 @@ class OrderService
             if ($tab === 'RETURNS' || $tab === 'RETURNED') {
                 $sql .= " AND (o.order_status = 'RETURNED' OR o.fulfillment_status = 'RETURNED' OR EXISTS (SELECT 1 FROM order_returns ret WHERE ret.order_id = o.id))";
             } elseif ($tab === 'PENDING') {
-                $sql .= " AND (o.order_status = 'PENDING' OR o.order_status = 'PENDING_PAYMENT' OR o.fulfillment_status = 'PENDING')";
+                $sql .= " AND (o.order_status = 'PENDING' OR o.order_status = 'PENDING_PAYMENT' OR o.fulfillment_status = 'PENDING') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'PROCESSING') {
-                $sql .= " AND (o.order_status = 'PROCESSING' OR o.fulfillment_status IN ('PREPARING', 'DISPATCHING'))";
+                $sql .= " AND (o.order_status = 'PROCESSING' OR o.fulfillment_status IN ('PREPARING', 'DISPATCHING')) AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'SHIPPED') {
-                $sql .= " AND (o.order_status = 'SHIPPED' OR o.fulfillment_status = 'SHIPPED')";
+                $sql .= " AND (o.order_status = 'SHIPPED' OR o.fulfillment_status = 'SHIPPED') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'DELIVERED') {
-                $sql .= " AND (o.order_status = 'DELIVERED' OR o.fulfillment_status = 'DELIVERED')";
+                $sql .= " AND (o.order_status = 'DELIVERED' OR o.fulfillment_status = 'DELIVERED') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } else {
                 $sql .= " AND o.order_status = :tab_status";
                 $params[':tab_status'] = $tab;
@@ -203,10 +203,10 @@ class OrderService
         $stmt = $db->prepare("
             SELECT 
                 COUNT(*) as all_count,
-                SUM(CASE WHEN order_status IN ('PENDING', 'PENDING_PAYMENT') OR fulfillment_status = 'PENDING' THEN 1 ELSE 0 END) as pending_count,
-                SUM(CASE WHEN order_status = 'PROCESSING' OR fulfillment_status IN ('PREPARING', 'DISPATCHING') THEN 1 ELSE 0 END) as processing_count,
-                SUM(CASE WHEN order_status = 'SHIPPED' OR fulfillment_status = 'SHIPPED' THEN 1 ELSE 0 END) as shipped_count,
-                SUM(CASE WHEN order_status IN ('DELIVERED', 'FULFILLED') OR fulfillment_status = 'DELIVERED' THEN 1 ELSE 0 END) as delivered_count,
+                SUM(CASE WHEN (order_status IN ('PENDING', 'PENDING_PAYMENT') OR fulfillment_status = 'PENDING') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as pending_count,
+                SUM(CASE WHEN (order_status = 'PROCESSING' OR fulfillment_status IN ('PREPARING', 'DISPATCHING')) AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as processing_count,
+                SUM(CASE WHEN (order_status = 'SHIPPED' OR fulfillment_status = 'SHIPPED') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as shipped_count,
+                SUM(CASE WHEN (order_status IN ('DELIVERED', 'FULFILLED') OR fulfillment_status = 'DELIVERED') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as delivered_count,
                 SUM(CASE WHEN order_status = 'RETURNED' OR fulfillment_status = 'RETURNED' THEN 1 ELSE 0 END) as returns_count,
                 SUM(CASE WHEN order_status = 'CANCELLED' THEN 1 ELSE 0 END) as cancelled_count,
                 SUM(CASE WHEN order_status = 'PROCESSING' AND created_at < datetime('now', '-48 hours') THEN 1 ELSE 0 END) as delayed_count
@@ -670,10 +670,11 @@ class OrderService
                 ':wid' => Context::getWebsiteId()
             ]);
 
+            $actorName = $user['name'] ?? ($user['email'] ?? 'Administrator');
             self::addTimelineEvent(
                 $order['id'], 
                 'CANCELLED', 
-                "Order cancelled by {$user['name']}. Reason: " . ($reason ?? 'Administrative cancellation') . ". Inventory released."
+                "Order cancelled by {$actorName}. Reason: " . ($reason ?? 'Administrative cancellation') . ". Inventory released."
             );
         } else {
             // Update fulfillment status in lockstep if transitioning to SHIPPED or DELIVERED
@@ -811,6 +812,7 @@ class OrderService
         if (str_contains($normalized, 'cancel')) {
             $newShipmentStatus = 'CANCELLED';
             $newFulfillmentStatus = 'CANCELLED';
+            $newOrderStatus = 'CANCELLED';
         } elseif (str_contains($normalized, 'deliver') && !str_contains($normalized, 'out for')) {
             $newShipmentStatus = 'DELIVERED';
             $newFulfillmentStatus = 'DELIVERED';
@@ -885,6 +887,44 @@ class OrderService
             'edd' => $edd ?? null,
             'checkpoints' => $checkpoints,
             'is_live_track' => !empty($trackData['is_live_track'])
+        ];
+    }
+
+    /**
+     * Bulk-sync all active (non-delivered, non-cancelled) Ekart shipments across the store.
+     */
+    public static function syncAllActiveEkartShipments(int $limit = 50): array
+    {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            SELECT DISTINCT o.id
+            FROM orders o
+            JOIN shipments s ON s.order_id = o.id
+            WHERE s.tracking_number IS NOT NULL AND s.tracking_number != ''
+              AND o.fulfillment_status != 'DELIVERED'
+              AND o.order_status NOT IN ('DELIVERED', 'CANCELLED', 'RETURNED')
+            ORDER BY o.created_at DESC
+            LIMIT :lim
+        ");
+        $stmt->bindValue(':lim', max(1, $limit), \PDO::PARAM_INT);
+        $stmt->execute();
+        $activeOrders = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        $syncedCount = 0;
+        $failedCount = 0;
+        foreach ($activeOrders as $oid) {
+            try {
+                self::syncEkartStatus((string)$oid);
+                $syncedCount++;
+            } catch (\Throwable $e) {
+                $failedCount++;
+            }
+        }
+
+        return [
+            'synced' => $syncedCount,
+            'failed' => $failedCount,
+            'total' => count($activeOrders),
         ];
     }
 
@@ -978,6 +1018,7 @@ class OrderService
             $ekartPayload = [
                 'order_number' => $order['order_number'],
                 'consignee_name' => $order['shipping_name'] ?? $order['customer_name'] ?? 'Customer',
+                'products_desc' => 'ABC+',
                 'payment_mode' => (strtoupper($order['payment_method'] ?? '') === 'COD') ? 'COD' : 'Prepaid',
                 'service' => 'SURFACE',
                 'weight' => 500,
@@ -1227,6 +1268,12 @@ class OrderService
     {
         $order = self::getOrder($orderId);
         if (!$order) return false;
+
+        try {
+            EmailNotificationService::sendCustomerOrderConfirmation($order, $order['items'] ?? []);
+        } catch (\Throwable $e) {
+            error_log("Resend confirmation email error: " . $e->getMessage());
+        }
 
         self::addTimelineEvent(
             $order['id'], 

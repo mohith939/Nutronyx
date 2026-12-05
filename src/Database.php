@@ -400,6 +400,7 @@ class Database
             'shipping_class' => 'VARCHAR(50)',
             'dimensions_cm' => 'VARCHAR(50)',
             'position' => 'INTEGER DEFAULT 0',
+            'badge' => "VARCHAR(255) DEFAULT '100% Natural Ingredients'",
         ];
 
         $stmt = $db->query("PRAGMA table_info(products)");

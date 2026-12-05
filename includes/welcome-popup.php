@@ -82,14 +82,14 @@
                     <div class="welcome-coupon-banner avail" id="welcomeCouponBox" role="button" tabindex="0" title="Click to copy coupon code">
                         <span class="coupon-banner-sub">USE CODE AT CHECKOUT</span>
                         <div class="coupon-code-row">
-                            <span class="coupon-banner-code" id="welcomeCouponCode">FIRST10</span>
+                            <span class="coupon-banner-code" id="welcomeCouponCode">NUTRONYX10</span>
                             <button type="button" class="btn-copy-code" id="btnCopyCode" aria-label="Copy code">
                                 Copy
                             </button>
                         </div>
                     </div>
 
-                    <p id="copyFeedback" class="copy-feedback-text">Code FIRST10 copied to clipboard!</p>
+                    <p id="copyFeedback" class="copy-feedback-text">Code NUTRONYX10 copied to clipboard!</p>
                     <a href="shop" class="welcome-shop-btn">
                         <span>Shop Now with 10% Off &rarr;</span>
                     </a>
@@ -619,7 +619,7 @@
     const SUBMITTED_KEY = 'nutronyx_welcome_lead_v3';
     const POPUP_SEEN_KEY = 'nutronyx_welcome_seen_v3';
     const POPUP_DELAY_MS = 1400; // 1.4s delay for natural page loading
-    const ACTIVE_COUPON = 'FIRST10';
+    const ACTIVE_COUPON = 'NUTRONYX10';
 
     // Clear any stale test blockages from previous testing rounds
     try {
@@ -753,7 +753,7 @@
 
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span>Activating FIRST10...</span>';
+                    submitBtn.innerHTML = '<span>Activating NUTRONYX10...</span>';
                 }
 
                 // Copy coupon immediately

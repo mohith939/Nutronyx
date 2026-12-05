@@ -137,6 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $placedOrder = OrderService::createOrder($orderData);
 
             if ($placedOrder) {
+                $placedOrder['customer_email'] = $email;
                 // Dispatch real-time order alert to support@nutronyx.in
                 try {
                     EmailNotificationService::notifyOrderPlaced($placedOrder, $orderItems);
@@ -145,6 +146,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 }
 
                 if ($paymentMethod === 'COD') {
+                    try {
+                        EmailNotificationService::sendCustomerOrderConfirmation($placedOrder, $orderItems);
+                    } catch (\Throwable $custEmErr) {
+                        error_log("EmailNotificationService customer email error: " . $custEmErr->getMessage());
+                    }
                     CartService::clear();
                     CartService::clearShippingEstimate();
                     $_SESSION['nutronyx_last_order'] = $placedOrder;
@@ -162,13 +168,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                 $phone
                             );
                         } catch (\Throwable $e) {}
-                    }
-
-                    // Auto-register COD order with Ekart Logistics immediately
-                    try {
-                        OrderService::fulfillWithEkart($placedOrder['id']);
-                    } catch (\Throwable $ekErr) {
-                        error_log("Ekart auto-fulfillment on COD order: " . $ekErr->getMessage());
                     }
 
                     header('Location: checkout?confirmed=' . urlencode($placedOrder['order_number']));
@@ -304,6 +303,20 @@ if (isset($_GET['confirmed'])) {
         }
     }
     $confirmedCart = $_SESSION['nutronyx_last_cart_summary'] ?? null;
+
+    // Resolve actual Cashfree payment mode (UPI, Credit Card, Debit Card, etc.) if still generic
+    if ($placedOrder && strtoupper((string)($placedOrder['payment_method'] ?? '')) === 'CASHFREE' && strtoupper((string)($placedOrder['payment_status'] ?? '')) === 'PAID') {
+        try {
+            $resolved = CashfreePaymentService::resolveOrderPaymentDetails((string)$placedOrder['order_number'], $placedOrder['website_id'] ?? null);
+            if (!empty($resolved['payment_method'])) {
+                $placedOrder['payment_method'] = $resolved['payment_method'];
+                $db = Database::getConnection();
+                $updPm = $db->prepare("UPDATE orders SET payment_method = :pm WHERE id = :id");
+                $updPm->execute([':pm' => $resolved['payment_method'], ':id' => $placedOrder['id']]);
+                $_SESSION['nutronyx_last_order'] = $placedOrder;
+            }
+        } catch (\Throwable $e) {}
+    }
 }
 
 $currentPage = 'checkout';
@@ -349,92 +362,109 @@ $currentPage = 'checkout';
                 <!-- ==============================================================
                      ORDER CONFIRMATION / SUCCESS STATE
                      ============================================================== -->
+                <?php
+                    $customerFirstName = htmlspecialchars($placedOrder['shipping_name'] ?? $placedOrder['customer_name'] ?? 'valued patron');
+                    $rawPayMethod = (string)($placedOrder['payment_method'] ?? 'Online Payment');
+                    $displayPayMethod = (strtoupper($rawPayMethod) === 'CASHFREE') ? 'Online Payment' : $rawPayMethod;
+                    $rawPayStatus = strtoupper((string)($placedOrder['payment_status'] ?? 'PENDING'));
+                    $isPaidOrder = ($rawPayStatus === 'PAID');
+                    $displayPayStatus = ucfirst(strtolower($rawPayStatus));
+                ?>
                 <div class="order-success-card">
-                    <div class="success-icon-wrap">
-                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <div class="success-icon-wrap" style="width:52px; height:52px; margin:0 auto 18px;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                     </div>
 
-                    <h1 class="order-success-title">Your Order is Confirmed!</h1>
-                    <p class="order-success-sub">
-                        Thank you, <strong><?= htmlspecialchars($placedOrder['shipping_name'] ?? $placedOrder['customer_name'] ?? 'valued patron') ?></strong>. 
-                        Your formulation order has been confirmed and scheduled for dispatch.
+                    <h1 class="order-success-title" style="font-size:24px; margin-bottom:6px;">Your Order is Confirmed!</h1>
+                    <p class="order-success-sub" style="font-size:13.5px; margin-bottom:24px;">
+                        Thank you, <?= $customerFirstName ?>! Your order has been successfully placed. We'll notify you once it has been shipped.
                     </p>
 
                     <!-- Order Receipt Box -->
-                    <div class="order-receipt-box">
+                    <div class="order-receipt-box" style="margin-bottom:20px;">
                         <div class="receipt-meta-grid">
                             <div class="receipt-meta-item">
                                 <div class="meta-label">Order Number</div>
-                                <div class="meta-val" style="color:#0F3822; font-size:15px; font-weight:700;">#<?= htmlspecialchars($placedOrder['order_number']) ?></div>
+                                <div class="meta-val" style="color:#0F3822; font-size:14.5px; font-weight:700;">#<?= htmlspecialchars($placedOrder['order_number']) ?></div>
                             </div>
                             <div class="receipt-meta-item">
                                 <div class="meta-label">Payment Method</div>
-                                <div class="meta-val">
-                                    <?= htmlspecialchars($placedOrder['payment_method'] === 'CASHFREE' ? 'Cashfree Payments & UPI' : $placedOrder['payment_method']) ?>
+                                <div class="meta-val" style="font-size:14.5px; font-weight:700;">
+                                    <?= htmlspecialchars($displayPayMethod) ?>
                                 </div>
                             </div>
                             <div class="receipt-meta-item">
                                 <div class="meta-label">Payment Status</div>
-                                <div class="meta-val" style="color:<?= ($placedOrder['payment_status'] === 'PAID') ? '#175C31' : '#B7791F' ?>;">
-                                    <?= htmlspecialchars($placedOrder['payment_status']) ?>
+                                <div class="meta-val" style="color:<?= $isPaidOrder ? '#175C31' : '#B7791F' ?>; font-size:14.5px; font-weight:700;">
+                                    <?= htmlspecialchars($displayPayStatus) ?>
                                 </div>
                             </div>
                             <div class="receipt-meta-item">
                                 <div class="meta-label">Estimated Delivery</div>
-                                <div class="meta-val">
+                                <div class="meta-val" style="font-size:14.5px; font-weight:700;">
                                     <?= date('l, d M Y', strtotime('+4 days')) ?>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Shipping Destination -->
-                        <div style="font-size:13px; color:#556459; margin-bottom:16px; line-height:1.6; border-top:1px solid #E8E2D6; padding-top:14px;">
-                            <strong style="color:#14221A;">Delivering to:</strong><br>
-                            <?= htmlspecialchars($placedOrder['shipping_name']) ?> &bull; <?= htmlspecialchars($placedOrder['shipping_phone']) ?><br>
-                            <?= htmlspecialchars($placedOrder['shipping_address_line1']) ?>
-                            <?php if (!empty($placedOrder['shipping_address_line2'])): ?>, <?= htmlspecialchars($placedOrder['shipping_address_line2']) ?><?php endif; ?><br>
-                            <?= htmlspecialchars($placedOrder['shipping_city']) ?>, <?= htmlspecialchars($placedOrder['shipping_state']) ?> &ndash; <?= htmlspecialchars($placedOrder['shipping_postal_code']) ?>
+                        <!-- Delivery Address -->
+                        <div style="font-size:13px; color:#556459; margin-bottom:16px; line-height:1.6; border-top:1px solid #E8E2D6; padding-top:16px;">
+                            <div style="font-weight:700; color:#14221A; margin-bottom:8px; font-size:13.5px;">Delivery Address</div>
+                            <div style="color:#14221A; font-weight:500;"><?= htmlspecialchars($placedOrder['shipping_name']) ?></div>
+                            <div>
+                                <?= htmlspecialchars($placedOrder['shipping_address_line1']) ?><?php if (!empty($placedOrder['shipping_address_line2'])): ?>, <?= htmlspecialchars($placedOrder['shipping_address_line2']) ?><?php endif; ?>
+                            </div>
+                            <div>
+                                <?= htmlspecialchars($placedOrder['shipping_city']) ?>, <?= htmlspecialchars($placedOrder['shipping_state']) ?> &ndash; <?= htmlspecialchars($placedOrder['shipping_postal_code']) ?>
+                            </div>
                         </div>
 
                         <!-- Itemized Items -->
-                        <div class="receipt-items-list" style="border-top:1px solid #E8E2D6; padding-top:14px;">
+                        <div class="receipt-items-list" style="border-top:1px solid #E8E2D6; padding-top:16px;">
                             <?php if (!empty($placedOrder['items'])): ?>
                                 <?php foreach ($placedOrder['items'] as $oit): ?>
-                                    <div class="receipt-item-row">
-                                        <span><?= (int)$oit['quantity'] ?>x <?= htmlspecialchars($oit['title']) ?></span>
-                                        <strong>₹<?= number_format((float)($oit['total_amount'] / 100), 2) ?></strong>
+                                    <div class="receipt-item-row" style="font-size:13.5px; align-items:center;">
+                                        <span><?= (int)$oit['quantity'] ?> &times; <?= htmlspecialchars($oit['title']) ?></span>
+                                        <strong style="font-weight:600;">₹<?= number_format((float)($oit['total_amount'] / 100), 2) ?></strong>
                                     </div>
                                 <?php endforeach; ?>
                             <?php elseif ($confirmedCart && !empty($confirmedCart['items'])): ?>
                                 <?php foreach ($confirmedCart['items'] as $cit): ?>
-                                    <div class="receipt-item-row">
-                                        <span><?= (int)$cit['quantity'] ?>x <?= htmlspecialchars($cit['product_title']) ?> (<?= htmlspecialchars($cit['variant_title']) ?>)</span>
-                                        <strong>₹<?= number_format($cit['line_total_rupees'], 2) ?></strong>
+                                    <div class="receipt-item-row" style="font-size:13.5px; align-items:center;">
+                                        <span><?= (int)$cit['quantity'] ?> &times; <?= htmlspecialchars($cit['product_title']) ?> (<?= htmlspecialchars($cit['variant_title']) ?>)</span>
+                                        <strong style="font-weight:600;">₹<?= number_format($cit['line_total_rupees'], 2) ?></strong>
                                     </div>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </div>
 
                         <!-- Total summary -->
-                        <div style="border-top:1px dashed #DDD6C9; padding-top:14px; display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:14.5px; font-weight:700; color:#14221A;">Grand Total Paid</span>
-                            <span style="font-family:var(--font-sans); font-size:24px; font-weight:800; color:#175C31;">
+                        <div style="border-top:1px solid #E8E2D6; padding-top:16px; display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:14.5px; font-weight:700; color:#14221A;"><?= $isPaidOrder ? 'Total Amount Paid' : 'Total Amount Payable' ?></span>
+                            <span style="font-family:var(--font-sans); font-size:20px; font-weight:800; color:#175C31;">
                                 ₹<?= number_format((float)($placedOrder['grand_total_amount'] / 100), 2) ?>
                             </span>
                         </div>
                     </div>
 
                     <!-- Actions -->
-                    <div class="order-success-actions">
+                    <div class="order-success-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                         <a href="track-order?order_number=<?= urlencode($placedOrder['order_number']) ?>&mobile=<?= urlencode($placedOrder['shipping_phone']) ?>" 
-                           class="btn-cart-proceed" style="display:inline-flex; width:auto; padding:12px 28px;">
-                            Track Live Dispatch
+                           class="btn-cart-proceed" style="display:flex; width:100%; justify-content:center; padding:13px 16px; font-size:12px; letter-spacing:0.06em; border-radius:8px; margin:0;">
+                            TRACK YOUR ORDER
                         </a>
-                        <a href="shop" class="btn-cart-proceed" style="display:inline-flex; width:auto; padding:12px 28px; background:#FAF7F2; color:#14221A; border:1px solid #DDD6C9;">
-                            Return to Shop
+                        <a href="shop" class="btn-cart-proceed" style="display:flex; width:100%; justify-content:center; padding:13px 16px; font-size:12px; letter-spacing:0.06em; border-radius:8px; margin:0; background:#FFFFFF; color:#14221A; border:1px solid #DDD6C9;">
+                            CONTINUE SHOPPING
                         </a>
+                    </div>
+
+                    <!-- Support Footer -->
+                    <div style="border-top:1px solid #EBE6DC; margin-top:26px; padding-top:20px; text-align:center;">
+                        <div style="font-size:13.5px; font-weight:700; color:#14221A; margin-bottom:4px;">Need help with your order?</div>
+                        <div style="font-size:12.5px; color:#6B7280; margin-bottom:4px;">For any questions regarding your order, we're here to help.</div>
+                        <a href="mailto:support@nutronyx.in" style="font-size:13px; font-weight:600; color:#175C31; text-decoration:none;">support@nutronyx.in</a>
                     </div>
                 </div>
 

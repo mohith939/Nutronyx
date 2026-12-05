@@ -1545,7 +1545,7 @@ $filterProducts = $distinctProdStmt->fetchAll(PDO::FETCH_ASSOC);
         <input type="hidden" name="status" id="actionFormStatus">
     </form>
 
-    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
     <script>
     // Global Drawers
     function openAddReviewDrawer() {
@@ -1637,25 +1637,9 @@ $filterProducts = $distinctProdStmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Row Menu Popover
-    let activeMenu = null;
     function toggleRowMenu(e, id) {
-        e.stopPropagation();
-        const btn = e.currentTarget;
-        const menu = document.getElementById('rowMenu_' + id);
-        if (activeMenu && activeMenu !== menu) {
-            activeMenu.classList.remove('show');
-        }
-        
-        const isShowing = menu.classList.contains('show');
-        if (isShowing) {
-            menu.classList.remove('show');
-            activeMenu = null;
-        } else {
-            const rect = btn.getBoundingClientRect();
-            menu.style.top = (rect.bottom + 4) + 'px';
-            menu.style.left = Math.max(10, rect.right - 175) + 'px';
-            menu.classList.add('show');
-            activeMenu = menu;
+        if (window.NutronyxDropdown) {
+            window.NutronyxDropdown.toggle('rowMenu_' + id, e);
         }
     }
 

@@ -996,7 +996,7 @@ class EkartLogisticsService
             'invoice_number' => $shipment['invoice_number'] ?? ('INV-' . date('Ymd') . '-' . substr($orderNumber, -4)),
             'invoice_date' => $shipment['invoice_date'] ?? date('Y-m-d'),
             'consignee_name' => $dropName,
-            'products_desc' => $shipment['products_desc'] ?? 'Nutronyx Botanical Wellness Nutrition Blend',
+            'products_desc' => !empty($shipment['products_desc']) ? $shipment['products_desc'] : 'ABC+',
             'payment_mode' => $shipment['payment_mode'] ?? 'Prepaid',
             'category_of_goods' => $shipment['category_of_goods'] ?? 'Dietary Health Supplements',
             'hsn_code' => $shipment['hsn_code'] ?? '21069099',

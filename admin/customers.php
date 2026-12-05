@@ -1485,6 +1485,10 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
         }
 
         function toggleRowMenu(menuId) {
+            if (window.NutronyxDropdown) {
+                window.NutronyxDropdown.toggle(menuId, window.event, { mode: 'display' });
+                return;
+            }
             const menu = document.getElementById(menuId);
             if (!menu) return;
             const isVisible = menu.style.display === 'block';
@@ -1686,6 +1690,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
             }
         });
     </script>
-    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

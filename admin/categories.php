@@ -637,10 +637,6 @@ $endNum = min($page * $perPage, $totalCategories);
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                                                         <span>Preview Storefront</span>
                                                     </a>
-                                                    <button type="button" class="action-menu-item" onclick="window.NutronyxCategory.toggleStatus('<?= htmlspecialchars($cat['id']) ?>', this)">
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                                        <span>Toggle Status</span>
-                                                    </button>
                                                     <div style="height: 1px; background: #F3F4F6; margin: 4px 0;"></div>
                                                     <button type="button" class="action-menu-item danger" onclick="window.NutronyxCategory.confirmDelete('<?= htmlspecialchars($cat['id']) ?>', '<?= htmlspecialchars(addslashes($cat['name'])) ?>')">
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -852,7 +848,7 @@ $endNum = min($page * $perPage, $totalCategories);
         </div>
     </div>
 
-    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
     <script>
     // Close action dropdowns when clicking outside
     document.addEventListener('click', function(e) {

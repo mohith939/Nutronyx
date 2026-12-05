@@ -1604,13 +1604,9 @@ foreach ($allRoles as $r) {
 
         // Action Dropdowns
         function toggleActionMenu(event, menuId) {
-            event.stopPropagation();
-            const menus = document.querySelectorAll('.dropdown-menu');
-            menus.forEach(m => {
-                if (m.id !== menuId) m.classList.remove('show');
-            });
-            const target = document.getElementById(menuId);
-            if (target) target.classList.toggle('show');
+            if (window.NutronyxDropdown) {
+                window.NutronyxDropdown.toggle(menuId, event);
+            }
         }
 
         document.addEventListener('click', function(e) {
@@ -1748,5 +1744,6 @@ foreach ($allRoles as $r) {
             form.submit();
         }
     </script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

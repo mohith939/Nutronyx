@@ -1051,12 +1051,8 @@ function getInquiryPageUrl(array $overrides = []): string {
     });
 
     function toggleInqMenu(id, e) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('inqMenu_' + id);
-        const isShown = menu && menu.classList.contains('show');
-        document.querySelectorAll('.action-dropdown-menu.show').forEach(m => m.classList.remove('show'));
-        if (!isShown && menu) {
-            menu.classList.add('show');
+        if (window.NutronyxDropdown) {
+            window.NutronyxDropdown.toggle('inqMenu_' + id, e);
         }
     }
 
@@ -1079,5 +1075,6 @@ function getInquiryPageUrl(array $overrides = []): string {
         }
     });
     </script>
+<script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

@@ -461,6 +461,106 @@ class CashfreePaymentService
         return ['order_status' => 'PENDING'];
     }
 
+    /**
+     * Fetch payment attempts for an order from Cashfree PG API (/orders/{order_id}/payments).
+     */
+    public static function getOrderPayments(string $orderId, ?string $websiteId = null): array
+    {
+        self::ensureSchema();
+        $wid = $websiteId ?? Context::getWebsiteId();
+        $cfg = self::getConfig($wid);
+        $env = $cfg['environment'] ?? 'SANDBOX';
+        $baseUrl = ($env === 'PRODUCTION') ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
+
+        if (!empty($cfg['app_id']) && !empty($cfg['secret_key']) && function_exists('curl_init')) {
+            $ch = curl_init($baseUrl . '/orders/' . urlencode($orderId) . '/payments');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'x-client-id: ' . $cfg['app_id'],
+                'x-client-secret: ' . $cfg['secret_key'],
+                'x-api-version: ' . ($cfg['api_version'] ?? '2023-08-01'),
+                'Content-Type: application/json'
+            ]);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+            $resp = curl_exec($ch);
+            if ($resp) {
+                $data = json_decode($resp, true);
+                if (is_array($data)) {
+                    return $data;
+                }
+            }
+        }
+        return [];
+    }
+
+    /**
+     * Resolve human-readable payment method (UPI, Credit Card, Debit Card, Net Banking, etc.)
+     * and cf_payment_id from Cashfree's /orders/{order_id}/payments response.
+     */
+    public static function resolveOrderPaymentDetails(string $orderId, ?string $websiteId = null): array
+    {
+        $payments = self::getOrderPayments($orderId, $websiteId);
+        if (empty($payments) || isset($payments['message'])) {
+            return ['payment_method' => null, 'cf_payment_id' => null];
+        }
+
+        // Prefer the successful payment; otherwise inspect the latest entry
+        $chosen = null;
+        foreach ($payments as $p) {
+            if (!is_array($p)) continue;
+            if (strtoupper((string)($p['payment_status'] ?? '')) === 'SUCCESS') {
+                $chosen = $p;
+                break;
+            }
+            if ($chosen === null) {
+                $chosen = $p;
+            }
+        }
+
+        if (!$chosen) {
+            return ['payment_method' => null, 'cf_payment_id' => null];
+        }
+
+        $cfPaymentId = !empty($chosen['cf_payment_id']) ? (string)$chosen['cf_payment_id'] : null;
+        $group = strtolower(trim((string)($chosen['payment_group'] ?? '')));
+        $pmObj = is_array($chosen['payment_method'] ?? null) ? $chosen['payment_method'] : [];
+
+        $label = null;
+        if ($group === 'upi' || isset($pmObj['upi'])) {
+            $label = 'UPI';
+        } elseif ($group === 'credit_card') {
+            $label = 'Credit Card';
+        } elseif ($group === 'debit_card') {
+            $label = 'Debit Card';
+        } elseif ($group === 'card' || isset($pmObj['card'])) {
+            $cardType = strtolower((string)($pmObj['card']['card_type'] ?? ''));
+            if (strpos($cardType, 'credit') !== false) {
+                $label = 'Credit Card';
+            } elseif (strpos($cardType, 'debit') !== false) {
+                $label = 'Debit Card';
+            } else {
+                $label = 'Card';
+            }
+        } elseif ($group === 'net_banking' || $group === 'netbanking' || isset($pmObj['netbanking'])) {
+            $label = 'Net Banking';
+        } elseif ($group === 'wallet' || $group === 'app' || isset($pmObj['app'])) {
+            $label = 'Wallet';
+        } elseif ($group === 'emi' || $group === 'cardless_emi') {
+            $label = 'EMI';
+        } elseif ($group === 'pay_later') {
+            $label = 'Pay Later';
+        } elseif ($group !== '') {
+            $label = ucwords(str_replace('_', ' ', $group));
+        }
+
+        return [
+            'payment_method' => $label,
+            'cf_payment_id' => $cfPaymentId,
+        ];
+    }
+
     public static function getTransactions(?string $websiteId = null, int $limit = 15): array
     {
         self::ensureSchema();

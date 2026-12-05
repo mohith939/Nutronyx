@@ -62,18 +62,18 @@ try {
         $pdo = new PDO('sqlite:' . $dbPath);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-        // 1. Ensure FIRST10 coupon exists in promotions table
+        // 1. Ensure NUTRONYX10 coupon exists in promotions table
         try {
-            $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = 'web_nutronyx_d2c' AND code = 'FIRST10' LIMIT 1");
+            $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = 'web_nutronyx_d2c' AND code = 'NUTRONYX10' LIMIT 1");
             $chkPromo->execute();
             if (!$chkPromo->fetchColumn()) {
-                $promoId = 'promo_first10_' . bin2hex(random_bytes(4));
+                $promoId = 'promo_nutronyx10_' . bin2hex(random_bytes(4));
                 $insPromo = $pdo->prepare("
                     INSERT INTO promotions (
                         id, website_id, code, discount_type, discount_value, minimum_order_amount,
                         usage_limit, usage_count, is_active, name, campaign_name, description, status, created_at
                     ) VALUES (
-                        :id, 'web_nutronyx_d2c', 'FIRST10', 'PERCENTAGE', 10, 0,
+                        :id, 'web_nutronyx_d2c', 'NUTRONYX10', 'PERCENTAGE', 10, 0,
                         10000, 0, 1, 'Welcome First Order 10% Off', 'Welcome Offers', '10% off your first order', 'ACTIVE', CURRENT_TIMESTAMP
                     )
                 ");
@@ -100,8 +100,8 @@ try {
             ':name'       => 'Welcome Lead (+91 ' . $mobile . ')',
             ':email'      => 'lead_' . $mobile . '@nutronyx.in',
             ':phone'      => '+91 ' . $mobile,
-            ':category'   => 'Welcome Offer (FIRST10)',
-            ':message'    => 'Subscriber claimed 10% welcome discount coupon FIRST10 on storefront popup. Mobile: +91 ' . $mobile,
+            ':category'   => 'Welcome Offer (NUTRONYX10)',
+            ':message'    => 'Subscriber claimed 10% welcome discount coupon NUTRONYX10 on storefront popup. Mobile: +91 ' . $mobile,
             ':status'     => 'NEW',
             ':ip'         => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
         ]);
@@ -133,7 +133,7 @@ try {
                     ':full_name' => 'Subscriber (+91 ' . $mobile . ')',
                     ':email' => 'lead_' . $mobile . '@nutronyx.in',
                     ':phone' => '+91 ' . $mobile,
-                    ':tags' => json_encode(['Welcome Offer', 'FIRST10 Lead', 'Marketing Consent']),
+                    ':tags' => json_encode(['Welcome Offer', 'NUTRONYX10 Lead', 'Marketing Consent']),
                     ':notes' => 'Joined via Welcome 10% Discount Popup modal on storefront.'
                 ]);
             }
@@ -145,7 +145,7 @@ try {
         try {
             \Nutronyx\Services\EmailNotificationService::notifyLeadCapture(
                 $mobile,
-                'Welcome Offer (FIRST10)',
+                'Welcome Offer (NUTRONYX10)',
                 $_SERVER['REMOTE_ADDR'] ?? null
             );
         } catch (Throwable $emErr) {
@@ -157,7 +157,7 @@ try {
 }
 
 sendJson(true, '10% discount unlocked successfully!', [
-    'coupon'        => 'FIRST10',
+    'coupon'        => 'NUTRONYX10',
     'discount'      => '10%',
     'display_phone' => '+91 ' . $mobile
 ]);

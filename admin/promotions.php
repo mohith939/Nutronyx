@@ -2015,12 +2015,8 @@ if (!empty($_GET['selected_id'])) {
 
     // 9. Row Actions Dropdown Toggle
     window.toggleRowMenu = function(id, e) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('rowMenu_' + id);
-        const isShown = menu && menu.classList.contains('show');
-        document.querySelectorAll('.action-dropdown-menu.show').forEach(m => m.classList.remove('show'));
-        if (!isShown && menu) {
-            menu.classList.add('show');
+        if (window.NutronyxDropdown) {
+            window.NutronyxDropdown.toggle('rowMenu_' + id, e);
         }
     };
 
@@ -2146,5 +2142,6 @@ if (!empty($_GET['selected_id'])) {
         window.updateCouponLiveSummary();
     });
     </script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

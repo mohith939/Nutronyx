@@ -79,30 +79,31 @@ if (isset($_GET['action']) && $_GET['action'] === 'sync_ekart' && !empty($_GET['
     exit;
 }
 
+// Background Auto-Sync Ekart shipments (AJAX, throttled to once every 3 minutes)
+if (isset($_GET['action']) && $_GET['action'] === 'auto_sync_ekart' && isset($_GET['ajax'])) {
+    header('Content-Type: application/json');
+    try {
+        $lastSync = (int)($_SESSION['last_ekart_auto_sync'] ?? 0);
+        if ((time() - $lastSync) < 180) {
+            echo json_encode(['success' => true, 'skipped' => true, 'synced' => 0]);
+            exit;
+        }
+        $_SESSION['last_ekart_auto_sync'] = time();
+        $res = OrderService::syncAllActiveEkartShipments(50);
+        echo json_encode(['success' => true, 'skipped' => false, 'synced' => $res['synced'], 'failed' => $res['failed']]);
+    } catch (\Throwable $e) {
+        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    }
+    exit;
+}
+
 // Handle Bulk Sync All Ekart shipments via GET
 if (isset($_GET['action']) && $_GET['action'] === 'sync_all_ekart') {
     try {
-        $syncedCount = 0;
-        $failedCount = 0;
-        $activeOrders = $db->query("
-            SELECT DISTINCT o.id 
-            FROM orders o
-            JOIN shipments s ON s.order_id = o.id
-            WHERE s.tracking_number IS NOT NULL AND s.tracking_number != ''
-              AND o.fulfillment_status != 'DELIVERED'
-              AND o.order_status NOT IN ('DELIVERED', 'CANCELLED', 'RETURNED')
-            ORDER BY o.created_at DESC
-            LIMIT 50
-        ")->fetchAll(\PDO::FETCH_COLUMN);
-
-        foreach ($activeOrders as $oid) {
-            try {
-                OrderService::syncEkartStatus($oid);
-                $syncedCount++;
-            } catch (\Throwable $e) {
-                $failedCount++;
-            }
-        }
+        $res = OrderService::syncAllActiveEkartShipments(50);
+        $_SESSION['last_ekart_auto_sync'] = time();
+        $syncedCount = $res['synced'];
+        $failedCount = $res['failed'];
         $_SESSION['admin_notice'] = "Ekart tracking synced for {$syncedCount} active shipments." . ($failedCount > 0 ? " ({$failedCount} skipped or failed)" : "");
     } catch (\Throwable $e) {
         $_SESSION['admin_error'] = "Bulk sync failed: " . $e->getMessage();
@@ -118,12 +119,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'create_order') {
             $order = OrderService::createOrder($_POST);
-            try {
-                $fulfillRes = OrderService::fulfillWithEkart($order['id']);
-                $notice = "Order " . htmlspecialchars($order['order_number']) . " created & booked on Ekart! AWB: " . htmlspecialchars($fulfillRes['tracking_number'] ?? '');
-            } catch (\Throwable $ekErr) {
-                $notice = "Order " . htmlspecialchars($order['order_number']) . " created successfully.";
-            }
+            $notice = "Order " . htmlspecialchars($order['order_number']) . " created! Click 'Confirm & Ship (Ekart)' when ready to dispatch.";
+        } elseif ($action === 'confirm_and_ship_ekart') {
+            $orderId = trim($_POST['order_id'] ?? '');
+            $res = OrderService::fulfillWithEkart($orderId, null);
+            $notice = "Order confirmed and booked on Ekart Logistics! Official AWB: " . htmlspecialchars($res['tracking_number']);
         } elseif ($action === 'sync_ekart') {
             $orderId = trim($_POST['order_id'] ?? '');
             $syncRes = OrderService::syncEkartStatus($orderId);
@@ -366,17 +366,22 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
             color: #111827;
             border-color: #D1D5DB;
         }
+        .action-dropdown-wrap {
+            position: relative;
+            display: inline-block;
+        }
         .action-dropdown-menu {
             display: none;
             position: absolute;
-            right: 16px;
+            right: 0;
+            top: 100%;
             margin-top: 4px;
-            width: 200px;
+            width: 210px;
             background: #FFFFFF;
-            border-radius: 8px;
+            border-radius: 10px;
             border: 1px solid #E5E7EB;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
-            z-index: 50;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12), 0 4px 10px -4px rgba(0,0,0,0.08);
+            z-index: 999;
             padding: 4px 0;
             text-align: left;
         }
@@ -630,15 +635,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                                     <span>Print Invoice</span>
                                 </button>
-                                
-                                <!-- Update Status Inline Trigger (Clean Single Arrow) -->
-                                <select onchange="if(this.value){ document.getElementById('bulkStatusValueField').value = this.value; window.NutronyxOrder.bulkAction('bulk_status'); this.value = ''; }" class="btn-bulk-select" style="font-size: 12.5px; padding: 6px 10px; border-radius: 6px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #374151; cursor: pointer;">
-                                    <option value="">⇄ Update Status</option>
-                                    <option value="PROCESSING">Mark Processing</option>
-                                    <option value="SHIPPED">Mark Shipped</option>
-                                    <option value="DELIVERED">Mark Delivered</option>
-                                    <option value="PENDING">Mark Pending</option>
-                                </select>
 
                                 <button type="button" class="btn-bulk-item btn-bulk-cancel" onclick="window.NutronyxOrder.bulkAction('cancel')">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -656,7 +652,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                         </form>
 
                         <!-- Master Orders Table -->
-                        <div class="table-responsive" style="margin-bottom: 0;">
+                        <div class="table-responsive orders-table-wrap" style="margin-bottom: 0;">
                             <table class="dash-table" style="margin: 0; width: 100%; border-collapse: collapse;">
                                 <thead>
                                     <tr style="background: #F9FAFB; border-bottom: 1px solid #E5E7EB;">
@@ -840,6 +836,14 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                                     $rowTotalRupees = (float)(($order['grand_total_amount'] ?? 0) / 100);
                                                                     $rowPayMode = strtoupper($order['payment_method'] ?? '') === 'COD' ? 'COD' : 'Prepaid';
                                                                 ?>
+                                                                <form method="POST" action="orders.php<?= !empty($statusTab) ? '?tab=' . urlencode($statusTab) : '' ?>" style="margin: 0;">
+                                                                    <input type="hidden" name="action" value="confirm_and_ship_ekart">
+                                                                    <input type="hidden" name="order_id" value="<?= htmlspecialchars($order['id']) ?>">
+                                                                    <button type="submit" class="action-menu-item" style="color: #144D29; font-weight: 700;">
+                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                                        <span>Confirm &amp; Ship (Ekart)</span>
+                                                                    </button>
+                                                                </form>
                                                                 <button type="button" class="action-menu-item" style="color: #047857; font-weight: 600;" onclick="window.NutronyxOrder.openEkartShipModal('<?= htmlspecialchars($order['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($order['order_number'], ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingName, ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingPhone, ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingAddr, ENT_QUOTES) ?>', '<?= $rowTotalRupees ?>', '<?= $rowPayMode ?>')">
                                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                                                                     <span>Ship on Ekart</span>
@@ -1609,7 +1613,28 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
         </div>
     </div>
 
-    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
+    <script>
+    (function() {
+        function runBackgroundEkartSync() {
+            fetch('orders.php?action=auto_sync_ekart&ajax=1', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.success && !data.skipped && data.synced > 0) {
+                        // Subtle toast so admin knows live statuses were refreshed in background
+                        if (window.NutronyxToast) {
+                            window.NutronyxToast.info('Auto-synced ' + data.synced + ' Ekart shipment(s)');
+                        }
+                    }
+                })
+                .catch(() => {});
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(runBackgroundEkartSync, 1200);
+            setInterval(runBackgroundEkartSync, 180000);
+        });
+    })();
+    </script>
     <script>
     function updateManualOrderPrice(selectEl) {
         const opt = selectEl.options[selectEl.selectedIndex];

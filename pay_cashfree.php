@@ -24,8 +24,14 @@ if (empty($orderNumber)) {
     exit;
 }
 
-// Fetch order
-$stmt = $db->prepare("SELECT * FROM orders WHERE order_number = :onum AND website_id = :wid LIMIT 1");
+// Fetch order with customer email/name/phone
+$stmt = $db->prepare("
+    SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone
+    FROM orders o
+    LEFT JOIN customers c ON o.customer_id = c.id
+    WHERE o.order_number = :onum AND o.website_id = :wid
+    LIMIT 1
+");
 $stmt->execute([':onum' => $orderNumber, ':wid' => $websiteId]);
 $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -55,25 +61,32 @@ if (isset($_GET['cf_action']) && $_GET['cf_action'] === 'return') {
     $orderStatus = strtoupper((string)($cfStatus['order_status'] ?? ''));
 
     if ($orderStatus === 'PAID') {
-        $cfPaymentId = $cfStatus['cf_order_id'] ?? ('cf_pay_' . rand(10000000, 99999999));
+        $resolved = CashfreePaymentService::resolveOrderPaymentDetails($orderNumber, $websiteId);
+        $resolvedMethod = $resolved['payment_method'] ?: 'Online Payment';
+        $cfPaymentId = $resolved['cf_payment_id'] ?: ($cfStatus['cf_order_id'] ?? ('cf_pay_' . rand(10000000, 99999999)));
 
         $updOrder = $db->prepare("
             UPDATE orders 
             SET payment_status = 'PAID',
                 order_status = 'PROCESSING',
-                payment_method = 'CASHFREE',
+                payment_method = :pmethod,
                 updated_at = CURRENT_TIMESTAMP 
             WHERE id = :id
         ");
-        $updOrder->execute([':id' => $order['id']]);
+        $updOrder->execute([
+            ':pmethod' => $resolvedMethod,
+            ':id' => $order['id']
+        ]);
 
         $updCf = $db->prepare("
             UPDATE cashfree_transactions 
             SET status = 'SUCCESS',
+                payment_method = :pmethod,
                 cf_payment_id = :cfpid 
             WHERE order_id = :onum AND website_id = :wid
         ");
         $updCf->execute([
+            ':pmethod' => $resolvedMethod,
             ':cfpid' => $cfPaymentId,
             ':onum' => $orderNumber,
             ':wid' => $websiteId
@@ -114,15 +127,6 @@ if (isset($_GET['cf_action']) && $_GET['cf_action'] === 'return') {
 
         CartService::clear();
 
-        // Auto-register order with Ekart Logistics so orders reflect on Ekart portal
-        try {
-            if (class_exists('\\Nutronyx\\Services\\OrderService')) {
-                \Nutronyx\Services\OrderService::fulfillWithEkart($order['id']);
-            }
-        } catch (\Throwable $ekErr) {
-            error_log("Ekart auto-fulfillment on payment: " . $ekErr->getMessage());
-        }
-
         $stmt->execute([':onum' => $orderNumber, ':wid' => $websiteId]);
         $updatedOrder = $stmt->fetch(PDO::FETCH_ASSOC);
         $iStmt = $db->prepare("SELECT * FROM order_items WHERE order_id = :oid");
@@ -133,9 +137,16 @@ if (isset($_GET['cf_action']) && $_GET['cf_action'] === 'return') {
 
         // Dispatch real-time payment confirmation alert to support@nutronyx.in
         try {
-            EmailNotificationService::notifyOrderPaid($updatedOrder, (string)$cfPaymentId, 'Cashfree');
+            EmailNotificationService::notifyOrderPaid($updatedOrder, (string)$cfPaymentId, $resolvedMethod);
         } catch (\Throwable $emErr) {
             error_log("EmailNotificationService payment alert error: " . $emErr->getMessage());
+        }
+
+        // Dispatch order confirmation email to the customer with Track Order link
+        try {
+            EmailNotificationService::sendCustomerOrderConfirmation($updatedOrder, $updatedOrder['items'] ?? []);
+        } catch (\Throwable $custEmErr) {
+            error_log("EmailNotificationService customer confirmation error: " . $custEmErr->getMessage());
         }
 
         header('Location: checkout?confirmed=' . urlencode($orderNumber));

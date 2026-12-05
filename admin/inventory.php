@@ -948,29 +948,8 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
         }
 
         function toggleInventoryRowMenu(menuId, event) {
-            if (event) event.stopPropagation();
-            const menu = document.getElementById(menuId);
-            if (!menu) return;
-            const isShown = menu.classList.contains('show');
-
-            document.querySelectorAll('.action-dropdown-menu.show').forEach(m => {
-                m.classList.remove('show');
-                m.style.top = '';
-                m.style.bottom = '';
-            });
-
-            if (!isShown) {
-                menu.classList.add('show');
-                const rect = menu.getBoundingClientRect();
-                const masterCol = menu.closest('.inventory-master-column') || document.body;
-                const colRect = masterCol.getBoundingClientRect();
-                if (rect.bottom > window.innerHeight - 20 || (rect.bottom > colRect.bottom - 20 && rect.top > 160)) {
-                    menu.style.top = 'auto';
-                    menu.style.bottom = 'calc(100% + 4px)';
-                } else {
-                    menu.style.top = 'calc(100% + 4px)';
-                    menu.style.bottom = 'auto';
-                }
+            if (window.NutronyxDropdown) {
+                window.NutronyxDropdown.toggle(menuId, event);
             }
         }
         window.toggleRowMenu = toggleInventoryRowMenu;
@@ -1055,6 +1034,6 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
             }
         });
     </script>
-    <script src="../assets/js/admin.js?v=20261119_v2"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

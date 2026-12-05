@@ -406,17 +406,17 @@ $page = $pageNum;
             </div>
 
             <!-- COLLAPSIBLE "MORE FILTERS" PANEL -->
-            <div id="moreFiltersPanel" style="display: none; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;">
+            <div id="moreFiltersPanel" style="display: <?= !empty($hasVariants) ? 'block' : 'none' ?>; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;">
                 <div style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 10px;">Advanced Catalog Filters</div>
                 <div style="display: flex; gap: 16px; flex-wrap: wrap;">
                     <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4B5563; cursor: pointer;">
-                        <input type="radio" name="has_variants" value="" <?= empty($hasVariants) ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> All Variant Types
+                        <input type="radio" form="catalogFilterForm" name="has_variants" value="" <?= empty($hasVariants) ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> All Variant Types
                     </label>
                     <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4B5563; cursor: pointer;">
-                        <input type="radio" name="has_variants" value="yes" <?= ($hasVariants === 'yes') ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> Products with Multiple Variants
+                        <input type="radio" form="catalogFilterForm" name="has_variants" value="yes" <?= ($hasVariants === 'yes') ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> Products with Multiple Variants
                     </label>
                     <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4B5563; cursor: pointer;">
-                        <input type="radio" name="has_variants" value="no" <?= ($hasVariants === 'no') ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> Single SKU Products Only
+                        <input type="radio" form="catalogFilterForm" name="has_variants" value="no" <?= ($hasVariants === 'no') ? 'checked' : '' ?> onchange="document.getElementById('catalogFilterForm').submit()"> Single SKU Products Only
                     </label>
                 </div>
             </div>
@@ -477,10 +477,10 @@ $page = $pageNum;
 
                     <!-- View Switcher (List vs Grid) -->
                     <div class="view-mode-group">
-                        <button type="button" class="view-mode-btn active" title="List View">
+                        <button type="button" id="listViewBtn" class="view-mode-btn active" title="List View" onclick="window.NutronyxProduct.setViewMode('list')">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
                         </button>
-                        <button type="button" class="view-mode-btn" title="Grid View" onclick="window.NutronyxToast.info('Grid catalog view available in next release.')">
+                        <button type="button" id="gridViewBtn" class="view-mode-btn" title="Grid View" onclick="window.NutronyxProduct.setViewMode('grid')">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                         </button>
                     </div>
@@ -488,7 +488,7 @@ $page = $pageNum;
             </div>
 
             <!-- PRODUCT CATALOG TABLE (MATCHING MOCKUP WITH ACCORDION VARIANTS) -->
-            <div class="catalog-table-wrap">
+            <div class="catalog-table-wrap" id="catalogListView">
                 <table class="catalog-table">
                     <thead>
                         <tr>
@@ -539,9 +539,10 @@ $page = $pageNum;
                                     <!-- Storefront Sequence Order Position -->
                                     <td style="text-align: center;" onclick="event.stopPropagation()">
                                         <div style="display: inline-flex; align-items: center; justify-content: center;">
-                                            <input type="number" min="0" value="<?= (int)($p['position'] ?? 0) ?>" 
-                                                style="width: 46px; text-align: center; padding: 4px 2px; font-size: 13px; font-weight: 700; border: 1.5px solid #E5E7EB; border-radius: 6px; background: #FAF9F6; color: #144D29;" 
-                                                onchange="window.NutronyxProduct.updatePosition('<?= $p['id'] ?>', this.value)"
+                                            <input type="number" min="0" step="1" value="<?= (int)($p['position'] ?? 0) ?>" 
+                                                style="width: 58px; height: 32px; text-align: center; padding: 0 6px; font-size: 13px; font-weight: 700; border: 1.5px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; color: #144D29; transition: border-color 0.2s, box-shadow 0.2s;" 
+                                                onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); }"
+                                                onchange="window.NutronyxProduct.updatePosition('<?= $p['id'] ?>', this.value, this)"
                                                 title="Set storefront display position (1 = first, 2 = second, etc.)">
                                         </div>
                                     </td>
@@ -723,6 +724,76 @@ $page = $pageNum;
                 </table>
             </div>
 
+            <!-- PRODUCT CATALOG GRID VIEW -->
+            <div id="catalogGridView" style="display: none; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 18px; margin-bottom: 20px;">
+                <?php if (empty($products)): ?>
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; color: #6B7280;">
+                        No products match your current filter criteria.
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($products as $p):
+                        $minP = ($p['min_price'] ?? 0) / 100;
+                        $maxP = ($p['max_price'] ?? 0) / 100;
+                        $priceDisplay = ($minP == $maxP) ? '₹' . number_format($minP) : ('₹' . number_format($minP) . ' – ₹' . number_format($maxP));
+                        $stock = (int)($p['total_stock'] ?? 0);
+                        $varCount = (int)($p['variant_count'] ?? 0);
+                        $rawImg = trim((string)($p['image_url'] ?? ''));
+                        $thumbSrc = ($rawImg !== '' && (str_starts_with($rawImg, 'http') || str_starts_with($rawImg, '/')))
+                            ? $rawImg
+                            : ($rawImg !== '' ? ('../' . $rawImg) : '../assets/images/about-commitment-still-life.jpg');
+                        $statusRaw = strtoupper((string)($p['status'] ?? 'ACTIVE'));
+                    ?>
+                        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
+                            <div style="position: relative; height: 175px; background: #FAF9F6; overflow: hidden; cursor: pointer;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')">
+                                <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($p['title']) ?>" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null; this.src='../assets/images/about-commitment-still-life.jpg';">
+                                <span style="position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= $statusRaw === 'ACTIVE' ? '#ECFDF5' : '#F3F4F6' ?>; color: <?= $statusRaw === 'ACTIVE' ? '#166534' : '#4B5563' ?>; border: 1px solid <?= $statusRaw === 'ACTIVE' ? '#A7F3D0' : '#E5E7EB' ?>;">
+                                    <?= htmlspecialchars(ucfirst(strtolower($statusRaw))) ?>
+                                </span>
+                                <span style="position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.92); color: #144D29; border: 1px solid #E5E7EB;">
+                                    Order #<?= (int)($p['position'] ?? 0) ?>
+                                </span>
+                            </div>
+
+                            <div style="padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                                    <div style="font-weight: 700; font-size: 14.5px; color: #111827; line-height: 1.3; cursor: pointer;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')">
+                                        <?= htmlspecialchars($p['title']) ?>
+                                    </div>
+                                    <label class="toggle-switch" title="Storefront Visibility" style="flex-shrink: 0;">
+                                        <input type="checkbox" <?= ($p['is_visible_storefront'] == 1) ? 'checked' : '' ?> onchange="window.NutronyxProduct.toggleVisibility('<?= $p['id'] ?>', this)">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+
+                                <div style="font-size: 12px; color: #6B7280; font-family: monospace;">
+                                    SKU: <?= htmlspecialchars($p['primary_sku'] ?? 'N/A') ?>
+                                </div>
+
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span class="category-badge-pill"><?= htmlspecialchars($p['category_name'] ?? 'Uncategorized') ?></span>
+                                    <span style="font-size: 11.5px; font-weight: 600; color: #4B5563; background: #F3F4F6; padding: 3px 8px; border-radius: 999px;">
+                                        <?= $varCount ?> <?= $varCount === 1 ? 'variant' : 'variants' ?>
+                                    </span>
+                                </div>
+
+                                <div style="margin-top: auto; padding-top: 10px; border-top: 1px solid #F3F4F6; display: flex; justify-content: space-between; align-items: center;">
+                                    <div style="font-weight: 800; font-size: 15px; color: #144D29;"><?= $priceDisplay ?></div>
+                                    <div style="font-size: 12px; font-weight: 600; color: <?= $stock <= 0 ? '#DC2626' : '#374151' ?>;">
+                                        <?= number_format($stock) ?> in stock
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="padding: 10px 16px; background: #FAF9F6; border-top: 1px solid #F3F4F6; display: flex; justify-content: space-between; gap: 8px;">
+                                <button type="button" class="btn-emerald-outline" style="flex: 1; height: 32px; font-size: 12px; justify-content: center;" onclick="window.NutronyxProduct.openEdit('<?= $p['id'] ?>')">Edit</button>
+                                <button type="button" class="btn-emerald-outline" style="flex: 1; height: 32px; font-size: 12px; justify-content: center;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')">Details</button>
+                                <button type="button" class="btn-emerald-outline" style="height: 32px; padding: 0 10px; font-size: 12px; color: #DC2626; border-color: #FECACA;" onclick="window.NutronyxProduct.confirmDelete('<?= $p['id'] ?>', '<?= addslashes(htmlspecialchars($p['title'])) ?>')" title="Delete">&times;</button>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
             <!-- FOOTER PAGINATION BAR (MATCHING MOCKUP) -->
             <div class="catalog-pagination-bar">
                 <div class="pagination-left">
@@ -851,9 +922,7 @@ $page = $pageNum;
                         <div class="form-group">
                             <label class="form-label">Status</label>
                             <select name="status" id="productStatus" class="form-control">
-                                <option value="ACTIVE">Active (Published)</option>
-                                <option value="DRAFT">Draft (Unpublished)</option>
-                                <option value="ARCHIVED">Archived</option>
+                                <option value="ACTIVE" selected>Active</option>
                             </select>
                         </div>
                     </div>
@@ -1150,7 +1219,7 @@ $page = $pageNum;
         <input type="hidden" name="bulk_category_id" id="bulkCategoryIdField" value="">
     </form>
 
-    <script src="../assets/js/admin.js?v=20261124_v1"></script>
+    <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
     <script>
         // Enhanced Product Controller Scripts
         document.addEventListener('click', function(e) {

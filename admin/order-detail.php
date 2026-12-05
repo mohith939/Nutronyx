@@ -87,11 +87,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-// Handle Direct Ekart Dispatch
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'ship_ekart_auto') {
+// Handle Direct Ekart Dispatch (or Admin Confirm & Ship)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && in_array($_POST['action'], ['ship_ekart_auto', 'confirm_and_ship_ekart'], true)) {
     try {
         $res = OrderService::fulfillWithEkart($orderId, null);
-        $_SESSION['admin_notice'] = "Order booked directly via Ekart Logistics API! Official AWB: " . htmlspecialchars($res['tracking_number']);
+        $_SESSION['admin_notice'] = "Order confirmed & booked on Ekart Logistics! Official AWB: " . htmlspecialchars($res['tracking_number']);
     } catch (\Throwable $e) {
         $_SESSION['admin_error'] = "Ekart Logistics Error: " . $e->getMessage();
     }
@@ -248,7 +248,14 @@ $sdkSidebarWidget = ExtensionRegistry::getInstance()->renderSlot('order.detail.s
                             $detailTotalRupees = (float)(($order['grand_total_amount'] ?? 0) / 100);
                             $detailPayMode = strtoupper($order['payment_method'] ?? '') === 'COD' ? 'COD' : 'Prepaid';
                         ?>
-                        <button type="button" class="btn-action btn-action-sm" style="background: #144D29; color: #FFFFFF; border-color: #144D29; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
+                        <form method="POST" action="order-detail.php?id=<?= urlencode($order['id']) ?>" style="display: inline-block; margin: 0;">
+                            <input type="hidden" name="action" value="confirm_and_ship_ekart">
+                            <button type="submit" class="btn-action btn-action-sm" style="background: #144D29; color: #FFFFFF; border-color: #144D29; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Confirm &amp; Send to Ekart</span>
+                            </button>
+                        </form>
+                        <button type="button" class="btn-action btn-action-sm btn-action-outline" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
                             onclick="window.NutronyxOrder.openEkartShipModal('<?= htmlspecialchars($order['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($order['order_number'], ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingName, ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingPhone, ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingAddr, ENT_QUOTES) ?>', '<?= $detailTotalRupees ?>', '<?= $detailPayMode ?>')">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                             <span>Ship on Ekart</span>
