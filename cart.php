@@ -118,7 +118,7 @@ $currentPage = 'cart';
     <!-- Global Base & Component Stylesheet -->
     <link rel="stylesheet" href="assets/css/style.css?v=20261124_v3">
     <link rel="stylesheet" href="assets/css/shop.css?v=20261124_v3">
-    <link rel="stylesheet" href="assets/css/cart.css?v=20261124_v3">
+    <link rel="stylesheet" href="assets/css/cart.css?v=<?= filemtime(__DIR__ . '/assets/css/cart.css') ?>">
 </head>
 <body class="nutronyx-body">
 
