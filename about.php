@@ -844,7 +844,7 @@ $currentPage = "about";
                          ============================================================== -->
                     <div class="journey-right-col">
                         <div class="journey-photo-frame">
-                            <img src="assets/images/about-journey-lifestyle.jpg" 
+                            <img src="assets/images/JOIN%20OUR.jpeg" 
                                  alt="Serene woman meditating peacefully in morning sunlight on scenic tea plantation hill with glass bottle of green wellness juice" 
                                  class="journey-photo-img" 
                                  loading="lazy">
