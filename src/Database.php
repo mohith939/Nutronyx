@@ -413,6 +413,7 @@ class Database
                 $db->exec("ALTER TABLE products ADD COLUMN {$col} {$type}");
             }
         }
+        $db->exec("UPDATE products SET short_description = 'Five natural ingredients. One nourishing blend.' WHERE short_description = 'Five whole-food botanicals. One daily ritual.'");
 
         // 2. Categories extended columns
         $catCols = [
