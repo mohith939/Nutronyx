@@ -911,43 +911,6 @@ $reviewMetaMap = [
         </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- SECTION 6.5: WELLNESS THAT LIVES BEYOND US -->
-    <!-- Our Generational Promise                   -->
-    <!-- Matching Reference (media_1794654065914.jpg)-->
-    <!-- ========================================== -->
-    <section class="section-generational-promise" id="generational-promise" aria-label="Wellness That Lives Beyond Us — Generational Promise">
-        <!-- Clean Family Background Canvas (Asset: a-q.png) -->
-        <div class="generational-bg-stage" aria-hidden="true">
-            <img src="assets/images/a-q.png" alt="Multi-generational family in nature" class="generational-family-img" loading="lazy">
-        </div>
-
-        <!-- Foreground Editorial Content -->
-        <div class="generational-container">
-            <div class="generational-content-panel">
-                <div class="generational-eyebrow-wrap">
-                    <span class="generational-eyebrow">WELLNESS FOR EVERYDAY LIFE</span>
-                </div>
-
-                <h2 class="generational-headline">
-                    <span class="gen-title-line">Thoughtful Nutrition.</span>
-                    <span class="gen-title-line">For Every <em class="gen-italic">Generation.</em></span>
-                </h2>
-                
-                <p class="generational-sub">
-                    From everyday moments to lifelong traditions, we believe natural nutrition should be a simple part of caring for ourselves and those we love.
-                </p>
-
-                <div class="generational-cta-wrap">
-                    <a href="shop" class="btn-generational-promise" aria-label="Explore Our Products">
-                        <span>Explore Our Products</span>
-                        <span class="promise-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <!-- ==========================================================================
          SECTION 8 — HOW TO ENJOY ABC+
          Continuous Animated Product Preparation Experience
@@ -1092,6 +1055,43 @@ $reviewMetaMap = [
                 <div class="enjoy-hint-pill">
                     <span class="hint-bullet" aria-hidden="true">✦</span>
                     <span class="hint-text">A little goodness, thoughtfully made for everyday life.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECTION 6.5: WELLNESS THAT LIVES BEYOND US -->
+    <!-- Our Generational Promise                   -->
+    <!-- Matching Reference (media_1794654065914.jpg)-->
+    <!-- ========================================== -->
+    <section class="section-generational-promise" id="generational-promise" aria-label="Wellness That Lives Beyond Us — Generational Promise">
+        <!-- Clean Family Background Canvas (Asset: a-q.png) -->
+        <div class="generational-bg-stage" aria-hidden="true">
+            <img src="assets/images/a-q.png" alt="Multi-generational family in nature" class="generational-family-img" loading="lazy">
+        </div>
+
+        <!-- Foreground Editorial Content -->
+        <div class="generational-container">
+            <div class="generational-content-panel">
+                <div class="generational-eyebrow-wrap">
+                    <span class="generational-eyebrow">WELLNESS FOR EVERYDAY LIFE</span>
+                </div>
+
+                <h2 class="generational-headline">
+                    <span class="gen-title-line">Thoughtful Nutrition.</span>
+                    <span class="gen-title-line">For Every <em class="gen-italic">Generation.</em></span>
+                </h2>
+                
+                <p class="generational-sub">
+                    From everyday moments to lifelong traditions, we believe natural nutrition should be a simple part of caring for ourselves and those we love.
+                </p>
+
+                <div class="generational-cta-wrap">
+                    <a href="shop" class="btn-generational-promise" aria-label="Explore Our Products">
+                        <span>Explore Our Products</span>
+                        <span class="promise-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
             </div>
         </div>
