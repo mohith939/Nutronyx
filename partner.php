@@ -592,7 +592,7 @@ $currentPage = 'partner';
                     <!-- CENTER KEYSTONE: VISUAL MONOLITH & ARCHIVAL PROVENANCE -->
                     <div class="trust-keystone-stage" id="trustKeystoneStage">
                         <div class="keystone-frame">
-                            <img src="assets/images/trust-keystone-altar.jpg" 
+                            <img src="assets/images/Built%20for%20Partnerships%20That%20Last.jpeg" 
                                  alt="Architectural limestone pedestal with amber apothecary jar, fresh amla, ginger, and handcrafted brass scales" 
                                  class="keystone-image"
                                  loading="lazy">
