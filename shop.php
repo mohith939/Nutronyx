@@ -196,7 +196,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
 
                         <!-- Five Whole-Food Ingredients Breakdown -->
                         <div class="dossier-ingredients-box">
-                            <span class="dossier-ing-label">Five Whole-Food Ingredients:</span>
+                            <span class="dossier-ing-label">FIVE NATURAL INGREDIENTS</span>
                             <div class="dossier-ingredients-list">
                                 <span class="dossier-ing-chip"><img src="assets/images/amla.png" alt="Amla" style="width: 16px; height: 16px; object-fit: contain;"> <strong>Amla</strong> &middot; Immunity</span>
                                 <span class="dossier-ing-chip"><img src="assets/images/beetroot.png" alt="Beetroot" style="width: 16px; height: 16px; object-fit: contain;"> <strong>Beetroot</strong> &middot; Circulation</span>
