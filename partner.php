@@ -46,7 +46,7 @@ $currentPage = 'partner';
     <!-- Global Base Stylesheet -->
     <link rel="stylesheet" href="assets/css/style.css?v=20261124_v3">
     <!-- Scoped Partner Page Stylesheet -->
-    <link rel="stylesheet" href="assets/css/partner.css?v=20261124_v3">
+    <link rel="stylesheet" href="assets/css/partner.css?v=<?= filemtime(__DIR__ . '/assets/css/partner.css') ?>">
 </head>
 <body class="nutronyx-body partner-page-body">
 
