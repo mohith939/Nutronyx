@@ -1069,8 +1069,6 @@ $reviewMetaMap = [
                         <!-- Circular Media Frame -->
                         <div class="stage-circle-inner">
                             <img src="assets/images/glass-2.jpeg?v=<?= file_exists(__DIR__ . '/assets/images/glass-2.jpeg') ? filemtime(__DIR__ . '/assets/images/glass-2.jpeg') : '1' ?>" alt="Mixing ABC+ powder with fresh water" class="stage-base-img mix-base-img" loading="lazy">
-                            <!-- Continuous Pouring Water Stream & Ripples Canvas -->
-                            <canvas class="stage-canvas canvas-water" width="340" height="340" aria-hidden="true"></canvas>
                         </div>
 
                         <!-- Step Badge -->
