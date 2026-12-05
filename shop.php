@@ -576,7 +576,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
 
                         <!-- Right / Background Visual Canvas -->
                         <div class="ritual-banner-visual">
-                            <img src="assets/images/shop-ritual-banner.jpg" 
+                            <img src="assets/images/Our%20Commitment.jpeg" 
                                  alt="NUTRONYX ABC+ jar alongside a freshly mixed ruby-red smoothie with fresh whole amla, beetroot, carrots, ginger, and lemon on an oak kitchen counter" 
                                  class="ritual-banner-img" 
                                  loading="lazy">
