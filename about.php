@@ -295,7 +295,7 @@ $currentPage = "about";
 
                             <!-- Main Rounded Photo Frame -->
                             <div class="story-stage-photo-box">
-                                <img src="assets/images/about-story-mortar.jpg" 
+                                <img src="assets/images/Our%20Story.jpeg" 
                                      alt="Stone mortar with fresh botanical herbs, whole almonds, and ceramic bowl of golden wellness powder on sunlit stone plinth" 
                                      class="story-stage-img" 
                                      loading="lazy">
