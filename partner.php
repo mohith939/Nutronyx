@@ -135,25 +135,12 @@ $currentPage = 'partner';
 
                         </div>
 
-                        <!-- 5. Dual Action Buttons -->
+                        <!-- 5. Action Button -->
                         <div class="partner-actions-group">
                             <!-- Primary Button -->
                             <a href="#partner-application" class="btn-become-partner" aria-label="Become a Partner - Navigate to application">
                                 <span class="btn-text">BECOME A PARTNER</span>
                                 <span class="btn-arrow" aria-hidden="true">&rarr;</span>
-                            </a>
-
-                            <!-- Secondary Button -->
-                            <a href="tel:9392633211" class="btn-schedule-call" aria-label="Schedule a Partnership Call - Call 93926 33211">
-                                <span class="btn-cal-icon" aria-hidden="true">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                                    </svg>
-                                </span>
-                                <span class="btn-text">SCHEDULE A PARTNERSHIP CALL</span>
                             </a>
                         </div>
 
