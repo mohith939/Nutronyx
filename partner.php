@@ -210,7 +210,7 @@ $currentPage = 'partner';
                         <div class="partner-stage-frame" id="partnerStageFrame">
                             
                             <!-- Main High-Resolution Showcase Photography -->
-                            <img src="assets/images/partner-hero-stage.jpg" 
+                            <img src="assets/images/PARTNER%20WITH%20NUTRONYX.jpeg" 
                                  alt="NUTRONYX ABC+ Daily Wellness Powder jar resting on natural stone plinth with fresh beetroot, amla, carrot, ginger and lemon" 
                                  class="partner-stage-artwork" 
                                  loading="eager">
