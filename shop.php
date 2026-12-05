@@ -527,7 +527,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                                                         <span class="price-compare" id="compare-<?= $cProdId ?>" style="display:none;"></span>
                                                     <?php endif; ?>
                                                 </div>
-                                                <span class="price-tax-note">Inclusive of all taxes &bull; Free Delivery</span>
+                                                <span class="price-tax-note">Inclusive of all taxes</span>
                                             </div>
 
                                             <button type="button" 
