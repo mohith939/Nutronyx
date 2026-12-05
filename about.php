@@ -603,7 +603,7 @@ $currentPage = "about";
 
                         <!-- Asymmetrical Sweeping Arch Still Life Photo Frame -->
                         <div class="commit-arch-frame">
-                            <img src="assets/images/about-commitment-still-life.jpg" 
+                            <img src="assets/images/Our%20Commitment.jpeg" 
                                  alt="Botanical wellness powder in ceramic bowl, red beetroot powder, and sliced beetroot on sunlit stone plinth" 
                                  class="commit-arch-img" 
                                  loading="lazy">
