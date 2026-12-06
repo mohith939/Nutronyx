@@ -19,7 +19,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
     try {
         $variantId = trim($_POST['variant_id'] ?? '');
         $delta = (int)($_POST['delta_quantity'] ?? 0);
-        $reason = trim($_POST['reason'] ?? 'Manual stock adjustment');
+        $reason = trim($_POST['reason'] ?? '');
+        if ($reason === '') {
+            $reason = 'Manual stock adjustment';
+        }
         $reference = trim($_POST['reference_number'] ?? '');
         $adjType = $_POST['adjustment_type'] ?? 'increase';
 
@@ -34,7 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
         }
 
         InventoryService::adjustStock($variantId, $delta, $reason, $reference ?: null);
-        $successMsg = "Stock successfully adjusted by " . ($delta > 0 ? "+{$delta}" : "{$delta}") . " units.";
+        $successMsg = "Stock successfully adjusted by " . ($delta > 0 ? "+{$delta}" : "{$delta}") . " units (" . htmlspecialchars($reason) . ").";
     } catch (\Throwable $e) {
         $errorMsg = 'Error adjusting stock: ' . $e->getMessage();
     }
