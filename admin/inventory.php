@@ -434,22 +434,22 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
 
                 <!-- Right Detail Column: Product Inventory Workspace (Matching Mockup) -->
                 <div class="inventory-detail-column" id="inventoryDetailWorkspace" style="<?= empty($activeProductDetails) ? 'display: none;' : '' ?>">
-                    <?php if (!empty($activeProductDetails)): 
-                        $prod = $activeProductDetails['product'];
-                        $so = $activeProductDetails['stock_overview'];
-                        $vars = $activeProductDetails['variants'];
-                        $movs = $activeProductDetails['movements'];
-                        $ords = $activeProductDetails['orders'];
-                        $val = $activeProductDetails['valuation'];
+                    <?php
+                        $prod = $activeProductDetails['product'] ?? [];
+                        $so = $activeProductDetails['stock_overview'] ?? [];
+                        $vars = $activeProductDetails['variants'] ?? [];
+                        $movs = $activeProductDetails['movements'] ?? [];
+                        $ords = $activeProductDetails['orders'] ?? [];
+                        $val = $activeProductDetails['valuation'] ?? [];
                     ?>
                         <!-- Header -->
                         <div class="inv-profile-header">
                             <div class="inv-header-info">
-                                <img src="../<?= htmlspecialchars($prod['image_url']) ?>" alt="<?= htmlspecialchars($prod['title']) ?>" id="dtProductImg" class="inv-product-thumb" onerror="this.src='../assets/images/product-abc.jpg'">
+                                <img src="../<?= htmlspecialchars((string)($prod['image_url'] ?? 'assets/images/product-abc.jpg')) ?>" alt="<?= htmlspecialchars((string)($prod['title'] ?? '')) ?>" id="dtProductImg" class="inv-product-thumb" onerror="this.src='../assets/images/product-abc.jpg'">
                                 <div>
-                                    <h3 class="inv-header-title" id="dtProductTitle"><?= htmlspecialchars($prod['title']) ?></h3>
+                                    <h3 class="inv-header-title" id="dtProductTitle"><?= htmlspecialchars((string)($prod['title'] ?? '')) ?></h3>
                                     <p class="inv-header-sku">
-                                        SKU: <span id="dtProductSku"><?= htmlspecialchars($activeProductDetails['primary_sku']) ?></span>
+                                        SKU: <span id="dtProductSku"><?= htmlspecialchars((string)($activeProductDetails['primary_sku'] ?? '')) ?></span>
                                     </p>
                                     <div style="margin-top: 4px;">
                                         <span class="stock-status-badge badge-in" id="dtProductStatus" style="font-size: 10.5px; padding: 1px 7px;">
@@ -488,15 +488,15 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                             <div class="inv-overview-strip">
                                 <div class="inv-overview-tile">
                                     <div class="tile-label">On Hand</div>
-                                    <div class="tile-value" id="dtOnHand"><?= number_format((int)$so['on_hand']) ?></div>
+                                    <div class="tile-value" id="dtOnHand"><?= number_format((int)($so['on_hand'] ?? 0)) ?></div>
                                 </div>
                                 <div class="inv-overview-tile">
                                     <div class="tile-label">Reserved</div>
-                                    <div class="tile-value" id="dtReserved"><?= number_format((int)$so['reserved']) ?></div>
+                                    <div class="tile-value" id="dtReserved"><?= number_format((int)($so['reserved'] ?? 0)) ?></div>
                                 </div>
                                 <div class="inv-overview-tile available-box">
                                     <div class="tile-label">Available</div>
-                                    <div class="tile-value" id="dtAvailable"><?= number_format((int)$so['available']) ?></div>
+                                    <div class="tile-value" id="dtAvailable"><?= number_format((int)($so['available'] ?? 0)) ?></div>
                                 </div>
                             </div>
 
@@ -664,27 +664,26 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                             <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 14px; margin-bottom: 12px;">
                                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #E5E7EB;">
                                     <span style="font-size: 13px; color: #6B7280;">Unit Cost Price</span>
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #111827;"><?= htmlspecialchars($val['cost_price_formatted']) ?></span>
+                                    <span style="font-size: 13.5px; font-weight: 700; color: #111827;"><?= htmlspecialchars((string)($val['cost_price_formatted'] ?? '₹0.00')) ?></span>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E5E7EB;">
                                     <span style="font-size: 13px; color: #6B7280;">On-Hand Stock</span>
-                                    <span style="font-size: 13.5px; font-weight: 700; color: #111827;"><?= number_format($val['total_units']) ?> units</span>
+                                    <span style="font-size: 13.5px; font-weight: 700; color: #111827;"><?= number_format((int)($val['total_units'] ?? 0)) ?> units</span>
                                 </div>
                                 <div style="display: flex; justify-content: space-between; padding-top: 8px;">
                                     <span style="font-size: 13px; font-weight: 700; color: #144D29;">Total Stock Valuation</span>
-                                    <span style="font-size: 15px; font-weight: 700; color: #144D29;"><?= htmlspecialchars($val['total_valuation_formatted']) ?></span>
+                                    <span style="font-size: 15px; font-weight: 700; color: #144D29;"><?= htmlspecialchars((string)($val['total_valuation_formatted'] ?? '₹0.00')) ?></span>
                                 </div>
                             </div>
 
                             <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 14px;">
                                 <div style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Inventory Health Diagnostics</div>
                                 <p style="font-size: 12.5px; color: #6B7280; margin: 0; line-height: 1.5;">
-                                    Stock level is optimized with <strong><?= number_format((int)$so['available']) ?></strong> available units. Average turnover cycle is approximately 28 days with zero backorder risk.
+                                    Stock level is optimized with <strong><?= number_format((int)($so['available'] ?? 0)) ?></strong> available units. Average turnover cycle is approximately 28 days with zero backorder risk.
                                 </p>
                             </div>
                         </div>
 
-                    <?php endif; ?>
                 </div>
 
             </div>
