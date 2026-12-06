@@ -382,15 +382,6 @@ $endNum = min($page * $perPage, $totalCategories);
                         </select>
                     </div>
 
-                    <!-- Featured Filter -->
-                    <div>
-                        <select name="featured" class="catalog-select" onchange="this.form.submit()">
-                            <option value="">All Featured</option>
-                            <option value="1" <?= ($featuredRaw === '1') ? 'selected' : '' ?>>Featured Only</option>
-                            <option value="0" <?= ($featuredRaw === '0') ? 'selected' : '' ?>>Not Featured</option>
-                        </select>
-                    </div>
-
                     <!-- Reset Button -->
                     <a href="categories.php" class="btn-emerald-outline" style="padding: 9px 12px; height: 40px; display: inline-flex; align-items: center; justify-content: center;" title="Reset filters">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
@@ -411,16 +402,6 @@ $endNum = min($page * $perPage, $totalCategories);
 
                     <!-- Bulk action buttons (hidden until at least 1 checkbox selected) -->
                     <div id="catBulkButtonsGroup" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-bulk-action" onclick="window.NutronyxCategory.bulkAction('make_featured')">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                            <span>Make Featured</span>
-                        </button>
-
-                        <button type="button" class="btn-bulk-action" onclick="window.NutronyxCategory.bulkAction('remove_featured')">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
-                            <span>Remove Featured</span>
-                        </button>
-
                         <button type="button" class="btn-bulk-action" onclick="window.NutronyxCategory.bulkAction('activate')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>Activate</span>
@@ -503,13 +484,6 @@ $endNum = min($page * $perPage, $totalCategories);
                                             <h3 style="font-size: 16px; font-weight: 700; color: #111827; margin: 0; font-family: 'Playfair Display', serif;">
                                                 <?= htmlspecialchars($cat['name']) ?>
                                             </h3>
-                                            <button type="button" class="star-toggle-btn star-btn-<?= htmlspecialchars($cat['id']) ?>" onclick="window.NutronyxCategory.toggleFeatured('<?= htmlspecialchars($cat['id']) ?>', this)" title="<?= $isFeat ? 'Featured category' : 'Click to make featured' ?>">
-                                                <?php if ($isFeat): ?>
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                                <?php else: ?>
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                                <?php endif; ?>
-                                            </button>
                                         </div>
                                         <p style="font-size: 12.5px; color: #6B7280; margin: 0 0 10px; line-height: 1.4;">
                                             <?= htmlspecialchars($cat['description'] ?? 'No description provided.') ?>
@@ -544,14 +518,13 @@ $endNum = min($page * $perPage, $totalCategories);
                                 <th>Category</th>
                                 <th style="text-align: center;">Products</th>
                                 <th style="text-align: center;">Status</th>
-                                <th style="text-align: center;">Featured</th>
                                 <th style="text-align: right; padding-right: 20px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($categories)): ?>
                                 <tr>
-                                    <td colspan="6" style="text-align: center; padding: 48px 20px;">
+                                    <td colspan="5" style="text-align: center; padding: 48px 20px;">
                                         <div style="width: 56px; height: 56px; border-radius: 50%; background: #F3F4F6; display: inline-flex; align-items: center; justify-content: center; color: #9CA3AF; margin-bottom: 12px;">
                                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                                         </div>
@@ -606,17 +579,6 @@ $endNum = min($page * $perPage, $totalCategories);
                                             </span>
                                         </td>
 
-                                        <!-- Featured Star Toggle -->
-                                        <td style="text-align: center;">
-                                            <button type="button" class="star-toggle-btn star-btn-<?= htmlspecialchars($cat['id']) ?>" onclick="window.NutronyxCategory.toggleFeatured('<?= htmlspecialchars($cat['id']) ?>', this)" title="<?= $isFeat ? 'Featured category (click to unmark)' : 'Click to make featured' ?>" style="background: none; border: none; cursor: pointer; padding: 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.15s ease;">
-                                                <?php if ($isFeat): ?>
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                                <?php else: ?>
-                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                                <?php endif; ?>
-                                            </button>
-                                        </td>
-
                                         <!-- Actions Dropdown (Matching Product Page UI) -->
                                         <td style="text-align: right; padding-right: 20px;">
                                             <div class="action-dropdown-wrap">
@@ -654,49 +616,37 @@ $endNum = min($page * $perPage, $totalCategories);
             <?php endif; ?>
 
             <!-- ==================================================================
-                 PAGINATION FOOTER (MATCHING MOCKUP EXACTLY)
+                 PAGINATION FOOTER (MATCHING PRODUCTS PAGE EXACTLY)
                  ================================================================== -->
             <div class="catalog-pagination-bar">
-                <div class="pagination-info">
+                <div class="pagination-left">
                     Showing <strong><?= $startNum ?>–<?= $endNum ?></strong> of <strong><?= $totalCategories ?></strong> categories
                 </div>
 
-                <div class="pagination-controls">
-                    <div class="per-page-selector">
+                <div class="pagination-right">
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6B7280;">
                         <span>Rows per page</span>
-                        <select class="catalog-select" style="height: 32px; padding-top: 0; padding-bottom: 0;" onchange="window.NutronyxCategory.updatePerPage(this.value)">
+                        <select class="catalog-select" style="height: 34px; padding-top: 0; padding-bottom: 0;" onchange="window.NutronyxCategory.updatePerPage(this.value)">
                             <option value="10" <?= ($perPage === 10) ? 'selected' : '' ?>>10</option>
                             <option value="25" <?= ($perPage === 25) ? 'selected' : '' ?>>25</option>
                             <option value="50" <?= ($perPage === 50) ? 'selected' : '' ?>>50</option>
                         </select>
                     </div>
 
-                    <div class="page-buttons">
-                        <?php if ($page > 1): ?>
-                            <a href="?page=<?= $page - 1 ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&status=<?= urlencode($status) ?>&featured=<?= urlencode((string)$featuredRaw) ?>&sort=<?= urlencode($sortBy) ?>&view=<?= urlencode($viewMode) ?>" class="btn-page" title="Previous page">
-                                &lsaquo;
-                            </a>
-                        <?php else: ?>
-                            <span class="btn-page disabled">&lsaquo;</span>
-                        <?php endif; ?>
+                    <div class="pagination-pages">
+                        <a href="<?= ($page > 1) ? '?page=' . ($page - 1) . '&per_page=' . $perPage . '&search=' . urlencode($search) . '&status=' . urlencode($status) . '&sort=' . urlencode($sortBy) . '&view=' . urlencode($viewMode) : '#' ?>" class="page-btn <?= ($page <= 1) ? 'disabled' : '' ?>" title="Previous page">
+                            &lsaquo;
+                        </a>
 
                         <?php for ($p = 1; $p <= $totalPages; $p++): ?>
-                            <?php if ($p === $page): ?>
-                                <span class="btn-page active"><?= $p ?></span>
-                            <?php else: ?>
-                                <a href="?page=<?= $p ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&status=<?= urlencode($status) ?>&featured=<?= urlencode((string)$featuredRaw) ?>&sort=<?= urlencode($sortBy) ?>&view=<?= urlencode($viewMode) ?>" class="btn-page">
-                                    <?= $p ?>
-                                </a>
-                            <?php endif; ?>
+                            <a href="?page=<?= $p ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&status=<?= urlencode($status) ?>&sort=<?= urlencode($sortBy) ?>&view=<?= urlencode($viewMode) ?>" class="page-btn <?= ($p === $page) ? 'active' : '' ?>">
+                                <?= $p ?>
+                            </a>
                         <?php endfor; ?>
 
-                        <?php if ($page < $totalPages): ?>
-                            <a href="?page=<?= $page + 1 ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&status=<?= urlencode($status) ?>&featured=<?= urlencode((string)$featuredRaw) ?>&sort=<?= urlencode($sortBy) ?>&view=<?= urlencode($viewMode) ?>" class="btn-page" title="Next page">
-                                &rsaquo;
-                            </a>
-                        <?php else: ?>
-                            <span class="btn-page disabled">&rsaquo;</span>
-                        <?php endif; ?>
+                        <a href="<?= ($page < $totalPages) ? '?page=' . ($page + 1) . '&per_page=' . $perPage . '&search=' . urlencode($search) . '&status=' . urlencode($status) . '&sort=' . urlencode($sortBy) . '&view=' . urlencode($viewMode) : '#' ?>" class="page-btn <?= ($page >= $totalPages) ? 'disabled' : '' ?>" title="Next page">
+                            &rsaquo;
+                        </a>
                     </div>
                 </div>
             </div>
@@ -769,14 +719,7 @@ $endNum = min($page * $perPage, $totalCategories);
                                 <option value="DRAFT">Draft (Hidden)</option>
                             </select>
                         </div>
-
-                        <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
-                            <label class="form-label" style="font-weight: 600;">Featured Category</label>
-                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; margin-top: 6px;">
-                                <input type="checkbox" name="is_featured" id="categoryIsFeatured" value="1" class="catalog-checkbox">
-                                <span>Display in Storefront Spotlight</span>
-                            </label>
-                        </div>
+                        <input type="hidden" name="is_featured" id="categoryIsFeatured" value="0">
                     </div>
 
                     <div class="form-group">

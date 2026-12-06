@@ -41,7 +41,7 @@ class CategoryService
         }
 
         if ($search !== null && trim($search) !== '') {
-            $sql .= " AND (c.name LIKE :search OR c.description LIKE :search OR c.slug LIKE :search)";
+            $sql .= " AND (c.name LIKE :search OR c.slug LIKE :search)";
             $params[':search'] = '%' . trim($search) . '%';
         }
 

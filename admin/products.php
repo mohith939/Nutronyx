@@ -540,6 +540,7 @@ $page = $pageNum;
                                     <td style="text-align: center;" onclick="event.stopPropagation()">
                                         <div style="display: inline-flex; align-items: center; justify-content: center;">
                                             <input type="number" min="0" step="1" value="<?= (int)($p['position'] ?? 0) ?>" 
+                                                data-position-product-id="<?= htmlspecialchars($p['id']) ?>"
                                                 style="width: 58px; height: 32px; text-align: center; padding: 0 6px; font-size: 13px; font-weight: 700; border: 1.5px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; color: #144D29; transition: border-color 0.2s, box-shadow 0.2s;" 
                                                 onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); }"
                                                 onchange="window.NutronyxProduct.updatePosition('<?= $p['id'] ?>', this.value, this)"
@@ -615,7 +616,7 @@ $page = $pageNum;
                                     <!-- Storefront Visibility iOS Switch -->
                                     <td>
                                         <label class="toggle-switch" title="Toggle storefront visibility">
-                                            <input type="checkbox" <?= ($p['is_visible_storefront'] == 1) ? 'checked' : '' ?> onchange="window.NutronyxProduct.toggleVisibility('<?= $p['id'] ?>', this)">
+                                            <input type="checkbox" data-visibility-product-id="<?= htmlspecialchars($p['id']) ?>" <?= ($p['is_visible_storefront'] == 1) ? 'checked' : '' ?> onchange="window.NutronyxProduct.toggleVisibility('<?= $p['id'] ?>', this)">
                                             <span class="toggle-slider"></span>
                                         </label>
                                     </td>
@@ -754,6 +755,7 @@ $page = $pageNum;
                                 <div onclick="event.stopPropagation()" style="position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.95); padding: 3px 7px; border-radius: 8px; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
                                     <span style="font-size: 11px; font-weight: 700; color: #374151;">Order</span>
                                     <input type="number" min="0" step="1" value="<?= (int)($p['position'] ?? 0) ?>"
+                                        data-position-product-id="<?= htmlspecialchars($p['id']) ?>"
                                         style="width: 44px; height: 24px; text-align: center; padding: 0 4px; font-size: 12px; font-weight: 700; border: 1px solid #D1D5DB; border-radius: 5px; background: #FFFFFF; color: #144D29;"
                                         onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); }"
                                         onchange="window.NutronyxProduct.updatePosition('<?= $p['id'] ?>', this.value, this)"
@@ -767,7 +769,7 @@ $page = $pageNum;
                                         <?= htmlspecialchars($p['title']) ?>
                                     </div>
                                     <label class="toggle-switch" title="Storefront Visibility" style="flex-shrink: 0;">
-                                        <input type="checkbox" <?= ($p['is_visible_storefront'] == 1) ? 'checked' : '' ?> onchange="window.NutronyxProduct.toggleVisibility('<?= $p['id'] ?>', this)">
+                                        <input type="checkbox" data-visibility-product-id="<?= htmlspecialchars($p['id']) ?>" <?= ($p['is_visible_storefront'] == 1) ? 'checked' : '' ?> onchange="window.NutronyxProduct.toggleVisibility('<?= $p['id'] ?>', this)">
                                         <span class="toggle-slider"></span>
                                     </label>
                                 </div>

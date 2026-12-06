@@ -855,6 +855,10 @@
                 if (data.success) {
                     const isVis = (data.is_visible !== undefined) ? (data.is_visible == 1) : originalState;
                     checkbox.checked = isVis;
+                    // Synchronize list view & grid view toggles for this product
+                    document.querySelectorAll(`[data-visibility-product-id="${productId}"]`).forEach(cb => {
+                        cb.checked = isVis;
+                    });
                     // Synchronize all child variant toggles in nested subtable
                     const subtable = document.getElementById('variant-subtable-' + productId);
                     if (subtable) {
@@ -864,12 +868,16 @@
                     }
                     window.NutronyxToast.success(isVis ? 'Product published to storefront.' : 'Product hidden from storefront.');
                 } else {
-                    checkbox.checked = !originalState;
+                    document.querySelectorAll(`[data-visibility-product-id="${productId}"]`).forEach(cb => {
+                        cb.checked = !originalState;
+                    });
                     window.NutronyxToast.error(data.error || 'Failed to update visibility.');
                 }
             })
             .catch(() => {
-                checkbox.checked = !originalState;
+                document.querySelectorAll(`[data-visibility-product-id="${productId}"]`).forEach(cb => {
+                    cb.checked = !originalState;
+                });
                 window.NutronyxToast.error('Network error updating visibility.');
             });
         },
@@ -1221,7 +1229,9 @@
 
         updatePosition: function(productId, position, inputEl) {
             const cleanPos = Math.max(0, parseInt(position, 10) || 0);
-            if (inputEl) inputEl.value = cleanPos;
+            document.querySelectorAll(`[data-position-product-id="${productId}"]`).forEach(el => {
+                el.value = cleanPos;
+            });
 
             const formData = new FormData();
             formData.append('ajax', '1');
@@ -1240,14 +1250,14 @@
             })
             .then(data => {
                 if (data.success) {
-                    if (inputEl) {
-                        inputEl.style.borderColor = '#16A34A';
-                        inputEl.style.boxShadow = '0 0 0 3px rgba(22, 163, 74, 0.12)';
+                    document.querySelectorAll(`[data-position-product-id="${productId}"]`).forEach(el => {
+                        el.style.borderColor = '#16A34A';
+                        el.style.boxShadow = '0 0 0 3px rgba(22, 163, 74, 0.12)';
                         setTimeout(() => {
-                            inputEl.style.borderColor = '#D1D5DB';
-                            inputEl.style.boxShadow = 'none';
+                            el.style.borderColor = '#D1D5DB';
+                            el.style.boxShadow = 'none';
                         }, 1200);
-                    }
+                    });
                     if (window.NutronyxToast) {
                         window.NutronyxToast.success('Position sequence saved: #' + cleanPos);
                     }
