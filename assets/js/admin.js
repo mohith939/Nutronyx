@@ -449,10 +449,9 @@
             const submitBtn = document.getElementById('productSubmitBtn');
             if (submitBtn) submitBtn.textContent = 'Save Product';
 
-            // Reset preview image
-            const previewImg = document.getElementById('productPhotoPreview');
-            if (previewImg) previewImg.src = '../assets/images/about-commitment-still-life.jpg';
-            setVal('productImageUrl', 'assets/images/about-commitment-still-life.jpg');
+            // Reset gallery images
+            this._galleryImages = ['assets/images/about-commitment-still-life.jpg'];
+            this.renderGalleryPreviews();
 
             // Form Fields
             setVal('productTitle', '');
@@ -582,12 +581,11 @@
                 }
             }
 
-            // Image Preview
+            // Image Gallery Previews
             const imgPath = p.image_url || 'assets/images/about-commitment-still-life.jpg';
-            const fullImgPath = (imgPath.startsWith('http') || imgPath.startsWith('/')) ? imgPath : ('../' + imgPath);
-            const previewImg = document.getElementById('productPhotoPreview');
-            if (previewImg) previewImg.src = fullImgPath;
-            setVal('productImageUrl', imgPath);
+            const gal = Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images.slice(0, 10) : [imgPath];
+            this._galleryImages = gal;
+            this.renderGalleryPreviews();
 
             window.NutronyxModal.open('productModal');
         },
@@ -611,17 +609,111 @@
             slugInput.value = slug;
         },
 
-        handleImageSelect: function(input) {
-            if (input.files && input.files[0]) {
+        _galleryImages: [],
+
+        renderGalleryPreviews: function() {
+            const list = document.getElementById('productGalleryList');
+            const hiddenUrl = document.getElementById('productImageUrl');
+            const hiddenJson = document.getElementById('productGalleryJson');
+            const countEl = document.getElementById('productImageCount');
+
+            const imgs = (this._galleryImages || []).filter(Boolean).slice(0, 10);
+            const primary = imgs[0] || 'assets/images/about-commitment-still-life.jpg';
+            if (hiddenUrl) hiddenUrl.value = primary;
+            if (hiddenJson) hiddenJson.value = JSON.stringify(imgs.length ? imgs : [primary]);
+            if (countEl) countEl.textContent = String(imgs.length || 1);
+
+            if (!list) return;
+            list.innerHTML = '';
+            imgs.forEach((raw, idx) => {
+                const src = (raw.startsWith('http') || raw.startsWith('/') || raw.startsWith('data:')) ? raw : '../' + raw;
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'position:relative; width:68px; height:68px; border-radius:8px; overflow:hidden; border:' + (idx === 0 ? '2px solid #144D29' : '1px solid #E5E7EB') + '; cursor:pointer; background:#F9FAFB;';
+                wrap.title = idx === 0 ? 'Primary image' : 'Click to set as primary';
+                wrap.onclick = () => this.setPrimaryGalleryImage(idx);
+
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = 'Product image ' + (idx + 1);
+                img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+                wrap.appendChild(img);
+
+                if (idx === 0) {
+                    const badge = document.createElement('span');
+                    badge.textContent = 'Primary';
+                    badge.style.cssText = 'position:absolute; bottom:2px; left:2px; background:#144D29; color:#FFF; font-size:9px; font-weight:700; padding:1px 5px; border-radius:4px;';
+                    wrap.appendChild(badge);
+                }
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.innerHTML = '&times;';
+                rm.title = 'Remove image';
+                rm.style.cssText = 'position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:50%; border:none; background:rgba(17,24,39,0.75); color:#FFF; font-size:12px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;';
+                rm.onclick = (e) => { e.stopPropagation(); this.removeGalleryImage(idx); };
+                wrap.appendChild(rm);
+
+                list.appendChild(wrap);
+            });
+        },
+
+        setPrimaryGalleryImage: function(idx) {
+            if (!this._galleryImages || idx <= 0 || idx >= this._galleryImages.length) return;
+            const picked = this._galleryImages.splice(idx, 1)[0];
+            this._galleryImages.unshift(picked);
+            this.renderGalleryPreviews();
+        },
+
+        removeGalleryImage: function(idx) {
+            if (!this._galleryImages) return;
+            this._galleryImages.splice(idx, 1);
+            if (this._galleryImages.length === 0) {
+                this._galleryImages = ['assets/images/about-commitment-still-life.jpg'];
+            }
+            this.renderGalleryPreviews();
+        },
+
+        _appendImageFiles: function(files) {
+            if (!files || !files.length) return;
+            const current = Array.isArray(this._galleryImages) ? this._galleryImages.slice() : [];
+            const defaultPlaceholder = 'assets/images/about-commitment-still-life.jpg';
+            const remainingSlots = 10 - current.filter(x => x !== defaultPlaceholder).length;
+            if (remainingSlots <= 0) {
+                if (window.NutronyxToast) window.NutronyxToast.error('Maximum 10 images allowed per product.');
+                return;
+            }
+            const toRead = Array.from(files).slice(0, remainingSlots);
+            let loaded = 0;
+            toRead.forEach(file => {
                 const reader = new FileReader();
-                reader.onload = function(e) {
-                    const preview = document.getElementById('productPhotoPreview');
-                    const hidden = document.getElementById('productImageUrl');
-                    if (preview) preview.src = e.target.result;
-                    if (hidden) hidden.value = e.target.result;
-                    window.NutronyxToast.success('Product image uploaded successfully.');
+                reader.onload = (e) => {
+                    if (this._galleryImages.length === 1 && this._galleryImages[0] === defaultPlaceholder) {
+                        this._galleryImages = [];
+                    }
+                    if (this._galleryImages.length < 10) {
+                        this._galleryImages.push(e.target.result);
+                    }
+                    loaded++;
+                    if (loaded === toRead.length) {
+                        this.renderGalleryPreviews();
+                        if (window.NutronyxToast) {
+                            window.NutronyxToast.success(toRead.length + ' product image(s) added.');
+                        }
+                    }
                 };
-                reader.readAsDataURL(input.files[0]);
+                reader.readAsDataURL(file);
+            });
+        },
+
+        handleImageDrop: function(event) {
+            const files = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : null;
+            this._appendImageFiles(files);
+        },
+
+        handleImageSelect: function(input) {
+            if (input.files && input.files.length) {
+                this._appendImageFiles(input.files);
+                input.value = '';
             }
         },
 

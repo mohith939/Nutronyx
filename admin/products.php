@@ -899,28 +899,29 @@ $page = $pageNum;
                 <input type="hidden" name="action" id="productFormAction" value="create_product">
                 <input type="hidden" name="product_id" id="productIdField" value="">
                 <input type="hidden" name="image_url" id="productImageUrl" value="assets/images/about-commitment-still-life.jpg">
+                <input type="hidden" name="gallery_images_json" id="productGalleryJson" value='["assets/images/about-commitment-still-life.jpg"]'>
 
                 <div class="modal-body">
                     
                     <!-- 1. PRODUCT IMAGES SECTION -->
                     <div class="product-form-section">
                         <label class="product-section-label" style="font-weight: 600; font-size: 13.5px; color: #111827;">Product images *</label>
-                        <div class="product-upload-dropzone" onclick="document.getElementById('productFileInput').click()">
-                            <input type="file" id="productFileInput" accept="image/*" style="display:none;" onchange="window.NutronyxProduct.handleImageSelect(this)">
+                        <div class="product-upload-dropzone"
+                             onclick="document.getElementById('productFileInput').click()"
+                             ondragover="event.preventDefault(); this.style.borderColor='#144D29';"
+                             ondragleave="this.style.borderColor='';"
+                             ondrop="event.preventDefault(); this.style.borderColor=''; window.NutronyxProduct.handleImageDrop(event);">
+                            <input type="file" id="productFileInput" accept="image/*" multiple style="display:none;" onchange="window.NutronyxProduct.handleImageSelect(this)">
                             <div class="dropzone-icon">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                             </div>
-                            <div class="dropzone-title"><strong>Click to upload</strong> or drag product photo here</div>
-                            <div class="dropzone-subtext">PNG, JPG, WebP up to 15 MB &middot; 1/10 used</div>
+                            <div class="dropzone-title"><strong>Click to upload</strong> or drag product photos here (select multiple)</div>
+                            <div class="dropzone-subtext">PNG, JPG, WebP up to 15 MB &middot; <span id="productImageCount">1</span>/10 used</div>
                         </div>
 
-                        <div class="product-image-preview-row" style="margin-top: 12px; display: flex; align-items: center; gap: 14px;">
-                            <div class="product-photo-card" style="width: 60px; height: 60px; border-radius: 8px; overflow: hidden; border: 1px solid #E5E7EB;">
-                                <img id="productPhotoPreview" src="../assets/images/about-commitment-still-life.jpg" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-                            <div style="font-size: 12.5px; color: #6B7280;">
-                                Primary featured image shown across storefront catalog cards, checkout summaries, and invoices.
-                            </div>
+                        <div id="productGalleryList" style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;"></div>
+                        <div style="font-size: 12px; color: #6B7280; margin-top: 6px;">
+                            First image is the primary featured photo shown across storefront catalog cards, checkout summaries, and invoices. Click any thumbnail to set as primary.
                         </div>
                     </div>
 

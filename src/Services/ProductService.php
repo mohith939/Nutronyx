@@ -268,12 +268,39 @@ class ProductService
         $vStmt->execute([':pid' => $id, ':wid' => $websiteId]);
         $prod['variants'] = $vStmt->fetchAll();
 
+        $gallery = [];
+        if (!empty($prod['gallery_json'])) {
+            $decoded = json_decode((string)$prod['gallery_json'], true);
+            if (is_array($decoded)) {
+                $gallery = array_values(array_filter(array_map('strval', $decoded)));
+            }
+        }
+        if (empty($gallery) && !empty($prod['image_url'])) {
+            $gallery = [(string)$prod['image_url']];
+        }
+        $prod['gallery_images'] = $gallery;
+
         return $prod;
     }
 
     /**
      * Get comprehensive product details drawer payload (including relations & audit logs)
      */
+    private static bool $galleryColChecked = false;
+
+    private static function ensureGalleryColumn(): void
+    {
+        if (self::$galleryColChecked) return;
+        self::$galleryColChecked = true;
+        try {
+            $db = Database::getConnection();
+            $cols = $db->query("PRAGMA table_info(products)")->fetchAll(PDO::FETCH_COLUMN, 1);
+            if (!in_array('gallery_json', $cols, true)) {
+                $db->exec("ALTER TABLE products ADD COLUMN gallery_json TEXT");
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function getProductDetails(string $id, bool $visibleStorefrontOnly = false): ?array
     {
         $prod = self::getProduct($id, $visibleStorefrontOnly);
@@ -304,9 +331,23 @@ class ProductService
      */
     public static function createProduct(array $data): string
     {
+        self::ensureGalleryColumn();
         $db = Database::getConnection();
         $websiteId = Context::getWebsiteId();
         $id = !empty($data['id']) ? $data['id'] : ('prod_' . bin2hex(random_bytes(6)));
+
+        $galleryImages = [];
+        if (!empty($data['gallery_images_json'])) {
+            $decodedGal = json_decode((string)$data['gallery_images_json'], true);
+            if (is_array($decodedGal)) {
+                $galleryImages = array_slice(array_values(array_filter(array_map('trim', array_map('strval', $decodedGal)))), 0, 10);
+            }
+        }
+        $primaryImg = !empty($galleryImages[0]) ? $galleryImages[0] : (!empty($data['image_url']) ? $data['image_url'] : 'assets/images/about-commitment-still-life.jpg');
+        if (empty($galleryImages)) {
+            $galleryImages = [$primaryImg];
+        }
+        $galleryJson = json_encode($galleryImages);
 
         $title = trim($data['title'] ?? 'Untitled Product');
         $slug = !empty($data['slug']) 
@@ -340,14 +381,14 @@ class ProductService
                 track_inventory, allow_backorders, stock_status, subcategory, tags, collections,
                 options_json, video_url, shipping_class, dimensions_cm,
                 is_visible_storefront, is_visible_catalog, is_visible_search, is_featured, position,
-                badge, created_at, updated_at
+                badge, gallery_json, created_at, updated_at
             ) VALUES (
                 :id, :wid, :cid, :title, :slug, :desc, :short_desc, :status, :img,
                 :sale_price, :cost_price, :tax_rate, :currency, :barcode, :brand,
                 :track_inv, :backorders, :stock_status, :subcat, :tags, :collections,
                 :options_json, :video_url, :shipping_class, :dimensions_cm,
                 :vis_store, :vis_cat, :vis_search, :featured, :pos,
-                :badge, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                :badge, :gallery_json, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
             )
         ");
         $stmt->execute([
@@ -359,7 +400,7 @@ class ProductService
             ':desc' => $data['description'] ?? '',
             ':short_desc' => $data['short_description'] ?? '',
             ':status' => strtoupper($data['status'] ?? 'ACTIVE'),
-            ':img' => !empty($data['image_url']) ? $data['image_url'] : 'assets/images/about-commitment-still-life.jpg',
+            ':img' => $primaryImg,
             ':sale_price' => $salePriceAmount,
             ':cost_price' => $costPriceAmount,
             ':tax_rate' => (float)($data['tax_rate'] ?? 0),
@@ -382,6 +423,7 @@ class ProductService
             ':featured' => isset($data['is_featured']) ? (int)$data['is_featured'] : 0,
             ':pos' => isset($data['position']) ? (int)$data['position'] : 0,
             ':badge' => !empty($data['badge']) ? trim($data['badge']) : '100% Natural Ingredients',
+            ':gallery_json' => $galleryJson,
         ]);
 
         // Create initial or custom variants
@@ -422,8 +464,22 @@ class ProductService
      */
     public static function updateProduct(string $id, array $data): bool
     {
+        self::ensureGalleryColumn();
         $db = Database::getConnection();
         $websiteId = Context::getWebsiteId();
+
+        $galleryJsonUpd = null;
+        $primaryImgUpd = !empty($data['image_url']) ? $data['image_url'] : '';
+        if (isset($data['gallery_images_json']) && $data['gallery_images_json'] !== '') {
+            $decodedGal = json_decode((string)$data['gallery_images_json'], true);
+            if (is_array($decodedGal)) {
+                $galleryImages = array_slice(array_values(array_filter(array_map('trim', array_map('strval', $decodedGal)))), 0, 10);
+                if (!empty($galleryImages)) {
+                    $primaryImgUpd = $galleryImages[0];
+                    $galleryJsonUpd = json_encode($galleryImages);
+                }
+            }
+        }
 
         $title = trim($data['title'] ?? '');
         $slug = !empty($data['slug']) 
@@ -477,6 +533,7 @@ class ProductService
                 is_featured = :featured,
                 position = CASE WHEN :has_pos = 1 THEN :pos ELSE position END,
                 badge = :badge,
+                gallery_json = COALESCE(:gallery_json, gallery_json),
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = :id AND website_id = :wid
         ");
@@ -489,7 +546,7 @@ class ProductService
             ':desc' => $data['description'] ?? '',
             ':short_desc' => $data['short_description'] ?? '',
             ':status' => strtoupper($data['status'] ?? 'ACTIVE'),
-            ':img' => !empty($data['image_url']) ? $data['image_url'] : '',
+            ':img' => $primaryImgUpd,
             ':sale_price' => $salePriceAmount,
             ':cost_price' => $costPriceAmount,
             ':tax_rate' => (float)($data['tax_rate'] ?? 0),
@@ -513,6 +570,7 @@ class ProductService
             ':has_pos' => isset($data['position']) ? 1 : 0,
             ':pos' => isset($data['position']) ? (int)$data['position'] : 0,
             ':badge' => !empty($data['badge']) ? trim($data['badge']) : '100% Natural Ingredients',
+            ':gallery_json' => $galleryJsonUpd,
         ]);
 
         // Synchronize product variants if matrix provided
