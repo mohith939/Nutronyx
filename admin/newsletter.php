@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 
 use Nutronyx\Context;
+use Nutronyx\Database;
 use Nutronyx\Services\AuthService;
 use Nutronyx\Services\InquiryService;
 
@@ -11,26 +12,39 @@ AuthService::requireAuth();
 
 $activePage = 'newsletter';
 $activeWebsite = Context::getWebsite();
+$websiteId = Context::getWebsiteId() ?: 'web_default_01';
 $notice = '';
 $error = '';
 
 InquiryService::ensureTables();
+$db = Database::getConnection();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id = trim((string)($_POST['inquiry_id'] ?? ''));
+    $phoneVal = trim((string)($_POST['phone'] ?? ''));
 
-    if ($action === 'update_status' && $id !== '') {
+    if ($action === 'update_status' && ($id !== '' || $phoneVal !== '')) {
         try {
             $status = trim((string)($_POST['status'] ?? 'CONTACTED'));
-            InquiryService::updateStatus($id, $status, null);
+            if ($phoneVal !== '') {
+                $st = $db->prepare("UPDATE customer_inquiries SET status = :st, updated_at = CURRENT_TIMESTAMP WHERE website_id = :wid AND type = 'WELCOME_OFFER' AND phone = :phone");
+                $st->execute([':st' => strtoupper($status), ':wid' => $websiteId, ':phone' => $phoneVal]);
+            } else {
+                InquiryService::updateStatus($id, $status, null);
+            }
             $notice = "Subscriber status updated to {$status}.";
         } catch (\Throwable $e) {
             $error = 'Error updating subscriber: ' . $e->getMessage();
         }
-    } elseif ($action === 'delete_subscriber' && $id !== '') {
+    } elseif ($action === 'delete_subscriber' && ($id !== '' || $phoneVal !== '')) {
         try {
-            InquiryService::deleteInquiry($id);
+            if ($phoneVal !== '') {
+                $st = $db->prepare("DELETE FROM customer_inquiries WHERE website_id = :wid AND type = 'WELCOME_OFFER' AND phone = :phone");
+                $st->execute([':wid' => $websiteId, ':phone' => $phoneVal]);
+            } else {
+                InquiryService::deleteInquiry($id);
+            }
             $notice = 'Subscriber removed successfully.';
         } catch (\Throwable $e) {
             $error = 'Error deleting subscriber: ' . $e->getMessage();
@@ -42,34 +56,61 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
 $statusFilter = strtoupper(trim((string)($_GET['status'] ?? 'ALL')));
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 15;
+$offset = ($page - 1) * $perPage;
 
-$data = InquiryService::getInquiries([
-    'type' => 'WELCOME_OFFER',
-    'status' => $statusFilter,
-    'search' => $searchQuery,
-    'page' => $page,
-    'per_page' => $perPage,
-]);
+$where = ["website_id = :wid", "type = 'WELCOME_OFFER'"];
+$params = [':wid' => $websiteId];
 
-$subscribers = $data['inquiries'] ?? [];
-$totalSubscribers = (int)($data['total'] ?? 0);
-$totalPages = max(1, (int)($data['total_pages'] ?? 1));
-$stats = $data['stats'] ?? [];
+if ($statusFilter !== 'ALL') {
+    $where[] = "status = :status";
+    $params[':status'] = $statusFilter;
+}
+
+if ($searchQuery !== '') {
+    $where[] = "(name LIKE :q OR phone LIKE :q)";
+    $params[':q'] = "%{$searchQuery}%";
+}
+
+$whereSql = implode(' AND ', $where);
+$groupExpr = "COALESCE(NULLIF(TRIM(phone), ''), id)";
+
+$countStmt = $db->prepare("SELECT COUNT(DISTINCT {$groupExpr}) FROM customer_inquiries WHERE {$whereSql}");
+$countStmt->execute($params);
+$totalSubscribers = (int)$countStmt->fetchColumn();
+$totalPages = max(1, (int)ceil($totalSubscribers / $perPage));
+
+$totalUniqueStmt = $db->prepare("SELECT COUNT(DISTINCT {$groupExpr}) FROM customer_inquiries WHERE website_id = :wid AND type = 'WELCOME_OFFER'");
+$totalUniqueStmt->execute([':wid' => $websiteId]);
+$totalUniqueAll = (int)$totalUniqueStmt->fetchColumn();
 
 // CSV Export
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="nutronyx_newsletter_subscribers_' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, ['ID', 'Name', 'Phone', 'Email', 'Offer / Category', 'Status', 'Subscribed At']);
-    $allData = InquiryService::getInquiries(['type' => 'WELCOME_OFFER', 'status' => $statusFilter, 'search' => $searchQuery, 'page' => 1, 'per_page' => 5000]);
-    foreach ($allData['inquiries'] as $sub) {
+    fputcsv($out, ['ID', 'Name', 'Phone', 'Offer / Source', 'Count', 'Status', 'Last Subscribed At']);
+    $expStmt = $db->prepare("
+        SELECT
+            MAX(id) as id,
+            MAX(name) as name,
+            MAX(phone) as phone,
+            MAX(category) as category,
+            COUNT(*) as submit_count,
+            MAX(status) as status,
+            MAX(created_at) as created_at
+        FROM customer_inquiries
+        WHERE {$whereSql}
+        GROUP BY {$groupExpr}
+        ORDER BY MAX(created_at) DESC
+    ");
+    $expStmt->execute($params);
+    foreach ($expStmt->fetchAll(PDO::FETCH_ASSOC) as $sub) {
         fputcsv($out, [
             $sub['id'] ?? '',
             $sub['name'] ?? '',
             $sub['phone'] ?? '',
-            $sub['email'] ?? '',
             $sub['category'] ?? 'Welcome Offer (NUTRONYX10)',
+            (int)($sub['submit_count'] ?? 1),
             $sub['status'] ?? 'NEW',
             $sub['created_at'] ?? '',
         ]);
@@ -77,6 +118,29 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     fclose($out);
     exit;
 }
+
+$listStmt = $db->prepare("
+    SELECT
+        MAX(id) as id,
+        MAX(name) as name,
+        MAX(phone) as phone,
+        MAX(category) as category,
+        COUNT(*) as submit_count,
+        MAX(status) as status,
+        MAX(created_at) as created_at
+    FROM customer_inquiries
+    WHERE {$whereSql}
+    GROUP BY {$groupExpr}
+    ORDER BY MAX(created_at) DESC
+    LIMIT :limit OFFSET :offset
+");
+foreach ($params as $k => $v) {
+    $listStmt->bindValue($k, $v);
+}
+$listStmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$listStmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$listStmt->execute();
+$subscribers = $listStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -122,7 +186,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 22px;">
                     <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px 20px;">
                         <div style="font-size: 12px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em;">Total Subscribers</div>
-                        <div style="font-size: 26px; font-weight: 800; color: #143D24; margin-top: 6px;"><?= number_format((int)($stats['welcome'] ?? $totalSubscribers)) ?></div>
+                        <div style="font-size: 26px; font-weight: 800; color: #143D24; margin-top: 6px;"><?= number_format($totalUniqueAll) ?></div>
                     </div>
                 </div>
 
@@ -130,7 +194,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                 <form method="GET" action="newsletter.php" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                     <div style="position: relative; flex: 1; min-width: 240px;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="text" name="search" value="<?= htmlspecialchars($searchQuery) ?>" placeholder="Search by phone, name, or email..." oninput="clearTimeout(window._nlSearchT); window._nlSearchT = setTimeout(() => this.form.submit(), 450);" style="width: 100%; height: 38px; padding: 0 12px 0 36px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+                        <input type="text" name="search" value="<?= htmlspecialchars($searchQuery) ?>" placeholder="Search by phone or name..." oninput="clearTimeout(window._nlSearchT); window._nlSearchT = setTimeout(() => this.form.submit(), 450);" style="width: 100%; height: 38px; padding: 0 12px 0 36px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
                     </div>
                     <select name="status" onchange="this.form.submit()" style="height: 38px; padding: 0 12px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 13px; background: #FFFFFF;">
                         <option value="ALL" <?= $statusFilter === 'ALL' ? 'selected' : '' ?>>All Statuses</option>
@@ -151,6 +215,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                                 <th>Subscriber</th>
                                 <th>Phone</th>
                                 <th>Offer / Source</th>
+                                <th style="text-align: center;">Count</th>
                                 <th>Subscribed On</th>
                                 <th>Status</th>
                                 <th style="text-align: right; padding-right: 20px;">Actions</th>
@@ -159,23 +224,29 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                         <tbody>
                             <?php if (empty($subscribers)): ?>
                                 <tr>
-                                    <td colspan="6" style="padding: 48px 20px; text-align: center; color: #6B7280;">
+                                    <td colspan="7" style="padding: 48px 20px; text-align: center; color: #6B7280;">
                                         No newsletter subscribers found.
                                     </td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($subscribers as $sub):
                                     $st = strtoupper((string)($sub['status'] ?? 'NEW'));
+                                    $cnt = max(1, (int)($sub['submit_count'] ?? 1));
+                                    $subPhone = (string)($sub['phone'] ?? '');
                                 ?>
                                     <tr>
                                         <td>
                                             <div style="font-weight: 600; color: #111827;"><?= htmlspecialchars((string)($sub['name'] ?? 'Subscriber')) ?></div>
-                                            <div style="font-size: 12px; color: #6B7280;"><?= htmlspecialchars((string)($sub['email'] ?? '')) ?></div>
                                         </td>
-                                        <td style="font-weight: 600; color: #143D24;"><?= htmlspecialchars((string)($sub['phone'] ?? '—')) ?></td>
+                                        <td style="font-weight: 600; color: #143D24;"><?= htmlspecialchars($subPhone !== '' ? $subPhone : '—') ?></td>
                                         <td>
                                             <span style="font-size: 11.5px; font-weight: 700; background: #ECFDF5; color: #166534; padding: 3px 9px; border-radius: 999px; border: 1px solid #A7F3D0;">
                                                 <?= htmlspecialchars((string)($sub['category'] ?? 'Welcome Offer')) ?>
+                                            </span>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <span style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= $cnt > 1 ? '#EFF6FF' : '#F3F4F6' ?>; color: <?= $cnt > 1 ? '#1D4ED8' : '#374151' ?>;">
+                                                <?= $cnt ?>
                                             </span>
                                         </td>
                                         <td style="font-size: 12.5px; color: #4B5563;">
@@ -193,12 +264,14 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                                                     <form method="POST" action="newsletter.php" style="margin: 0;">
                                                         <input type="hidden" name="action" value="update_status">
                                                         <input type="hidden" name="inquiry_id" value="<?= htmlspecialchars((string)$sub['id']) ?>">
+                                                        <input type="hidden" name="phone" value="<?= htmlspecialchars($subPhone) ?>">
                                                         <input type="hidden" name="status" value="CONTACTED">
                                                         <button type="submit" class="action-menu-item">Mark Contacted</button>
                                                     </form>
                                                     <form method="POST" action="newsletter.php" style="margin: 0;">
                                                         <input type="hidden" name="action" value="update_status">
                                                         <input type="hidden" name="inquiry_id" value="<?= htmlspecialchars((string)$sub['id']) ?>">
+                                                        <input type="hidden" name="phone" value="<?= htmlspecialchars($subPhone) ?>">
                                                         <input type="hidden" name="status" value="RESOLVED">
                                                         <button type="submit" class="action-menu-item">Mark Resolved</button>
                                                     </form>
@@ -206,6 +279,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                                                     <form method="POST" action="newsletter.php" style="margin: 0;" onsubmit="return confirm('Remove this subscriber?');">
                                                         <input type="hidden" name="action" value="delete_subscriber">
                                                         <input type="hidden" name="inquiry_id" value="<?= htmlspecialchars((string)$sub['id']) ?>">
+                                                        <input type="hidden" name="phone" value="<?= htmlspecialchars($subPhone) ?>">
                                                         <button type="submit" class="action-menu-item danger">Delete</button>
                                                     </form>
                                                 </div>
