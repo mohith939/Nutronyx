@@ -432,12 +432,12 @@ $page = $pageNum;
 
                     <!-- Bulk action buttons: hidden until at least 1 checkbox is selected -->
                     <div id="bulkButtonsGroup" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-bulk-action" onclick="window.NutronyxProduct.executeBulk('publish')">
+                        <button type="button" id="bulkPublishBtn" class="btn-bulk-action" onclick="window.NutronyxProduct.executeBulk('publish')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             <span>Publish</span>
                         </button>
 
-                        <button type="button" class="btn-bulk-action" onclick="window.NutronyxProduct.executeBulk('unpublish')">
+                        <button type="button" id="bulkUnpublishBtn" class="btn-bulk-action" onclick="window.NutronyxProduct.executeBulk('unpublish')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
                             <span>Unpublish</span>
                         </button>

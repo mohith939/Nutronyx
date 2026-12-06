@@ -851,6 +851,21 @@
                 if (badge) badge.style.display = 'inline-flex';
                 if (countNum) countNum.textContent = selected.length;
                 if (bulkBtns) bulkBtns.style.display = 'inline-flex';
+
+                let hasPublished = false;
+                let hasUnpublished = false;
+                selected.forEach(pid => {
+                    const visCb = document.querySelector(`[data-visibility-product-id="${pid}"]`);
+                    if (visCb && visCb.checked) {
+                        hasPublished = true;
+                    } else {
+                        hasUnpublished = true;
+                    }
+                });
+                const pubBtn = document.getElementById('bulkPublishBtn');
+                const unpubBtn = document.getElementById('bulkUnpublishBtn');
+                if (pubBtn) pubBtn.style.display = hasUnpublished ? 'inline-flex' : 'none';
+                if (unpubBtn) unpubBtn.style.display = hasPublished ? 'inline-flex' : 'none';
             } else {
                 if (badge) badge.style.display = 'none';
                 if (bulkBtns) bulkBtns.style.display = 'none';
@@ -972,6 +987,7 @@
                             cb.checked = isVis;
                         });
                     }
+                    this.handleRowCheckbox();
                     window.NutronyxToast.success(isVis ? 'Product published to storefront.' : 'Product hidden from storefront.');
                 } else {
                     document.querySelectorAll(`[data-visibility-product-id="${productId}"]`).forEach(cb => {
@@ -1564,6 +1580,21 @@
                 if (badge) badge.style.display = 'inline-flex';
                 if (countNum) countNum.textContent = selected.length;
                 if (bulkBtns) bulkBtns.style.display = 'inline-flex';
+
+                let hasPublished = false;
+                let hasUnpublished = false;
+                selected.forEach(pid => {
+                    const visCb = document.querySelector(`[data-visibility-product-id="${pid}"]`);
+                    if (visCb && visCb.checked) {
+                        hasPublished = true;
+                    } else {
+                        hasUnpublished = true;
+                    }
+                });
+                const pubBtn = document.getElementById('bulkPublishBtn');
+                const unpubBtn = document.getElementById('bulkUnpublishBtn');
+                if (pubBtn) pubBtn.style.display = hasUnpublished ? 'inline-flex' : 'none';
+                if (unpubBtn) unpubBtn.style.display = hasPublished ? 'inline-flex' : 'none';
             } else {
                 if (badge) badge.style.display = 'none';
                 if (bulkBtns) bulkBtns.style.display = 'none';
@@ -2308,6 +2339,21 @@
                 if (badge) badge.style.display = 'inline-flex';
                 if (countNum) countNum.textContent = selected.length;
                 if (bulkBtns) bulkBtns.style.display = 'inline-flex';
+
+                let hasPublished = false;
+                let hasUnpublished = false;
+                selected.forEach(pid => {
+                    const visCb = document.querySelector(`[data-visibility-product-id="${pid}"]`);
+                    if (visCb && visCb.checked) {
+                        hasPublished = true;
+                    } else {
+                        hasUnpublished = true;
+                    }
+                });
+                const pubBtn = document.getElementById('bulkPublishBtn');
+                const unpubBtn = document.getElementById('bulkUnpublishBtn');
+                if (pubBtn) pubBtn.style.display = hasUnpublished ? 'inline-flex' : 'none';
+                if (unpubBtn) unpubBtn.style.display = hasPublished ? 'inline-flex' : 'none';
             } else {
                 if (badge) badge.style.display = 'none';
                 if (bulkBtns) bulkBtns.style.display = 'none';
