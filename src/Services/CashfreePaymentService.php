@@ -561,15 +561,34 @@ class CashfreePaymentService
         ];
     }
 
-    public static function getTransactions(?string $websiteId = null, int $limit = 15): array
+    public static function getTransactions(?string $websiteId = null, int $limit = 15, ?string $fromDate = null, ?string $toDate = null, ?string $status = null): array
     {
         self::ensureSchema();
         $wid = $websiteId ?? Context::getWebsiteId();
         $db = Database::getConnection();
 
-        $stmt = $db->prepare("SELECT * FROM cashfree_transactions WHERE website_id = :wid ORDER BY created_at DESC LIMIT :lim");
-        $stmt->bindValue(':wid', $wid);
-        $stmt->bindValue(':lim', $limit, \PDO::PARAM_INT);
+        $sql = "SELECT * FROM cashfree_transactions WHERE website_id = :wid";
+        $params = [':wid' => $wid];
+
+        if (!empty($fromDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
+            $sql .= " AND DATE(created_at) >= :from_date";
+            $params[':from_date'] = $fromDate;
+        }
+        if (!empty($toDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+            $sql .= " AND DATE(created_at) <= :to_date";
+            $params[':to_date'] = $toDate;
+        }
+        if (!empty($status) && strtoupper($status) !== 'ALL') {
+            $sql .= " AND UPPER(status) = :status";
+            $params[':status'] = strtoupper($status);
+        }
+
+        $sql .= " ORDER BY created_at DESC LIMIT :lim";
+        $stmt = $db->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->bindValue(':lim', max(1, $limit), \PDO::PARAM_INT);
         $stmt->execute();
 
         return $stmt->fetchAll();

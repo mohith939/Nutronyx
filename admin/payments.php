@@ -97,7 +97,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
 }
 
 $cfConfig = CashfreePaymentService::getConfig();
-$transactions = CashfreePaymentService::getTransactions(Context::getWebsiteId(), 8);
+$fromDate = trim((string)($_GET['from_date'] ?? ''));
+$toDate = trim((string)($_GET['to_date'] ?? ''));
+$txStatus = strtoupper(trim((string)($_GET['tx_status'] ?? 'ALL')));
+$hasTxFilter = ($fromDate !== '' || $toDate !== '' || $txStatus !== 'ALL');
+$transactions = CashfreePaymentService::getTransactions(
+    Context::getWebsiteId(),
+    $hasTxFilter ? 100 : 15,
+    $fromDate ?: null,
+    $toDate ?: null,
+    $txStatus !== 'ALL' ? $txStatus : null
+);
 $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
 ?>
 <!DOCTYPE html>
@@ -618,12 +628,39 @@ $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
                 <div>
                     <!-- Recent Transactions Ledger -->
                     <div class="white-card">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; border-bottom: 1px solid #F3F4F6; padding-bottom: 10px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid #F3F4F6; padding-bottom: 10px;">
                             <h3 style="font-size: 16px; font-weight: 700; color: #111827; margin: 0;">
                                 Recent Cashfree Transactions
                             </h3>
                             <span style="font-size: 12px; color: #6B7280;"><?= count($transactions) ?> logged</span>
                         </div>
+
+                        <!-- Date & Status Filter Bar -->
+                        <form method="GET" action="payments.php" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 14px; padding: 10px 12px; background: #FAF9F6; border: 1px solid #E5E7EB; border-radius: 8px;">
+                            <div style="flex: 1; min-width: 120px;">
+                                <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">From Date</label>
+                                <input type="date" name="from_date" value="<?= htmlspecialchars($fromDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
+                            </div>
+                            <div style="flex: 1; min-width: 120px;">
+                                <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">To Date</label>
+                                <input type="date" name="to_date" value="<?= htmlspecialchars($toDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
+                            </div>
+                            <div style="min-width: 100px;">
+                                <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">Status</label>
+                                <select name="tx_status" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827;">
+                                    <option value="ALL" <?= $txStatus === 'ALL' ? 'selected' : '' ?>>All</option>
+                                    <option value="SUCCESS" <?= $txStatus === 'SUCCESS' ? 'selected' : '' ?>>Success</option>
+                                    <option value="PENDING" <?= $txStatus === 'PENDING' ? 'selected' : '' ?>>Pending</option>
+                                    <option value="FAILED" <?= $txStatus === 'FAILED' ? 'selected' : '' ?>>Failed</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <button type="submit" style="height: 32px; padding: 0 14px; background: #143D24; color: #FFFFFF; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Fetch</button>
+                                <?php if ($hasTxFilter): ?>
+                                    <a href="payments.php" style="height: 32px; padding: 0 10px; display: inline-flex; align-items: center; background: #FFFFFF; color: #4B5563; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">Reset</a>
+                                <?php endif; ?>
+                            </div>
+                        </form>
 
                         <div style="overflow-x: auto;">
                             <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left;">
@@ -632,34 +669,56 @@ $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
                                         <th style="padding: 6px 8px;">Order</th>
                                         <th style="padding: 6px 8px;">Amount</th>
                                         <th style="padding: 6px 8px;">Method</th>
+                                        <th style="padding: 6px 8px;">Date</th>
                                         <th style="padding: 6px 8px;">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($transactions as $tx): ?>
-                                        <tr style="border-bottom: 1px solid #F3F4F6;">
-                                            <td style="padding: 8px; font-weight: 700; color: #111827;">
-                                                <?= htmlspecialchars((string)($tx['order_id'] ?? '')) ?>
-                                                <?php if (!empty($tx['mcp_invoked'])): ?>
-                                                    <span style="font-size: 9.5px; background: #EDE9FE; color: #6D28D9; padding: 1px 5px; border-radius: 4px; margin-left: 4px;">AI</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td style="padding: 8px; font-weight: 600;">
-                                                ₹<?= number_format((float)($tx['amount'] ?? 0), 2) ?>
-                                            </td>
-                                            <td style="padding: 8px; color: #4B5563;">
-                                                <?= htmlspecialchars((string)($tx['payment_method'] ?? 'UPI')) ?>
-                                                <?php if (!empty($tx['bank_code'])): ?>
-                                                    <span style="font-size: 10px; color: #6B7280;">(<?= htmlspecialchars((string)$tx['bank_code']) ?>)</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td style="padding: 8px;">
-                                                <span style="background: #D1FAE5; color: #065F46; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;">
-                                                    <?= htmlspecialchars((string)($tx['status'] ?? 'SUCCESS')) ?>
-                                                </span>
+                                    <?php if (empty($transactions)): ?>
+                                        <tr>
+                                            <td colspan="5" style="padding: 24px 8px; text-align: center; color: #6B7280; font-size: 12.5px;">
+                                                No Cashfree transactions found for the selected filter.
                                             </td>
                                         </tr>
-                                    <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <?php foreach ($transactions as $tx):
+                                            $stUpper = strtoupper((string)($tx['status'] ?? 'SUCCESS'));
+                                            if ($stUpper === 'SUCCESS') {
+                                                $stBg = '#D1FAE5'; $stColor = '#065F46';
+                                            } elseif ($stUpper === 'FAILED') {
+                                                $stBg = '#FEE2E2'; $stColor = '#991B1B';
+                                            } else {
+                                                $stBg = '#FEF3C7'; $stColor = '#92400E';
+                                            }
+                                            $txDate = !empty($tx['created_at']) ? date('d M Y, h:i A', strtotime((string)$tx['created_at'])) : '—';
+                                        ?>
+                                            <tr style="border-bottom: 1px solid #F3F4F6;">
+                                                <td style="padding: 8px; font-weight: 700; color: #111827;">
+                                                    <?= htmlspecialchars((string)($tx['order_id'] ?? '')) ?>
+                                                    <?php if (!empty($tx['mcp_invoked'])): ?>
+                                                        <span style="font-size: 9.5px; background: #EDE9FE; color: #6D28D9; padding: 1px 5px; border-radius: 4px; margin-left: 4px;">AI</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td style="padding: 8px; font-weight: 600;">
+                                                    ₹<?= number_format((float)($tx['amount'] ?? 0), 2) ?>
+                                                </td>
+                                                <td style="padding: 8px; color: #4B5563;">
+                                                    <?= htmlspecialchars((string)($tx['payment_method'] ?? 'UPI')) ?>
+                                                    <?php if (!empty($tx['bank_code'])): ?>
+                                                        <span style="font-size: 10px; color: #6B7280;">(<?= htmlspecialchars((string)$tx['bank_code']) ?>)</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td style="padding: 8px; color: #6B7280; font-size: 11.5px; white-space: nowrap;">
+                                                    <?= htmlspecialchars($txDate) ?>
+                                                </td>
+                                                <td style="padding: 8px;">
+                                                    <span style="background: <?= $stBg ?>; color: <?= $stColor ?>; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;">
+                                                        <?= htmlspecialchars($stUpper) ?>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
