@@ -101,13 +101,25 @@ $fromDate = trim((string)($_GET['from_date'] ?? ''));
 $toDate = trim((string)($_GET['to_date'] ?? ''));
 $txStatus = strtoupper(trim((string)($_GET['tx_status'] ?? 'ALL')));
 $hasTxFilter = ($fromDate !== '' || $toDate !== '' || $txStatus !== 'ALL');
-$transactions = CashfreePaymentService::getTransactions(
-    Context::getWebsiteId(),
-    $hasTxFilter ? 100 : 15,
-    $fromDate ?: null,
-    $toDate ?: null,
-    $txStatus !== 'ALL' ? $txStatus : null
-);
+$txFilterError = '';
+
+if ($fromDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
+    $txFilterError = 'Invalid From Date format.';
+} elseif ($toDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+    $txFilterError = 'Invalid To Date format.';
+} elseif ($fromDate !== '' && $toDate !== '' && $fromDate > $toDate) {
+    $txFilterError = 'From Date cannot be later than To Date. Please select a valid date range.';
+}
+
+$transactions = $txFilterError !== ''
+    ? []
+    : CashfreePaymentService::getTransactions(
+        Context::getWebsiteId(),
+        $hasTxFilter ? 100 : 15,
+        $fromDate ?: null,
+        $toDate ?: null,
+        $txStatus !== 'ALL' ? $txStatus : null
+    );
 $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
 ?>
 <!DOCTYPE html>
@@ -636,14 +648,14 @@ $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
                         </div>
 
                         <!-- Date & Status Filter Bar -->
-                        <form method="GET" action="payments.php" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 14px; padding: 10px 12px; background: #FAF9F6; border: 1px solid #E5E7EB; border-radius: 8px;">
+                        <form method="GET" action="payments.php" id="txFilterForm" onsubmit="return validateTxDateFilter(event)" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 10px; padding: 10px 12px; background: #FAF9F6; border: 1px solid #E5E7EB; border-radius: 8px;">
                             <div style="flex: 1; min-width: 120px;">
                                 <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">From Date</label>
-                                <input type="date" name="from_date" value="<?= htmlspecialchars($fromDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
+                                <input type="date" id="txFromDate" name="from_date" value="<?= htmlspecialchars($fromDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid <?= $txFilterError !== '' ? '#DC2626' : '#D1D5DB' ?>; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
                             </div>
                             <div style="flex: 1; min-width: 120px;">
                                 <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">To Date</label>
-                                <input type="date" name="to_date" value="<?= htmlspecialchars($toDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
+                                <input type="date" id="txToDate" name="to_date" value="<?= htmlspecialchars($toDate) ?>" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px; border: 1px solid <?= $txFilterError !== '' ? '#DC2626' : '#D1D5DB' ?>; border-radius: 6px; background: #FFFFFF; color: #111827; box-sizing: border-box;">
                             </div>
                             <div style="min-width: 100px;">
                                 <label style="display: block; font-size: 10.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;">Status</label>
@@ -661,6 +673,33 @@ $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
                                 <?php endif; ?>
                             </div>
                         </form>
+                        <div id="txDateErrorBanner" style="display: <?= $txFilterError !== '' ? 'flex' : 'none' ?>; align-items: center; gap: 8px; margin-bottom: 12px; padding: 9px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; color: #991B1B; font-size: 12.5px; font-weight: 600;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                            <span id="txDateErrorText"><?= htmlspecialchars($txFilterError) ?></span>
+                        </div>
+                        <script>
+                        function validateTxDateFilter(e) {
+                            const fromEl = document.getElementById('txFromDate');
+                            const toEl = document.getElementById('txToDate');
+                            const banner = document.getElementById('txDateErrorBanner');
+                            const errTxt = document.getElementById('txDateErrorText');
+                            const fromVal = fromEl ? fromEl.value.trim() : '';
+                            const toVal = toEl ? toEl.value.trim() : '';
+
+                            if (fromVal && toVal && fromVal > toVal) {
+                                if (e) e.preventDefault();
+                                if (fromEl) fromEl.style.borderColor = '#DC2626';
+                                if (toEl) toEl.style.borderColor = '#DC2626';
+                                if (errTxt) errTxt.textContent = 'From Date cannot be later than To Date. Please select a valid date range.';
+                                if (banner) banner.style.display = 'flex';
+                                return false;
+                            }
+                            if (fromEl) fromEl.style.borderColor = '#D1D5DB';
+                            if (toEl) toEl.style.borderColor = '#D1D5DB';
+                            if (banner) banner.style.display = 'none';
+                            return true;
+                        }
+                        </script>
 
                         <div style="overflow-x: auto;">
                             <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left;">
