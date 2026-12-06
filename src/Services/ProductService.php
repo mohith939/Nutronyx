@@ -525,8 +525,7 @@ class ProductService
                         UPDATE product_variants SET
                             title = :title,
                             sku = :sku,
-                            price_amount = :price,
-                            updated_at = CURRENT_TIMESTAMP
+                            price_amount = :price
                         WHERE id = :id AND website_id = :wid
                     ");
                     $uStmt->execute([

@@ -111,15 +111,12 @@ class OrderService
             $params[':max_amt'] = $maxAmount;
         }
 
-        // 8. Search query across order_number, customer, phone, email, sku, tracking, payment ref
+        // 8. Search query across order_number, displayed customer name/phone, email, sku, tracking, payment ref
         if ($search !== '') {
             $sql .= " AND (
                 o.order_number LIKE :s 
-                OR o.shipping_name LIKE :s 
-                OR o.shipping_phone LIKE :s 
-                OR c.name LIKE :s 
-                OR c.phone LIKE :s 
-                OR c.email LIKE :s
+                OR COALESCE(NULLIF(o.shipping_name, ''), c.name) LIKE :s 
+                OR COALESCE(NULLIF(o.shipping_phone, ''), c.phone) LIKE :s 
                 OR EXISTS (SELECT 1 FROM order_items ois WHERE ois.order_id = o.id AND (ois.title LIKE :s OR ois.sku LIKE :s))
                 OR EXISTS (SELECT 1 FROM shipments shs WHERE shs.order_id = o.id AND shs.tracking_number LIKE :s)
                 OR EXISTS (SELECT 1 FROM payment_transactions pts WHERE pts.order_id = o.id AND (pts.gateway_transaction_id LIKE :s OR pts.id LIKE :s))

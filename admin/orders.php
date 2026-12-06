@@ -521,7 +521,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <!-- Search Input -->
                                 <div style="position: relative; min-width: 260px; flex: 1;">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                    <input type="text" name="search" class="search-input" placeholder="Search by order ID, customer, phone, email..." value="<?= htmlspecialchars($search) ?>" style="width: 100%; padding: 7px 12px 7px 34px; border-radius: 7px; border: 1px solid #E5E7EB; font-size: 13px; outline: none;">
+                                    <input type="text" name="search" class="search-input" placeholder="Search by order ID, customer, phone..." value="<?= htmlspecialchars($search) ?>" oninput="clearTimeout(window._orderSearchT); window._orderSearchT = setTimeout(() => this.form.submit(), 450);" onkeydown="if(event.key==='Enter'){ clearTimeout(window._orderSearchT); this.form.submit(); }" style="width: 100%; padding: 7px 12px 7px 34px; border-radius: 7px; border: 1px solid #E5E7EB; font-size: 13px; outline: none;">
                                 </div>
 
                                 <!-- Date Range Dropdown with Stacked Label -->

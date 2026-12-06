@@ -415,6 +415,16 @@ class Database
         }
         $db->exec("UPDATE products SET short_description = 'Five natural ingredients. One nourishing blend.' WHERE short_description = 'Five whole-food botanicals. One daily ritual.'");
 
+        // 1b. Product variants extended columns
+        $pvStmt = $db->query("PRAGMA table_info(product_variants)");
+        $pvExisting = [];
+        while ($row = $pvStmt->fetch()) {
+            $pvExisting[$row['name']] = true;
+        }
+        if (!isset($pvExisting['updated_at'])) {
+            $db->exec("ALTER TABLE product_variants ADD COLUMN updated_at DATETIME");
+        }
+
         // 2. Categories extended columns
         $catCols = [
             'image_url' => 'VARCHAR(255)',

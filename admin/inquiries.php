@@ -681,15 +681,11 @@ function getInquiryPageUrl(array $overrides = []): string {
                     </div>
                 </div>
 
-                <!-- Tabs: All, Contact, Partnership, Welcome, New -->
+                    <!-- Tabs: All, Contact, Partnership, New -->
                 <div class="tabs-row">
                     <a href="<?= getInquiryPageUrl(['type' => 'ALL', 'page' => 1]) ?>" class="tab-pill <?= ($typeFilter === 'ALL' && $statusFilter !== 'NEW') ? 'active' : '' ?>">
                         <span>All Inquiries</span>
                         <span class="pill-counter"><?= $stats['total'] ?></span>
-                    </a>
-                    <a href="<?= getInquiryPageUrl(['type' => 'WELCOME_OFFER', 'status' => 'ALL', 'page' => 1]) ?>" class="tab-pill <?= ($typeFilter === 'WELCOME_OFFER') ? 'active' : '' ?>">
-                        <span>Welcome Leads (FIRST10)</span>
-                        <span class="pill-counter" style="background: #EAF4EE; color: #166534;"><?= $stats['welcome'] ?? 0 ?></span>
                     </a>
                     <a href="<?= getInquiryPageUrl(['type' => 'CONTACT', 'status' => 'ALL', 'page' => 1]) ?>" class="tab-pill <?= ($typeFilter === 'CONTACT') ? 'active' : '' ?>">
                         <span>Contact Messages</span>
