@@ -423,7 +423,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                             <option value="">Status: All Status</option>
                             <option value="Active" <?= ($statusFilter === 'Active') ? 'selected' : '' ?>>Active</option>
                             <option value="Inactive" <?= ($statusFilter === 'Inactive') ? 'selected' : '' ?>>Inactive</option>
-                            <option value="Lead" <?= ($statusFilter === 'Lead') ? 'selected' : '' ?>>Lead</option>
                         </select>
                     </div>
 
@@ -1080,7 +1079,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                             <select name="status" class="form-control">
                                 <option value="Active">Active</option>
                                 <option value="Inactive">Inactive</option>
-                                <option value="Lead">Lead</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -1158,7 +1156,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                             <select name="status" id="editCustStatus" class="form-control">
                                 <option value="Active">Active</option>
                                 <option value="Inactive">Inactive</option>
-                                <option value="Lead">Lead</option>
                             </select>
                         </div>
                         <div class="form-group">

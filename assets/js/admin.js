@@ -490,6 +490,7 @@
             const matrixContainer = document.getElementById('generatedVariantsContainer');
             if (tbody) tbody.innerHTML = '';
             if (matrixContainer) matrixContainer.style.display = 'block';
+            this.addNewVariantRow();
 
             window.NutronyxModal.open('productModal');
         },
@@ -1157,7 +1158,7 @@
             if (container) container.style.display = 'block';
 
             const idx = tbody.querySelectorAll('tr').length;
-            const regPrice = document.getElementById('productRegularPrice')?.value || '499';
+            const regPrice = document.getElementById('productRegularPrice')?.value || '';
             const baseSku = (document.getElementById('productSku')?.value || 'NX-PROD').trim();
             const defStock = document.getElementById('productStockQty')?.value || '100';
 
@@ -1165,6 +1166,7 @@
             const title = v && v.title ? v.title : '';
             const sku = v && v.sku ? v.sku : (id ? '' : (baseSku ? baseSku + '-V' + (idx + 1) : ''));
             const price = v ? (v.price_rupees !== undefined ? v.price_rupees : ((v.price_amount || 0) / 100)) : regPrice;
+            const comparePrice = v ? (v.compare_at_rupees !== undefined && v.compare_at_rupees !== null ? v.compare_at_rupees : (v.compare_at_amount ? (v.compare_at_amount / 100) : '')) : '';
             const stock = v ? (v.stock_quantity !== undefined ? v.stock_quantity : (v.quantity_on_hand !== undefined ? v.quantity_on_hand : defStock)) : defStock;
 
             const tr = document.createElement('tr');
@@ -1177,7 +1179,10 @@
                     <input type="text" name="variants[${idx}][sku]" value="${sku}" placeholder="Auto SKU" class="form-control" style="font-size:12px; padding:6px 8px; font-family:monospace;">
                 </td>
                 <td>
-                    <input type="number" step="0.01" name="variants[${idx}][price_rupees]" value="${price}" required class="form-control" style="font-size:12.5px; padding:6px 8px;">
+                    <input type="number" step="0.01" name="variants[${idx}][price_rupees]" value="${price}" required placeholder="499" class="form-control" style="font-size:12.5px; padding:6px 8px;">
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="variants[${idx}][compare_at_rupees]" value="${comparePrice}" placeholder="e.g. 599" class="form-control" style="font-size:12.5px; padding:6px 8px;">
                 </td>
                 <td>
                     <input type="number" name="variants[${idx}][stock_quantity]" value="${stock}" min="0" class="form-control" style="font-size:12.5px; padding:6px 8px;">

@@ -315,6 +315,18 @@ class ProductService
 
         $priceRupees = (float)($data['price_rupees'] ?? 499);
         $salePriceRupees = !empty($data['sale_price']) ? (float)$data['sale_price'] : null;
+        if (!empty($data['variants']) && is_array($data['variants'])) {
+            foreach ($data['variants'] as $v) {
+                if (empty(trim($v['title'] ?? ''))) continue;
+                if (empty($data['price_rupees']) && isset($v['price_rupees']) && $v['price_rupees'] !== '') {
+                    $priceRupees = (float)$v['price_rupees'];
+                }
+                if ($salePriceRupees === null && isset($v['compare_at_rupees']) && $v['compare_at_rupees'] !== '' && (float)$v['compare_at_rupees'] > 0) {
+                    $salePriceRupees = (float)$v['compare_at_rupees'];
+                }
+                break;
+            }
+        }
         $costPriceRupees = !empty($data['cost_price']) ? (float)$data['cost_price'] : null;
 
         $priceAmount = (int)round($priceRupees * 100);
@@ -418,8 +430,17 @@ class ProductService
             ? preg_replace('/[^a-z0-9]+/i', '-', strtolower(trim($data['slug'])))
             : preg_replace('/[^a-z0-9]+/i', '-', strtolower($title));
 
-        $priceRupees = isset($data['price_rupees']) ? (float)$data['price_rupees'] : null;
+        $priceRupees = isset($data['price_rupees']) && $data['price_rupees'] !== '' ? (float)$data['price_rupees'] : null;
         $salePriceRupees = isset($data['sale_price']) && $data['sale_price'] !== '' ? (float)$data['sale_price'] : null;
+        if ($salePriceRupees === null && !empty($data['variants']) && is_array($data['variants'])) {
+            foreach ($data['variants'] as $v) {
+                if (empty(trim($v['title'] ?? ''))) continue;
+                if (isset($v['compare_at_rupees']) && $v['compare_at_rupees'] !== '' && (float)$v['compare_at_rupees'] > 0) {
+                    $salePriceRupees = (float)$v['compare_at_rupees'];
+                }
+                break;
+            }
+        }
         $costPriceRupees = isset($data['cost_price']) && $data['cost_price'] !== '' ? (float)$data['cost_price'] : null;
 
         $salePriceAmount = $salePriceRupees !== null ? (int)round($salePriceRupees * 100) : null;
@@ -516,6 +537,9 @@ class ProductService
                 }
 
                 $vPrice = isset($v['price_rupees']) ? (int)round(((float)$v['price_rupees']) * 100) : ($priceAmount ?: 49900);
+                $vCompareAt = (isset($v['compare_at_rupees']) && $v['compare_at_rupees'] !== '' && (float)$v['compare_at_rupees'] > 0)
+                    ? (int)round(((float)$v['compare_at_rupees']) * 100)
+                    : null;
                 $vStock = isset($v['stock_quantity']) ? (int)$v['stock_quantity'] : 100;
                 $vId = !empty($v['id']) ? trim($v['id']) : null;
 
@@ -525,13 +549,15 @@ class ProductService
                         UPDATE product_variants SET
                             title = :title,
                             sku = :sku,
-                            price_amount = :price
+                            price_amount = :price,
+                            compare_at_amount = :comp
                         WHERE id = :id AND website_id = :wid
                     ");
                     $uStmt->execute([
                         ':title' => $vTitle,
                         ':sku' => $vSku,
                         ':price' => $vPrice,
+                        ':comp' => $vCompareAt,
                         ':id' => $vId,
                         ':wid' => $websiteId
                     ]);
@@ -557,6 +583,7 @@ class ProductService
                             'title' => $vTitle,
                             'sku' => $vSku,
                             'price_amount' => $vPrice,
+                            'compare_at_amount' => $vCompareAt,
                             'stock_quantity' => $vStock,
                             'is_visible' => 1
                         ]);
@@ -720,7 +747,14 @@ class ProductService
         $variantId = !empty($data['id']) ? $data['id'] : ('var_' . bin2hex(random_bytes(6)));
         $title = preg_replace('/\b(\d+)\s*gm\b/i', '$1g', trim($data['title'] ?? 'Variant'));
         $priceAmount = isset($data['price_amount']) ? (int)$data['price_amount'] : (int)round(((float)($data['price_rupees'] ?? 499)) * 100);
-        $compareAtAmount = !empty($data['compare_at_amount']) ? (int)$data['compare_at_amount'] : (!empty($data['sale_price']) ? (int)round(((float)$data['sale_price']) * 100) : null);
+        $compareAtAmount = null;
+        if (isset($data['compare_at_amount']) && $data['compare_at_amount'] !== '' && $data['compare_at_amount'] !== null) {
+            $compareAtAmount = (int)$data['compare_at_amount'];
+        } elseif (isset($data['compare_at_rupees']) && $data['compare_at_rupees'] !== '' && (float)$data['compare_at_rupees'] > 0) {
+            $compareAtAmount = (int)round(((float)$data['compare_at_rupees']) * 100);
+        } elseif (!empty($data['sale_price']) && (float)$data['sale_price'] > 0) {
+            $compareAtAmount = (int)round(((float)$data['sale_price']) * 100);
+        }
         $costPriceAmount = !empty($data['cost_price_amount']) ? (int)$data['cost_price_amount'] : (!empty($data['cost_price']) ? (int)round(((float)$data['cost_price']) * 100) : null);
         $weightGrams = (int)($data['weight_grams'] ?? 250);
         $img = $data['image_url'] ?? null;

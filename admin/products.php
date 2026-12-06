@@ -941,24 +941,17 @@ $page = $pageNum;
                         <textarea name="description" id="productFullDesc" class="form-control" rows="4" placeholder="Comprehensive product story, ingredients, formulation benefits, and usage instructions..."></textarea>
                     </div>
 
-                    <!-- 4. CATEGORY & STATUS -->
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label class="form-label">Category *</label>
-                            <select name="category_id" id="productCategory" required class="form-control">
-                                <option value="">Select Category</option>
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= htmlspecialchars($cat['id']) ?>"><?= htmlspecialchars($cat['name']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Status</label>
-                            <select name="status" id="productStatus" class="form-control">
-                                <option value="ACTIVE" selected>Active</option>
-                            </select>
-                        </div>
+                    <!-- 4. CATEGORY -->
+                    <div class="form-group">
+                        <label class="form-label">Category *</label>
+                        <select name="category_id" id="productCategory" required class="form-control">
+                            <option value="">Select Category</option>
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?= htmlspecialchars($cat['id']) ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
+                    <input type="hidden" name="status" id="productStatus" value="ACTIVE">
 
                     <!-- 4.1 PRODUCT BADGE -->
                     <div class="form-group">
@@ -967,34 +960,13 @@ $page = $pageNum;
                         <span style="font-size: 11px; color: #9CA3AF; margin-top: 3px; display: block;">Displays in pill on the product card (e.g. 100% Natural Ingredients)</span>
                     </div>
 
-                    <!-- 5. PRICING & SKU -->
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label class="form-label">Regular price (₹) *</label>
-                            <input type="number" step="0.01" name="price_rupees" id="productRegularPrice" required class="form-control" placeholder="499">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Sale / Compare price (₹)</label>
-                            <input type="number" step="0.01" name="sale_price" id="productSalePrice" class="form-control" placeholder="e.g. 599">
-                        </div>
-                    </div>
+                    <!-- 5. HIDDEN PRICING & SKU DEFAULTS (Managed per variant below) -->
+                    <input type="hidden" name="price_rupees" id="productRegularPrice" value="">
+                    <input type="hidden" name="sale_price" id="productSalePrice" value="">
                     <input type="hidden" name="cost_price" id="productCostPrice" value="">
-
-                    <div class="form-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
-                        <div class="form-group">
-                            <label class="form-label">Primary SKU *</label>
-                            <input type="text" name="sku" id="productSku" class="form-control" placeholder="e.g. NX-ABC-001">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Inventory on hand</label>
-                            <input type="number" name="stock_quantity" id="productStockQty" class="form-control" value="100">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Low stock alert threshold</label>
-                            <input type="number" name="low_stock_threshold" id="productLowStockThreshold" class="form-control" value="10" placeholder="10">
-                            <span style="font-size: 11px; color: #9CA3AF; margin-top: 3px; display: block;">Alerts when stock is below this</span>
-                        </div>
-                    </div>
+                    <input type="hidden" name="sku" id="productSku" value="">
+                    <input type="hidden" name="stock_quantity" id="productStockQty" value="100">
+                    <input type="hidden" name="low_stock_threshold" id="productLowStockThreshold" value="10">
                     <input type="hidden" name="position" id="productPosition" value="0">
 
                     <!-- Storefront Visibility Defaults (Hidden per user request) -->
@@ -1028,10 +1000,11 @@ $page = $pageNum;
                                     <table class="nested-variant-table" id="variantsMatrixTable" style="margin-bottom: 14px; width: 100%;">
                                         <thead>
                                             <tr>
-                                                <th style="min-width: 140px;">Variant Title *</th>
-                                                <th style="min-width: 130px;">SKU</th>
-                                                <th style="width: 110px;">Price (₹) *</th>
-                                                <th style="width: 90px;">Stock</th>
+                                                <th style="min-width: 130px;">Variant Title *</th>
+                                                <th style="min-width: 120px;">SKU</th>
+                                                <th style="width: 100px;">Price (₹) *</th>
+                                                <th style="width: 115px;">Compare Price (₹)</th>
+                                                <th style="width: 85px;">Stock</th>
                                                 <th style="width: 50px; text-align: center;">Action</th>
                                             </tr>
                                         </thead>

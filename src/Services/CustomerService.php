@@ -25,6 +25,8 @@ class CustomerService
                 COALESCE(SUM(total_orders), 0) as total_orders
             FROM customers
             WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0)
+              AND (customer_type IS NULL OR customer_type != 'Lead')
+              AND (email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')
         ");
         $stmt->execute([':wid' => $wid]);
         $row = $stmt->fetch();
@@ -76,14 +78,20 @@ class CustomerService
 
         $lmCustStmt = $db->prepare("
             SELECT COUNT(*) FROM customers 
-            WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0) AND created_at BETWEEN :start AND :end
+            WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0)
+              AND (customer_type IS NULL OR customer_type != 'Lead')
+              AND (email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')
+              AND created_at BETWEEN :start AND :end
         ");
         $lmCustStmt->execute([':wid' => $wid, ':start' => $lastMonthStart, ':end' => $lastMonthEnd]);
         $lmCust = (int)$lmCustStmt->fetchColumn();
 
         $tmCustStmt = $db->prepare("
             SELECT COUNT(*) FROM customers 
-            WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0) AND created_at >= :start
+            WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0)
+              AND (customer_type IS NULL OR customer_type != 'Lead')
+              AND (email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')
+              AND created_at >= :start
         ");
         $tmCustStmt->execute([':wid' => $wid, ':start' => $thisMonthStart]);
         $tmCust = (int)$tmCustStmt->fetchColumn();
@@ -151,7 +159,12 @@ class CustomerService
         $db = Database::getConnection();
         $wid = Context::getWebsiteId();
 
-        $where = ["website_id = :wid", "(is_anonymized IS NULL OR is_anonymized = 0)"];
+        $where = [
+            "website_id = :wid",
+            "(is_anonymized IS NULL OR is_anonymized = 0)",
+            "(customer_type IS NULL OR customer_type != 'Lead')",
+            "(email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')"
+        ];
         $params = [':wid' => $wid];
 
         if (!empty($search)) {
@@ -847,7 +860,7 @@ class CustomerService
             $stmt->execute($params);
             $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
-            $stmt = $db->prepare("SELECT * FROM customers WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0) ORDER BY created_at DESC");
+            $stmt = $db->prepare("SELECT * FROM customers WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0) AND (customer_type IS NULL OR customer_type != 'Lead') AND (email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in') ORDER BY created_at DESC");
             $stmt->execute([':wid' => $wid]);
             $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }

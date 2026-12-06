@@ -106,42 +106,7 @@ try {
             ':ip'         => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
         ]);
 
-        // 3. Sync into customers table so admin can view and export from Customers page
-        try {
-            $checkCust = $pdo->prepare("SELECT id, tags FROM customers WHERE website_id = 'web_nutronyx_d2c' AND (phone = :phone OR phone = :clean_phone) LIMIT 1");
-            $checkCust->execute([':phone' => '+91 ' . $mobile, ':clean_phone' => $mobile]);
-            $existingCust = $checkCust->fetch(PDO::FETCH_ASSOC);
-
-            if (!$existingCust) {
-                $custId = 'cust_' . bin2hex(random_bytes(8));
-                $custNum = 'NUX-L' . date('ymd') . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
-                $custStmt = $pdo->prepare("
-                    INSERT INTO customers (
-                        id, website_id, customer_number, first_name, last_name, name, email, phone,
-                        status, customer_type, total_orders, total_spent_amount, avg_order_value,
-                        tags, notes, marketing_consent, created_at, updated_at
-                    ) VALUES (
-                        :id, 'web_nutronyx_d2c', :cust_num, 'Subscriber', :mobile_short, :full_name, :email, :phone,
-                        'Active', 'Lead', 0, 0, 0,
-                        :tags, :notes, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-                    )
-                ");
-                $custStmt->execute([
-                    ':id' => $custId,
-                    ':cust_num' => $custNum,
-                    ':mobile_short' => substr($mobile, -4),
-                    ':full_name' => 'Subscriber (+91 ' . $mobile . ')',
-                    ':email' => 'lead_' . $mobile . '@nutronyx.in',
-                    ':phone' => '+91 ' . $mobile,
-                    ':tags' => json_encode(['Welcome Offer', 'NUTRONYX10 Lead', 'Marketing Consent']),
-                    ':notes' => 'Joined via Welcome 10% Discount Popup modal on storefront.'
-                ]);
-            }
-        } catch (Throwable $ce) {
-            error_log('Customer sync error: ' . $ce->getMessage());
-        }
-
-        // 4. Dispatch real-time lead alert to support@nutronyx.in
+        // 3. Dispatch real-time lead alert to support@nutronyx.in
         try {
             \Nutronyx\Services\EmailNotificationService::notifyLeadCapture(
                 $mobile,

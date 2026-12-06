@@ -54,7 +54,7 @@ $data = InquiryService::getInquiries([
 $subscribers = $data['inquiries'] ?? [];
 $totalSubscribers = (int)($data['total'] ?? 0);
 $totalPages = max(1, (int)($data['total_pages'] ?? 1));
-$stats = InquiryService::getStats();
+$stats = $data['stats'] ?? [];
 
 // CSV Export
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
