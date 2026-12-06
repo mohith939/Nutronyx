@@ -945,8 +945,6 @@ $reviewMetaMap = [
                         <!-- Circular Media Frame -->
                         <div class="stage-circle-inner">
                             <img src="assets/images/glass-1.jpeg?v=<?= file_exists(__DIR__ . '/assets/images/glass-1.jpeg') ? filemtime(__DIR__ . '/assets/images/glass-1.jpeg') : '1' ?>" alt="Scooping ABC+ whole food powder" class="stage-base-img scoop-base-img" loading="lazy">
-                            <!-- Continuous Falling Granular Powder Canvas -->
-                            <canvas class="stage-canvas canvas-powder" width="340" height="340" aria-hidden="true"></canvas>
                         </div>
 
                         <!-- Step Badge -->
@@ -1027,8 +1025,6 @@ $reviewMetaMap = [
                         <!-- Circular Media Frame -->
                         <div class="stage-circle-inner">
                             <img src="assets/images/Glass-3.jpeg?v=<?= file_exists(__DIR__ . '/assets/images/Glass-3.jpeg') ? filemtime(__DIR__ . '/assets/images/Glass-3.jpeg') : '1' ?>" alt="Enjoying fresh sparkling ABC+ wellness drink" class="stage-base-img enjoy-base-img" loading="lazy">
-                            <!-- Continuous Rising Effervescent Micro-Bubbles Canvas -->
-                            <canvas class="stage-canvas canvas-bubbles" width="340" height="340" aria-hidden="true"></canvas>
                         </div>
 
                         <!-- Step Badge -->

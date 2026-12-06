@@ -3596,9 +3596,7 @@ button {
    ========================================================================== */
 .section-enjoy {
     position: relative;
-    background-color: #FAF8F5;
-    background-image: radial-gradient(circle at 50% 15%, rgba(255, 255, 255, 0.8) 0%, rgba(250, 248, 245, 0.4) 60%),
-                      radial-gradient(circle at 80% 80%, rgba(20, 48, 35, 0.02) 0%, transparent 50%);
+    background-color: #F7E8DA;
     padding: 120px 0 130px 0;
     overflow: hidden;
     border-top: 1px solid rgba(20, 48, 35, 0.06);
