@@ -335,7 +335,7 @@ $reviewMetaMap = [
                 <div class="power-center-cup-container" id="powerCenterCup">
                     <div class="power-cup-radial-glow" aria-hidden="true"></div>
                     <div class="power-cup-rotator" id="powerCupRotator">
-                        <img src="assets/images/five-ingredients-bowl.png?v=<?= file_exists(__DIR__ . '/assets/images/five-ingredients-bowl.png') ? filemtime(__DIR__ . '/assets/images/five-ingredients-bowl.png') : '1' ?>" alt="Natural Orange-Red Wellness Powder in Ceramic Bowl" class="power-cup-img">
+                        <img src="assets/images/powder-bowl.png?v=<?= file_exists(__DIR__ . '/assets/images/powder-bowl.png') ? filemtime(__DIR__ . '/assets/images/powder-bowl.png') : '1' ?>" alt="Natural Orange-Red Wellness Powder in Ceramic Bowl" class="power-cup-img">
                     </div>
                 </div>
 
