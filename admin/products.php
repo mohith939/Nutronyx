@@ -520,8 +520,9 @@ $page = $pageNum;
                             <?php foreach ($products as $idx => $p): 
                                 $pTotalStock = (int)($p['total_stock'] ?? 0);
                                 $isOut = $pTotalStock <= 0;
-                                $statusClass = $isOut ? 'out-of-stock' : strtolower($p['status']);
-                                $statusLabel = $isOut ? 'Out of Stock' : ucfirst(strtolower($p['status']));
+                                $effStatus = ((int)($p['is_visible_storefront'] ?? 1) === 0) ? 'DRAFT' : strtoupper((string)($p['status'] ?? 'ACTIVE'));
+                                $statusClass = $isOut ? 'out-of-stock' : strtolower($effStatus);
+                                $statusLabel = $isOut ? 'Out of Stock' : ucfirst(strtolower($effStatus));
                                 $variantCount = count($p['variants'] ?? []);
                                 $isExpanded = false; // Always start collapsed by default
                                 
@@ -607,7 +608,7 @@ $page = $pageNum;
 
                                     <!-- Status Dot Badge -->
                                     <td>
-                                        <span class="status-pill-dot <?= $statusClass ?>">
+                                        <span class="status-pill-dot <?= $statusClass ?>" data-status-pill-product-id="<?= htmlspecialchars($p['id']) ?>">
                                             <span class="dot"></span>
                                             <span><?= $statusLabel ?></span>
                                         </span>
@@ -749,8 +750,8 @@ $page = $pageNum;
                         <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
                             <div style="position: relative; height: 175px; background: #FAF9F6; overflow: hidden;">
                                 <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($p['title']) ?>" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')" onerror="this.onerror=null; this.src='../assets/images/about-commitment-still-life.jpg';">
-                                <span style="position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= $statusRaw === 'ACTIVE' ? '#ECFDF5' : '#F3F4F6' ?>; color: <?= $statusRaw === 'ACTIVE' ? '#166534' : '#4B5563' ?>; border: 1px solid <?= $statusRaw === 'ACTIVE' ? '#A7F3D0' : '#E5E7EB' ?>;">
-                                    <?= htmlspecialchars(ucfirst(strtolower($statusRaw))) ?>
+                                <span data-status-pill-product-id="<?= htmlspecialchars($p['id']) ?>" style="position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= ($statusRaw === 'ACTIVE' && (int)($p['is_visible_storefront'] ?? 1) === 1) ? '#ECFDF5' : '#F3F4F6' ?>; color: <?= ($statusRaw === 'ACTIVE' && (int)($p['is_visible_storefront'] ?? 1) === 1) ? '#166534' : '#4B5563' ?>; border: 1px solid <?= ($statusRaw === 'ACTIVE' && (int)($p['is_visible_storefront'] ?? 1) === 1) ? '#A7F3D0' : '#E5E7EB' ?>;">
+                                    <?= htmlspecialchars(($statusRaw === 'ACTIVE' && (int)($p['is_visible_storefront'] ?? 1) === 1) ? 'Active' : 'Draft') ?>
                                 </span>
                                 <div onclick="event.stopPropagation()" style="position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.95); padding: 3px 7px; border-radius: 8px; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
                                     <span style="font-size: 11px; font-weight: 700; color: #374151;">Order</span>

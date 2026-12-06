@@ -951,6 +951,20 @@
                     document.querySelectorAll(`[data-visibility-product-id="${productId}"]`).forEach(cb => {
                         cb.checked = isVis;
                     });
+                    // Synchronize list view & grid view status pills for this product
+                    document.querySelectorAll(`[data-status-pill-product-id="${productId}"]`).forEach(pill => {
+                        if (pill.classList.contains('status-pill-dot')) {
+                            pill.classList.remove('active', 'draft');
+                            pill.classList.add(isVis ? 'active' : 'draft');
+                            const spans = pill.querySelectorAll('span');
+                            if (spans.length > 0) spans[spans.length - 1].textContent = isVis ? 'Active' : 'Draft';
+                        } else {
+                            pill.textContent = isVis ? 'Active' : 'Draft';
+                            pill.style.background = isVis ? '#ECFDF5' : '#F3F4F6';
+                            pill.style.color = isVis ? '#166534' : '#4B5563';
+                            pill.style.borderColor = isVis ? '#A7F3D0' : '#E5E7EB';
+                        }
+                    });
                     // Synchronize all child variant toggles in nested subtable
                     const subtable = document.getElementById('variant-subtable-' + productId);
                     if (subtable) {

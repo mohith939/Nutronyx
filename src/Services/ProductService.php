@@ -767,7 +767,7 @@ class ProductService
             $stmt = $db->prepare("UPDATE products SET is_visible_storefront = 1, status = 'ACTIVE', updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
             $stmt->execute([':id' => $productId, ':wid' => $websiteId]);
         } else {
-            $stmt = $db->prepare("UPDATE products SET is_visible_storefront = 0, updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
+            $stmt = $db->prepare("UPDATE products SET is_visible_storefront = 0, status = 'DRAFT', updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
             $stmt->execute([':id' => $productId, ':wid' => $websiteId]);
         }
 
@@ -1162,8 +1162,15 @@ class ProductService
         $websiteId = Context::getWebsiteId();
 
         $in = implode(',', array_fill(0, count($productIds), '?'));
-        $stmt = $db->prepare("UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id IN ({$in}) AND website_id = ?");
-        $params = array_merge([strtoupper($newStatus)], $productIds, [$websiteId]);
+        $upper = strtoupper($newStatus);
+        if ($upper === 'ACTIVE') {
+            $stmt = $db->prepare("UPDATE products SET status = ?, is_visible_storefront = 1, updated_at = CURRENT_TIMESTAMP WHERE id IN ({$in}) AND website_id = ?");
+        } elseif ($upper === 'DRAFT' || $upper === 'ARCHIVED') {
+            $stmt = $db->prepare("UPDATE products SET status = ?, is_visible_storefront = 0, updated_at = CURRENT_TIMESTAMP WHERE id IN ({$in}) AND website_id = ?");
+        } else {
+            $stmt = $db->prepare("UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id IN ({$in}) AND website_id = ?");
+        }
+        $params = array_merge([$upper], $productIds, [$websiteId]);
         $stmt->execute($params);
         $count = $stmt->rowCount();
 
