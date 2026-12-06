@@ -186,6 +186,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
     }
 }
 
+// Handle Repeat Customers Logic Update
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_repeat_logic') {
+    $minOrd = max(1, (int)($_POST['repeat_min_orders'] ?? 2));
+    CustomerService::setRepeatMinOrders($minOrd);
+    $successMsg = "Repeat customers rule updated: Minimum {$minOrd} order(s).";
+}
+
 // Handle Sync from Orders
 if (isset($_GET['sync_orders'])) {
     $syncedCount = CustomerService::syncFromOrders();
@@ -379,7 +386,12 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                 </div>
 
                 <div class="cust-kpi-card">
-                    <div class="cust-kpi-title">Repeat Customers</div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <div class="cust-kpi-title">Repeat Customers</div>
+                        <button type="button" onclick="window.NutronyxModal.open('editRepeatLogicModal')" title="Edit repeat customer rule" style="background: #F3F4F6; border: 1px solid #E5E7EB; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #374151; cursor: pointer;">
+                            ✎ &ge; <?= (int)($kpis['repeat_min_orders'] ?? 2) ?> orders
+                        </button>
+                    </div>
                     <div class="cust-kpi-num"><?= htmlspecialchars($kpis['repeat_customers_formatted']) ?></div>
                     <?= $renderTrendBadge($kpis['repeat_customers_retention']) ?>
                 </div>
@@ -426,18 +438,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                         </select>
                     </div>
 
-                    <!-- Tags Filter -->
-                    <div style="min-width: 130px;">
-                        <select name="tag" onchange="document.getElementById('customerFilterForm').submit()" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #374151; background: #FFFFFF; outline: none;">
-                            <option value="">Tags: All Tags</option>
-                            <option value="Loyal" <?= ($tagFilter === 'Loyal') ? 'selected' : '' ?>>Loyal</option>
-                            <option value="VIP" <?= ($tagFilter === 'VIP') ? 'selected' : '' ?>>VIP</option>
-                            <option value="Repeat" <?= ($tagFilter === 'Repeat') ? 'selected' : '' ?>>Repeat</option>
-                            <option value="New" <?= ($tagFilter === 'New') ? 'selected' : '' ?>>New</option>
-                            <option value="Wholesale" <?= ($tagFilter === 'Wholesale') ? 'selected' : '' ?>>Wholesale</option>
-                        </select>
-                    </div>
-
                     <!-- More Filters / Actions Dropdown -->
                     <div style="position: relative; display: inline-block;">
                         <button type="button" class="btn-bulk-item" onclick="toggleMoreFiltersMenu()" style="padding: 8px 14px; font-weight: 500; font-size: 13px;">
@@ -477,11 +477,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                     <button type="button" class="btn-bulk-item" onclick="triggerCustomerBulkAction('send_email')">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                         <span>Send Email</span>
-                    </button>
-
-                    <button type="button" class="btn-bulk-item" onclick="promptBulkTag()">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                        <span>Add Tag</span>
                     </button>
 
                     <div style="position: relative; display: inline-block;">
@@ -525,7 +520,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                         <th>Orders</th>
                                         <th>Total Spent</th>
                                         <th>Status</th>
-                                        <th>Tags</th>
                                         <th>Joined</th>
                                         <th style="text-align: right; padding-right: 16px;">Actions</th>
                                     </tr>
@@ -533,7 +527,7 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                 <tbody>
                                     <?php if (empty($customers)): ?>
                                         <tr>
-                                            <td colspan="9" style="text-align: center; padding: 48px 20px; color: #6B7280;">
+                                            <td colspan="8" style="text-align: center; padding: 48px 20px; color: #6B7280;">
                                                 <div style="font-size: 15px; font-weight: 600; color: #374151;">No customers found</div>
                                                 <p style="font-size: 13px; margin-top: 4px;">No customer records match your filter criteria.</p>
                                             </td>
@@ -555,9 +549,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                                         <div>
                                                             <div style="font-weight: 600; color: #111827; font-size: 13.5px;">
                                                                 <?= htmlspecialchars($c['name']) ?>
-                                                            </div>
-                                                            <div style="font-size: 11.5px; color: #6B7280;">
-                                                                <?= htmlspecialchars($c['customer_number'] ?? $c['id']) ?>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -584,24 +575,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                                             <span><?= htmlspecialchars($c['status'] ?? 'Inactive') ?></span>
                                                         </span>
                                                     <?php endif; ?>
-                                                </td>
-                                                <td>
-                                                    <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                                                        <?php foreach ($tagsArr as $tg): 
-                                                            $tgLower = strtolower($tg);
-                                                            $pillClass = 'tag-default';
-                                                            if (strpos($tgLower, 'loyal') !== false) $pillClass = 'tag-loyal';
-                                                            elseif (strpos($tgLower, 'vip') !== false) $pillClass = 'tag-vip';
-                                                            elseif (strpos($tgLower, 'repeat') !== false) $pillClass = 'tag-repeat';
-                                                            elseif (strpos($tgLower, 'new') !== false) $pillClass = 'tag-new';
-                                                            elseif (strpos($tgLower, 'wholesale') !== false) $pillClass = 'tag-wholesale';
-                                                        ?>
-                                                            <span class="cust-tag-pill <?= $pillClass ?>"><?= htmlspecialchars($tg) ?></span>
-                                                        <?php endforeach; ?>
-                                                        <?php if (empty($tagsArr)): ?>
-                                                            <span style="color: #9CA3AF; font-size: 12px;">&mdash;</span>
-                                                        <?php endif; ?>
-                                                    </div>
                                                 </td>
                                                 <td style="font-size: 12.5px; color: #6B7280; white-space: nowrap;">
                                                     <?= date('M d, Y', strtotime($c['created_at'])) ?>
@@ -1687,6 +1660,30 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
             }
         });
     </script>
+    <!-- Modal: Edit Repeat Customer Logic -->
+    <div class="modal-overlay" id="editRepeatLogicModal">
+        <div class="modal-card" style="max-width: 420px;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700;">Repeat Customer Rule</h3>
+                <button type="button" class="modal-close-btn" onclick="window.NutronyxModal.close('editRepeatLogicModal')">&times;</button>
+            </div>
+            <form method="POST" action="customers.php">
+                <input type="hidden" name="action" value="update_repeat_logic">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Minimum non-cancelled orders to count as a Repeat Customer</label>
+                        <input type="number" name="repeat_min_orders" min="1" max="100" required class="form-control" value="<?= (int)($kpis['repeat_min_orders'] ?? 2) ?>">
+                        <span style="font-size: 11.5px; color: #6B7280; display: block; margin-top: 5px;">Default is 2 orders (customers with at least this many orders are counted in Repeat Customers).</span>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 14px 22px; border-top: 1px solid #E5E7EB; display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn-emerald-outline" onclick="window.NutronyxModal.close('editRepeatLogicModal')">Cancel</button>
+                    <button type="submit" class="btn-emerald-brand">Save Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
 </html>

@@ -12,15 +12,42 @@ class CustomerService
     /**
      * Get 4 Top KPI Cards matching the enterprise dashboard mockup.
      */
+    public static function getRepeatMinOrders(): int
+    {
+        try {
+            $db = Database::getConnection();
+            $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+            $wid = Context::getWebsiteId();
+            $stmt = $db->prepare("SELECT setting_value FROM app_settings WHERE setting_key = :k LIMIT 1");
+            $stmt->execute([':k' => 'repeat_min_orders_' . $wid]);
+            $val = $stmt->fetchColumn();
+            if ($val !== false && (int)$val >= 1) {
+                return (int)$val;
+            }
+        } catch (\Throwable $e) {}
+        return 2;
+    }
+
+    public static function setRepeatMinOrders(int $minOrders): void
+    {
+        $minOrders = max(1, min(100, $minOrders));
+        $db = Database::getConnection();
+        $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+        $wid = Context::getWebsiteId();
+        $stmt = $db->prepare("INSERT OR REPLACE INTO app_settings (setting_key, setting_value) VALUES (:k, :v)");
+        $stmt->execute([':k' => 'repeat_min_orders_' . $wid, ':v' => (string)$minOrders]);
+    }
+
     public static function getCustomerKpis(): array
     {
         $db = Database::getConnection();
         $wid = Context::getWebsiteId();
 
+        $minRepeatOrders = self::getRepeatMinOrders();
+
         $stmt = $db->prepare("
             SELECT 
                 COUNT(*) as total_customers,
-                SUM(CASE WHEN total_orders > 1 THEN 1 ELSE 0 END) as repeat_buyers,
                 COALESCE(SUM(total_spent_amount), 0) as lifetime_revenue,
                 COALESCE(SUM(total_orders), 0) as total_orders
             FROM customers
@@ -32,9 +59,23 @@ class CustomerService
         $row = $stmt->fetch();
 
         $totalCustomers = (int)($row['total_customers'] ?? 0);
-        $repeatCustomers = (int)($row['repeat_buyers'] ?? 0);
         $lifetimeRevenue = (int)($row['lifetime_revenue'] ?? 0);
         $totalOrders = (int)($row['total_orders'] ?? 0);
+
+        // Compute repeat customers accurately using live orders + configurable threshold
+        $repLiveStmt = $db->prepare("
+            SELECT COUNT(*) FROM customers c
+            WHERE c.website_id = :wid
+              AND (c.is_anonymized IS NULL OR c.is_anonymized = 0)
+              AND (c.customer_type IS NULL OR c.customer_type != 'Lead')
+              AND (c.email IS NULL OR c.email NOT LIKE 'lead_%@nutronyx.in')
+              AND MAX(
+                    COALESCE(c.total_orders, 0),
+                    (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone)))
+                  ) >= :min_ord
+        ");
+        $repLiveStmt->execute([':wid' => $wid, ':min_ord' => $minRepeatOrders]);
+        $repeatCustomers = (int)$repLiveStmt->fetchColumn();
 
         // Also query orders table directly if orders exist
         $ordStmt = $db->prepare("
@@ -134,6 +175,7 @@ class CustomerService
             'repeat_customers' => $repeatCustomers,
             'repeat_customers_formatted' => number_format($repeatCustomers),
             'repeat_customers_retention' => "{$retentionRate}% retention rate",
+            'repeat_min_orders' => $minRepeatOrders,
             'total_orders' => $totalOrders,
             'total_orders_formatted' => number_format($totalOrders),
             'total_orders_change' => $ordersChange,
@@ -224,13 +266,27 @@ class CustomerService
         }
 
         $offset = max(0, ($page - 1) * $perPage);
-        $sql = "SELECT * FROM customers WHERE {$whereClause} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}";
+        $sql = "
+            SELECT c.*,
+                (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone))) as live_orders_count,
+                (SELECT COALESCE(SUM(o.grand_total_amount), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone))) as live_spent_amount
+            FROM customers c
+            WHERE {$whereClause}
+            ORDER BY {$orderBy}
+            LIMIT {$perPage} OFFSET {$offset}
+        ";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Enhance rows with initials and tags array
+        // Enhance rows with live order/spend totals, initials and tags array
         foreach ($rows as &$r) {
+            $liveOrd = (int)($r['live_orders_count'] ?? 0);
+            $liveSpent = (int)($r['live_spent_amount'] ?? 0);
+            if ($liveOrd > 0 || $liveSpent > 0) {
+                $r['total_orders'] = max((int)($r['total_orders'] ?? 0), $liveOrd);
+                $r['total_spent_amount'] = max((int)($r['total_spent_amount'] ?? 0), $liveSpent);
+            }
             $r['initials'] = self::computeInitials($r['name'] ?? 'Customer');
             $decodedTags = json_decode($r['tags'] ?? '[]', true);
             $r['tags_array'] = is_array($decodedTags) ? $decodedTags : [];
