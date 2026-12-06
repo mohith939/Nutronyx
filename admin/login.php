@@ -15,7 +15,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Redirect if already authenticated
 if (!empty($_SESSION['nutronyx_admin_logged'])) {
-    header('Location: dashboard.php');
+    header('Location: orders.php');
     exit;
 }
 
@@ -94,7 +94,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                             setcookie('nutronyx_admin_remember', hash('sha256', $user['email'] . 'nutronyx_salt_2026'), time() + (86400 * 30), '/', '', false, true);
                         }
 
-                        header('Location: dashboard.php');
+                        header('Location: orders.php');
                         exit;
                     } else {
                         $errorMessage = 'Invalid email address or password. Please try again.';
@@ -120,7 +120,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         setcookie('nutronyx_admin_remember', hash('sha256', $email . 'nutronyx_salt_2026'), time() + (86400 * 30), '/', '', false, true);
                     }
 
-                    header('Location: dashboard.php');
+                    header('Location: orders.php');
                     exit;
                 }
 

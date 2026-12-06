@@ -6,7 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 if (!empty($_SESSION['nutronyx_admin_logged'])) {
-    header('Location: dashboard.php');
+    header('Location: orders.php');
 } else {
     header('Location: login.php');
 }
