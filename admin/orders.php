@@ -816,10 +816,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                             </a>
                                                             <div style="height: 1px; background: #F3F4F6; margin: 4px 0;"></div>
                                                             <?php if (!empty($order['tracking_number'])): ?>
-                                                                <a href="orders.php?action=sync_ekart&order_id=<?= urlencode($order['id']) ?>" class="action-menu-item" style="color: #047857; font-weight: 600;">
-                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                                                                    <span>Sync Status from Ekart</span>
-                                                                </a>
                                                                 <a href="https://app.elite.ekartlogistics.in/track/<?= urlencode($order['tracking_number']) ?>" target="_blank" class="action-menu-item" style="color: #1E40AF;">
                                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                                                                     <span>Track on Ekart (<?= htmlspecialchars($order['tracking_number']) ?>)</span>
@@ -845,10 +841,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                                     <span>Ship on Ekart</span>
                                                                 </button>
                                                             <?php endif; ?>
-                                                            <button type="button" class="action-menu-item" onclick="window.NutronyxOrder.markDelivered('<?= htmlspecialchars($order['id']) ?>')">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                                                                <span>Mark Delivered</span>
-                                                            </button>
                                                             <div style="height: 1px; background: #F3F4F6; margin: 4px 0;"></div>
                                                             <form method="POST" action="orders.php" style="margin: 0;" onsubmit="return confirm('Cancel this order?');">
                                                                 <input type="hidden" name="action" value="update_status">
