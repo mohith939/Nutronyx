@@ -496,6 +496,21 @@
 
         openEdit: function(p) {
             if (!p) return;
+            if (typeof p === 'string') {
+                fetch('products.php?ajax=1&action=get_details&product_id=' + encodeURIComponent(p))
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.product) {
+                            this.openEdit(data.product);
+                        } else if (window.NutronyxToast) {
+                            window.NutronyxToast.error(data.error || 'Failed to load product details');
+                        }
+                    })
+                    .catch(() => {
+                        if (window.NutronyxToast) window.NutronyxToast.error('Network error loading product details');
+                    });
+                return;
+            }
             const form = document.getElementById('productForm');
             if (form) form.reset();
 

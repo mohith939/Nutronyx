@@ -735,6 +735,7 @@ $page = $pageNum;
                         $minP = ($p['min_price'] ?? 0) / 100;
                         $maxP = ($p['max_price'] ?? 0) / 100;
                         $priceDisplay = ($minP == $maxP) ? '₹' . number_format($minP) : ('₹' . number_format($minP) . ' – ₹' . number_format($maxP));
+                        $compareAt = (float)(($p['primary_compare_at_amount'] ?? $p['sale_price_amount'] ?? 0) / 100);
                         $stock = (int)($p['total_stock'] ?? 0);
                         $varCount = (int)($p['variant_count'] ?? 0);
                         $rawImg = trim((string)($p['image_url'] ?? ''));
@@ -742,16 +743,22 @@ $page = $pageNum;
                             ? $rawImg
                             : ($rawImg !== '' ? ('../' . $rawImg) : '../assets/images/about-commitment-still-life.jpg');
                         $statusRaw = strtoupper((string)($p['status'] ?? 'ACTIVE'));
+                        $pJson = json_encode($p, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
                     ?>
                         <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
-                            <div style="position: relative; height: 175px; background: #FAF9F6; overflow: hidden; cursor: pointer;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')">
-                                <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($p['title']) ?>" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null; this.src='../assets/images/about-commitment-still-life.jpg';">
+                            <div style="position: relative; height: 175px; background: #FAF9F6; overflow: hidden;">
+                                <img src="<?= htmlspecialchars($thumbSrc) ?>" alt="<?= htmlspecialchars($p['title']) ?>" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')" onerror="this.onerror=null; this.src='../assets/images/about-commitment-still-life.jpg';">
                                 <span style="position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= $statusRaw === 'ACTIVE' ? '#ECFDF5' : '#F3F4F6' ?>; color: <?= $statusRaw === 'ACTIVE' ? '#166534' : '#4B5563' ?>; border: 1px solid <?= $statusRaw === 'ACTIVE' ? '#A7F3D0' : '#E5E7EB' ?>;">
                                     <?= htmlspecialchars(ucfirst(strtolower($statusRaw))) ?>
                                 </span>
-                                <span style="position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.92); color: #144D29; border: 1px solid #E5E7EB;">
-                                    Order #<?= (int)($p['position'] ?? 0) ?>
-                                </span>
+                                <div onclick="event.stopPropagation()" style="position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.95); padding: 3px 7px; border-radius: 8px; border: 1px solid #E5E7EB; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+                                    <span style="font-size: 11px; font-weight: 700; color: #374151;">Order</span>
+                                    <input type="number" min="0" step="1" value="<?= (int)($p['position'] ?? 0) ?>"
+                                        style="width: 44px; height: 24px; text-align: center; padding: 0 4px; font-size: 12px; font-weight: 700; border: 1px solid #D1D5DB; border-radius: 5px; background: #FFFFFF; color: #144D29;"
+                                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); }"
+                                        onchange="window.NutronyxProduct.updatePosition('<?= $p['id'] ?>', this.value, this)"
+                                        title="Set storefront display order">
+                                </div>
                             </div>
 
                             <div style="padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px;">
@@ -776,8 +783,34 @@ $page = $pageNum;
                                     </span>
                                 </div>
 
+                                <?php if (!empty($p['variants'])): ?>
+                                    <div style="display: flex; flex-direction: column; gap: 4px; background: #FAF9F6; border: 1px solid #F3F4F6; border-radius: 8px; padding: 8px 10px; font-size: 11.5px;">
+                                        <?php foreach ($p['variants'] as $gv):
+                                            $gvPrice = (float)(($gv['price_amount'] ?? 0) / 100);
+                                            $gvCompare = (float)(($gv['compare_at_amount'] ?? 0) / 100);
+                                            $gvStock = (int)($gv['stock_quantity'] ?? $gv['quantity_on_hand'] ?? 0);
+                                        ?>
+                                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                                                <span style="font-weight: 600; color: #374151;"><?= htmlspecialchars($gv['title'] ?? 'Default') ?></span>
+                                                <span style="display: inline-flex; align-items: center; gap: 5px;">
+                                                    <strong style="color: #144D29;">₹<?= number_format($gvPrice) ?></strong>
+                                                    <?php if ($gvCompare > $gvPrice): ?>
+                                                        <span style="text-decoration: line-through; color: #9CA3AF; font-size: 10.5px;">₹<?= number_format($gvCompare) ?></span>
+                                                    <?php endif; ?>
+                                                    <span style="color: <?= $gvStock <= 0 ? '#DC2626' : '#6B7280' ?>;">(<?= $gvStock ?>)</span>
+                                                </span>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+
                                 <div style="margin-top: auto; padding-top: 10px; border-top: 1px solid #F3F4F6; display: flex; justify-content: space-between; align-items: center;">
-                                    <div style="font-weight: 800; font-size: 15px; color: #144D29;"><?= $priceDisplay ?></div>
+                                    <div style="display: flex; align-items: baseline; gap: 6px;">
+                                        <span style="font-weight: 800; font-size: 15px; color: #144D29;"><?= $priceDisplay ?></span>
+                                        <?php if ($compareAt > $minP): ?>
+                                            <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹<?= number_format($compareAt) ?></span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div style="font-size: 12px; font-weight: 600; color: <?= $stock <= 0 ? '#DC2626' : '#374151' ?>;">
                                         <?= number_format($stock) ?> in stock
                                     </div>
@@ -785,7 +818,7 @@ $page = $pageNum;
                             </div>
 
                             <div style="padding: 10px 16px; background: #FAF9F6; border-top: 1px solid #F3F4F6; display: flex; justify-content: space-between; gap: 8px;">
-                                <button type="button" class="btn-emerald-outline" style="flex: 1; height: 32px; font-size: 12px; justify-content: center;" onclick="window.NutronyxProduct.openEdit('<?= $p['id'] ?>')">Edit</button>
+                                <button type="button" class="btn-emerald-outline" style="flex: 1; height: 32px; font-size: 12px; justify-content: center;" onclick='window.NutronyxProduct.openEdit(<?= $pJson ?>)'>Edit</button>
                                 <button type="button" class="btn-emerald-outline" style="flex: 1; height: 32px; font-size: 12px; justify-content: center;" onclick="window.NutronyxProduct.openDetails('<?= $p['id'] ?>')">Details</button>
                                 <button type="button" class="btn-emerald-outline" style="height: 32px; padding: 0 10px; font-size: 12px; color: #DC2626; border-color: #FECACA;" onclick="window.NutronyxProduct.confirmDelete('<?= $p['id'] ?>', '<?= addslashes(htmlspecialchars($p['title'])) ?>')" title="Delete">&times;</button>
                             </div>

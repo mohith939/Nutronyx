@@ -679,8 +679,13 @@ class ProductService
         $val = (int)$curr->fetchColumn();
         $newState = ($val === 1) ? 0 : 1;
 
-        $stmt = $db->prepare("UPDATE products SET is_visible_storefront = :vis, updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
-        $stmt->execute([':vis' => $newState, ':id' => $productId, ':wid' => $websiteId]);
+        if ($newState === 1) {
+            $stmt = $db->prepare("UPDATE products SET is_visible_storefront = 1, status = 'ACTIVE', updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
+            $stmt->execute([':id' => $productId, ':wid' => $websiteId]);
+        } else {
+            $stmt = $db->prepare("UPDATE products SET is_visible_storefront = 0, updated_at = CURRENT_TIMESTAMP WHERE id = :id AND website_id = :wid");
+            $stmt->execute([':id' => $productId, ':wid' => $websiteId]);
+        }
 
         // When parent is toggled off, sync all sub-variants so they are also turned off
         if ($newState === 0) {
