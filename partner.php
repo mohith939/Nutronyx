@@ -205,18 +205,17 @@ $currentPage = 'partner';
                             <!-- Floating Glassmorphic Plinth Provenance Plaque -->
                             <div class="plinth-provenance-plaque">
                                 <div class="plaque-quote-box">
-                                    <span class="plaque-tag">NUTRONYX ALLIANCE ARCHIVE</span>
+                                    <span class="plaque-tag">A FUTURE OF POSSIBILITIES</span>
                                     <p class="plaque-quote-text">
-                                        &ldquo;When commerce aligns with nature, growth becomes enduring.&rdquo;
+                                        &ldquo;Transforming everyday wellness into meaningful business opportunities.&rdquo;
                                     </p>
                                 </div>
                                 
                                 <span class="plaque-vertical-rule" aria-hidden="true"></span>
 
                                 <div class="plaque-stat-box">
-                                    <span class="stat-top">100%</span>
-                                    <span class="stat-title">WHOLE FOODS</span>
-                                    <span class="stat-code">N&deg; 2026.01</span>
+                                    <span class="stat-top">Beyond</span>
+                                    <span class="stat-title">BOUNDARIES</span>
                                 </div>
                             </div>
 
