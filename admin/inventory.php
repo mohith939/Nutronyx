@@ -191,10 +191,6 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                     <span>Out of Stock</span>
                     <span class="order-tab-counter" style="background: #FEE2E2; color: #991B1B;"><?= $tabCounts['out_of_stock'] ?></span>
                 </a>
-                <a href="?tab=needs_reorder" class="order-tab-btn <?= ($tab === 'needs_reorder') ? 'active' : '' ?>">
-                    <span>Needs Reorder</span>
-                    <span class="order-tab-counter"><?= $tabCounts['needs_reorder'] ?></span>
-                </a>
             </div>
 
             <!-- Filter Toolbar (Matching Mockup) -->
