@@ -464,7 +464,7 @@ $currentPage = "about";
 
                         <!-- Asymmetrical Sweeping Arch Landscape Photo Frame -->
                         <div class="vision-arch-frame">
-                            <img src="assets/images/about-vision-landscape.jpg" 
+                            <img src="assets/images/our-vision.jpeg" 
                                  alt="Sunrise rising over lush green Western Ghats misty tea hills with foreground leaves catching dawn light" 
                                  class="vision-arch-img" 
                                  loading="lazy">
