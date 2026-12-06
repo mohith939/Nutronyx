@@ -729,19 +729,7 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
 
                     <div class="form-group">
                         <label class="form-label">Adjustment Reason *</label>
-                        <select name="reason" class="form-control">
-                            <option value="Manual adjustment">Manual adjustment</option>
-                            <option value="New stock arrival / Purchase receipt">New stock arrival / Purchase receipt</option>
-                            <option value="Damaged goods write-off">Damaged goods write-off</option>
-                            <option value="Expired stock removal">Expired stock removal</option>
-                            <option value="Physical inventory count discrepancy">Physical inventory count discrepancy</option>
-                            <option value="Internal usage / Sampling">Internal usage / Sampling</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Reference Number (PO, Batch, AWB)</label>
-                        <input type="text" name="reference_number" placeholder="e.g. PO-2026-098" class="form-control">
+                        <input type="text" name="reason" required placeholder="e.g. Damaged goods write-off, New stock arrival" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer">
