@@ -2375,6 +2375,12 @@
                 }
             } catch (e) {}
         }
+        if (window.NutronyxProduct && document.getElementById('productModal')) {
+            const editParam = new URLSearchParams(window.location.search).get('edit');
+            if (editParam) {
+                window.NutronyxProduct.openEdit(editParam);
+            }
+        }
 
         // Auto-dismiss alert notifications after 15 seconds
         document.querySelectorAll('.auto-dismiss-alert, .dash-panel[style*="ECFDF5"], .dash-panel[style*="FEF2F2"]').forEach(el => {

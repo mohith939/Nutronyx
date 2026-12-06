@@ -164,20 +164,6 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                     <h1 style="font-family: 'Playfair Display', Georgia, serif; font-size: 28px; font-weight: 700; color: #111827; margin: 0; letter-spacing: -0.02em;">Inventory & Stock</h1>
                     <p style="font-size: 13.5px; color: #6B7280; margin-top: 4px; margin-bottom: 0;">Track stock levels, manage adjustments, and keep your inventory accurate.</p>
                 </div>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <button type="button" class="btn-bulk-item" onclick="openAdjustModal('')" style="font-weight: 600; padding: 8px 14px; font-size: 13px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 10 12 15 17 10"></polyline><polyline points="17 14 12 9 7 14"></polyline></svg>
-                        <span>Adjust Stock</span>
-                    </button>
-                    <button type="button" class="btn-bulk-item" onclick="openBulkUpdateModal()" style="font-weight: 600; padding: 8px 14px; font-size: 13px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-                        <span>Bulk Update</span>
-                    </button>
-                    <button type="button" class="btn-bulk-item" onclick="openReportsModal()" style="font-weight: 600; padding: 8px 14px; font-size: 13px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                        <span>Reports</span>
-                    </button>
-                </div>
             </div>
 
             <!-- Tab Navigation Bar (Matching Mockup) -->
@@ -217,32 +203,13 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                         </select>
                     </div>
 
-                    <!-- Stock Status Filter -->
-                    <div style="min-width: 140px;">
-                        <select name="stock_status" onchange="document.getElementById('inventoryFilterForm').submit()" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #374151; background: #FFFFFF; outline: none;">
-                            <option value="">Stock Status: All Status</option>
-                            <option value="in_stock" <?= ($stockStatus === 'in_stock') ? 'selected' : '' ?>>In Stock</option>
-                            <option value="out_of_stock" <?= ($stockStatus === 'out_of_stock') ? 'selected' : '' ?>>Out of Stock</option>
-                        </select>
-                    </div>
-
-                    <!-- Stock Health Filter -->
-                    <div style="min-width: 140px;">
-                        <select name="stock_health" onchange="document.getElementById('inventoryFilterForm').submit()" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #374151; background: #FFFFFF; outline: none;">
-                            <option value="">Stock Health: All Health</option>
-                            <option value="healthy" <?= ($stockHealth === 'healthy') ? 'selected' : '' ?>>Healthy</option>
-                            <option value="low_stock" <?= ($stockHealth === 'low_stock') ? 'selected' : '' ?>>Low Stock</option>
-                            <option value="out_of_stock" <?= ($stockHealth === 'out_of_stock') ? 'selected' : '' ?>>Out of Stock</option>
-                        </select>
-                    </div>
-
                     <!-- More Filters / Export Button -->
                     <a href="inventory.php?export=csv" class="btn-bulk-item" style="padding: 8px 14px; font-size: 13px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
                         <span>More Filters</span>
                     </a>
 
-                    <?php if ($search || $category || $stockStatus || $stockHealth || $tab !== 'all'): ?>
+                    <?php if ($search || $category || $tab !== 'all'): ?>
                         <a href="inventory.php" style="font-size: 13px; color: #DC2626; text-decoration: none; font-weight: 500; margin-left: 4px;">Reset</a>
                     <?php endif; ?>
                 </form>
@@ -299,17 +266,14 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                                         <th>Product / Variant</th>
                                         <th>SKU</th>
                                         <th>On Hand</th>
-                                        <th>Reserved</th>
                                         <th>Available</th>
-                                        <th>Stock Health</th>
-                                        <th>Status</th>
                                         <th style="text-align: right; padding-right: 16px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php if (empty($inventoryItems)): ?>
                                         <tr>
-                                            <td colspan="9" style="text-align: center; padding: 48px 20px; color: #6B7280;">
+                                            <td colspan="6" style="text-align: center; padding: 48px 20px; color: #6B7280;">
                                                 <div style="font-size: 15px; font-weight: 600; color: #374151;">No inventory records found</div>
                                                 <p style="font-size: 13px; margin-top: 4px;">No products match your filter parameters.</p>
                                             </td>
@@ -348,22 +312,8 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                                                 <td style="font-weight: 600; color: #111827; font-size: 13.5px;">
                                                     <?= number_format((int)$it['on_hand']) ?>
                                                 </td>
-                                                <td style="font-weight: 500; color: #6B7280; font-size: 13.5px;">
-                                                    <?= number_format((int)$it['reserved']) ?>
-                                                </td>
                                                 <td style="font-weight: 600; color: #144D29; font-size: 13.5px;">
                                                     <?= number_format((int)$it['available']) ?>
-                                                </td>
-                                                <td>
-                                                    <span class="stock-health-pill <?= $it['health_class'] ?>">
-                                                        <span class="dot"></span>
-                                                        <span><?= htmlspecialchars($it['stock_health']) ?></span>
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <span class="stock-status-badge <?= $it['status_class'] ?>">
-                                                        <?= htmlspecialchars($it['status_badge']) ?>
-                                                    </span>
                                                 </td>
                                                 <td style="text-align: right; padding-right: 16px;" onclick="event.stopPropagation()">
                                                     <div class="action-dropdown-wrap">
@@ -379,9 +329,9 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                                                 <span>View Details</span>
                                                             </button>
-                                                            <a href="products.php?search=<?= urlencode($it['product_title']) ?>" class="action-menu-item">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                                                                <span>View in Products &rarr;</span>
+                                                            <a href="products.php?edit=<?= urlencode($it['product_id']) ?>" class="action-menu-item">
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                                                <span>Edit Product</span>
                                                             </a>
                                                         </div>
                                                     </div>
@@ -465,15 +415,6 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                         <!-- Workspace Tabs -->
                         <div class="cust-workspace-tabs" style="margin-top: 8px;">
                             <button type="button" class="cust-workspace-tab-btn active" onclick="switchInvTab('inventory', this)">Inventory</button>
-                            <button type="button" class="cust-workspace-tab-btn" onclick="switchInvTab('orders', this)">
-                                <span>Orders</span>
-                                <span class="cust-tab-badge" id="dtTabOrdersCount"><?= count($ords) ?></span>
-                            </button>
-                            <button type="button" class="cust-workspace-tab-btn" onclick="switchInvTab('movements', this)">
-                                <span>Movements</span>
-                                <span class="cust-tab-badge" id="dtTabMovementsCount"><?= count($movs) ?></span>
-                            </button>
-                            <button type="button" class="cust-workspace-tab-btn" onclick="switchInvTab('reports', this)">Reports</button>
                         </div>
 
                         <!-- TAB 1: INVENTORY (Exact Match to Mockup) -->
@@ -485,14 +426,10 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                                 <span style="font-size: 14px; font-weight: 700; color: #111827;">Stock Overview</span>
                             </div>
 
-                            <div class="inv-overview-strip">
+                            <div class="inv-overview-strip" style="grid-template-columns: repeat(2, 1fr);">
                                 <div class="inv-overview-tile">
                                     <div class="tile-label">On Hand</div>
                                     <div class="tile-value" id="dtOnHand"><?= number_format((int)($so['on_hand'] ?? 0)) ?></div>
-                                </div>
-                                <div class="inv-overview-tile">
-                                    <div class="tile-label">Reserved</div>
-                                    <div class="tile-value" id="dtReserved"><?= number_format((int)($so['reserved'] ?? 0)) ?></div>
                                 </div>
                                 <div class="inv-overview-tile available-box">
                                     <div class="tile-label">Available</div>
@@ -539,14 +476,10 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="7 10 12 15 17 10"></polyline><polyline points="17 14 12 9 7 14"></polyline></svg>
                                     <span>Adjust Stock</span>
                                 </button>
-                                <button type="button" class="btn-inv-action-outline" onclick="openBulkUpdateModal()">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-                                    <span>Update Stock (Bulk)</span>
-                                </button>
-                                <button type="button" class="btn-inv-action-outline" onclick="switchInvTab('movements')">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                                    <span>View Movements</span>
-                                </button>
+                                <a href="products.php?edit=<?= urlencode((string)($prod['id'] ?? '')) ?>" id="dtEditProductLink" class="btn-inv-action-outline" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                    <span>Edit Product</span>
+                                </a>
                             </div>
 
                             <!-- Recent Movements Section (Matching Mockup) -->
@@ -859,12 +792,18 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                     }
 
                     // Stock Overview Tiles
-                    document.getElementById('dtOnHand').textContent = Number(so.on_hand || 0).toLocaleString();
-                    document.getElementById('dtReserved').textContent = Number(so.reserved || 0).toLocaleString();
-                    document.getElementById('dtAvailable').textContent = Number(so.available || 0).toLocaleString();
+                    const ohEl = document.getElementById('dtOnHand');
+                    if (ohEl) ohEl.textContent = Number(so.on_hand || 0).toLocaleString();
+                    const resEl = document.getElementById('dtReserved');
+                    if (resEl) resEl.textContent = Number(so.reserved || 0).toLocaleString();
+                    const avEl = document.getElementById('dtAvailable');
+                    if (avEl) avEl.textContent = Number(so.available || 0).toLocaleString();
+                    const editLink = document.getElementById('dtEditProductLink');
+                    if (editLink) editLink.href = 'products.php?edit=' + encodeURIComponent(productId);
 
                     // Variants Table
-                    document.getElementById('dtVariantCount').textContent = vars.length.toString();
+                    const vcEl = document.getElementById('dtVariantCount');
+                    if (vcEl) vcEl.textContent = vars.length.toString();
                     let varsHtml = '';
                     vars.forEach(v => {
                         varsHtml += `
@@ -876,11 +815,14 @@ $activeProductDetails = $selectedProductId ? InventoryService::getProductInvento
                             </tr>
                         `;
                     });
-                    document.getElementById('dtVariantsBody').innerHTML = varsHtml;
+                    const vbEl = document.getElementById('dtVariantsBody');
+                    if (vbEl) vbEl.innerHTML = varsHtml;
 
-                    // Tab Counts
-                    document.getElementById('dtTabOrdersCount').textContent = ords.length.toString();
-                    document.getElementById('dtTabMovementsCount').textContent = movs.length.toString();
+                    // Tab Counts (if present)
+                    const ocEl = document.getElementById('dtTabOrdersCount');
+                    if (ocEl) ocEl.textContent = ords.length.toString();
+                    const mcEl = document.getElementById('dtTabMovementsCount');
+                    if (mcEl) mcEl.textContent = movs.length.toString();
 
                     // Recent Movements List (Snippet)
                     let movsHtml = '';

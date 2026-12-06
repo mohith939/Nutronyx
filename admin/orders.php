@@ -507,10 +507,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <span>Delivered</span>
                                 <span class="order-tab-counter"><?= number_format($tabCounts['DELIVERED'] ?? 0) ?></span>
                             </a>
-                            <a href="orders.php?tab=RETURNS<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'RETURNS') ? 'active' : '' ?>">
-                                <span>Returns</span>
-                                <span class="order-tab-counter"><?= number_format($tabCounts['RETURNS'] ?? 0) ?></span>
-                            </a>
                         </div>
 
                         <!-- Filter Toolbar (Matching Mockup: Search | Date [📅 Last 30 Days ⌄] | Payment [All ⌄] | Fulfillment [All ⌄] | [More Filters]) -->
@@ -852,14 +848,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                             <button type="button" class="action-menu-item" onclick="window.NutronyxOrder.markDelivered('<?= htmlspecialchars($order['id']) ?>')">
                                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                                                                 <span>Mark Delivered</span>
-                                                            </button>
-                                                            <button type="button" class="action-menu-item" onclick="window.NutronyxOrder.openRefundModal('<?= htmlspecialchars($order['id']) ?>', <?= (float)($order['grand_total_amount']/100) ?>)">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-                                                                <span>Process Refund</span>
-                                                            </button>
-                                                            <button type="button" class="action-menu-item" onclick="window.NutronyxOrder.openReturnModal('<?= htmlspecialchars($order['id']) ?>')">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                                                                <span>Create Return</span>
                                                             </button>
                                                             <div style="height: 1px; background: #F3F4F6; margin: 4px 0;"></div>
                                                             <form method="POST" action="orders.php" style="margin: 0;" onsubmit="return confirm('Cancel this order?');">
