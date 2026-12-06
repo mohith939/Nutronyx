@@ -1174,6 +1174,14 @@ class ProductService
         $stmt->execute($params);
         $count = $stmt->rowCount();
 
+        if ($upper === 'ACTIVE') {
+            $vStmt = $db->prepare("UPDATE product_variants SET is_visible = 1 WHERE product_id IN ({$in}) AND website_id = ?");
+            $vStmt->execute(array_merge($productIds, [$websiteId]));
+        } elseif ($upper === 'DRAFT' || $upper === 'ARCHIVED') {
+            $vStmt = $db->prepare("UPDATE product_variants SET is_visible = 0 WHERE product_id IN ({$in}) AND website_id = ?");
+            $vStmt->execute(array_merge($productIds, [$websiteId]));
+        }
+
         AuditService::log('product.bulk_status', 'product', 'batch', "Bulk updated status to {$newStatus} for {$count} products");
         return $count;
     }
