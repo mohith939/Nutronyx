@@ -747,10 +747,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                         <div class="val" id="cpInfoName"><?= htmlspecialchars($cust['name']) ?></div>
                                     </div>
                                     <div class="cust-info-cell">
-                                        <div class="label">Customer ID</div>
-                                        <div class="val" id="cpInfoId"><?= htmlspecialchars($cust['customer_number'] ?? $cust['id']) ?></div>
-                                    </div>
-                                    <div class="cust-info-cell">
                                         <div class="label">Phone</div>
                                         <div class="val" id="cpInfoPhone"><?= htmlspecialchars($cust['phone'] ?: '—') ?></div>
                                     </div>
@@ -761,14 +757,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                     <div class="cust-info-cell">
                                         <div class="label">Email</div>
                                         <div class="val" style="word-break: break-all;" id="cpInfoEmail"><?= htmlspecialchars($cust['email']) ?></div>
-                                    </div>
-                                    <div class="cust-info-cell">
-                                        <div class="label">Tags</div>
-                                        <div class="val" id="cpInfoTags">
-                                            <?php foreach ($cust['tags_array'] as $tg): ?>
-                                                <span class="cust-tag-pill tag-default" style="margin-right: 4px;"><?= htmlspecialchars($tg) ?></span>
-                                            <?php endforeach; ?>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1351,17 +1339,20 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
 
                     // Customer Info Card
                     document.getElementById('cpInfoName').textContent = c.name;
-                    document.getElementById('cpInfoId').textContent = c.customer_number || c.id;
+                    const cpIdEl = document.getElementById('cpInfoId');
+                    if (cpIdEl) cpIdEl.textContent = c.customer_number || c.id;
                     document.getElementById('cpInfoPhone').textContent = c.phone || '—';
                     document.getElementById('cpInfoStatus').textContent = c.status || 'Active';
                     document.getElementById('cpInfoEmail').textContent = c.email;
 
-                    // Tags
-                    let tagsHtml = '';
-                    (c.tags_array || []).forEach(tg => {
-                        tagsHtml += `<span class="cust-tag-pill tag-default" style="margin-right: 4px;">${escapeHtml(tg)}</span>`;
-                    });
-                    document.getElementById('cpInfoTags').innerHTML = tagsHtml || '<span style="color:#9CA3AF">—</span>';
+                    const cpTagsEl = document.getElementById('cpInfoTags');
+                    if (cpTagsEl) {
+                        let tagsHtml = '';
+                        (c.tags_array || []).forEach(tg => {
+                            tagsHtml += `<span class="cust-tag-pill tag-default" style="margin-right: 4px;">${escapeHtml(tg)}</span>`;
+                        });
+                        cpTagsEl.innerHTML = tagsHtml || '<span style="color:#9CA3AF">—</span>';
+                    }
 
                     // Overview Recent Orders Snippet
                     let ordSnippet = '';

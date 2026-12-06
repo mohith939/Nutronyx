@@ -63,6 +63,7 @@ class CustomerService
         $totalOrders = (int)($row['total_orders'] ?? 0);
 
         // Compute repeat customers accurately using live orders + configurable threshold
+        $phoneMatchSql = "(o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND (o.shipping_phone = c.phone OR REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND o.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
         $repLiveStmt = $db->prepare("
             SELECT COUNT(*) FROM customers c
             WHERE c.website_id = :wid
@@ -71,7 +72,7 @@ class CustomerService
               AND (c.email IS NULL OR c.email NOT LIKE 'lead_%@nutronyx.in')
               AND MAX(
                     COALESCE(c.total_orders, 0),
-                    (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone)))
+                    (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql})
                   ) >= :min_ord
         ");
         $repLiveStmt->execute([':wid' => $wid, ':min_ord' => $minRepeatOrders]);
@@ -266,10 +267,12 @@ class CustomerService
         }
 
         $offset = max(0, ($page - 1) * $perPage);
+        $phoneMatchSql = "(o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND (o.shipping_phone = c.phone OR REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND o.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
         $sql = "
             SELECT c.*,
-                (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone))) as live_orders_count,
-                (SELECT COALESCE(SUM(o.grand_total_amount), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND (o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND o.shipping_phone = c.phone))) as live_spent_amount
+                (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_orders_count,
+                (SELECT COALESCE(SUM(CASE WHEN o.payment_status IN ('PAID', 'PARTIALLY_REFUNDED') THEN o.grand_total_amount ELSE 0 END), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_paid_spent_amount,
+                (SELECT COALESCE(SUM(o.grand_total_amount), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_spent_amount
             FROM customers c
             WHERE {$whereClause}
             ORDER BY {$orderBy}
@@ -282,7 +285,8 @@ class CustomerService
         // Enhance rows with live order/spend totals, initials and tags array
         foreach ($rows as &$r) {
             $liveOrd = (int)($r['live_orders_count'] ?? 0);
-            $liveSpent = (int)($r['live_spent_amount'] ?? 0);
+            $livePaidSpent = (int)($r['live_paid_spent_amount'] ?? 0);
+            $liveSpent = $livePaidSpent > 0 ? $livePaidSpent : (int)($r['live_spent_amount'] ?? 0);
             if ($liveOrd > 0 || $liveSpent > 0) {
                 $r['total_orders'] = max((int)($r['total_orders'] ?? 0), $liveOrd);
                 $r['total_spent_amount'] = max((int)($r['total_spent_amount'] ?? 0), $liveSpent);
