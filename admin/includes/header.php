@@ -8,9 +8,13 @@ use Nutronyx\Services\NotificationService;
 // Mark notifications as read action
 if (isset($_GET['mark_notifications_read'])) {
     NotificationService::markAllRead();
-    $cleanUri = preg_replace('/[?&]mark_notifications_read=1/', '', $_SERVER['REQUEST_URI']);
-    header('Location: ' . ($cleanUri ?: 'dashboard.php'));
-    exit;
+    $cleanUri = preg_replace('/([?&])mark_notifications_read=1(&|$)/', '$1', $_SERVER['REQUEST_URI'] ?? '');
+    $cleanUri = rtrim((string)$cleanUri, '?&');
+    if (!headers_sent()) {
+        header('Location: ' . ($cleanUri ?: 'orders.php'));
+        exit;
+    }
+    echo '<script>if(window.history&&window.history.replaceState){window.history.replaceState(null,"",' . json_encode($cleanUri ?: 'orders.php') . ');}</script>';
 }
 
 $activeWebsite = Context::getWebsite();
@@ -113,14 +117,6 @@ if (!empty($currentUser['name'])) {
             <div id="userProfileDropdownMenu" style="display: none; position: absolute; right: 0; top: calc(100% + 12px); width: 220px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); z-index: 9999; padding: 6px 0; overflow: hidden;">
                 <div style="padding: 10px 14px; border-bottom: 1px solid #F3F4F6; font-size: 12px; color: #6B7280;">
                     Signed in as <strong style="color: #111827;"><?= htmlspecialchars($currentUser['email'] ?? 'nutronyx@gmail.com') ?></strong>
-                </div>
-
-                <div style="padding: 8px 14px; border-bottom: 1px solid #F3F4F6;">
-                    <label style="display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #9CA3AF; margin-bottom: 4px;">Store Context</label>
-                    <div style="font-size: 12px; font-weight: 600; color: #14221A; background: #FAF9F6; padding: 6px 10px; border-radius: 6px; border: 1px solid #E5E7EB; display: flex; align-items: center; gap: 6px;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: #166534; display: inline-block; flex-shrink: 0;"></span>
-                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= htmlspecialchars($activeWebsite['name']) ?></span>
-                    </div>
                 </div>
 
                 <a href="../track-order.php" target="_blank" style="display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 12.5px; color: #374151; text-decoration: none;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background='transparent'">
