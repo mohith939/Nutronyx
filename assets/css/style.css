@@ -1534,6 +1534,7 @@ button {
     height: auto;
     display: block;
     object-fit: contain;
+    filter: drop-shadow(0 14px 24px rgba(34, 24, 14, 0.14));
 }
 
 /* 5 Orbiting Natural Ingredients */
