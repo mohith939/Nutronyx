@@ -353,21 +353,26 @@ class CustomerService
         $decodedTags = json_decode($customer['tags'] ?? '[]', true);
         $customer['tags_array'] = is_array($decodedTags) ? $decodedTags : [];
 
-        // Linked Orders
+        // Linked Orders (normalized phone match identical to getCustomersAdvanced)
         $phoneClean = preg_replace('/[^0-9]/', '', $customer['phone'] ?? '');
+        $phoneTail = strlen($phoneClean) >= 10 ? substr($phoneClean, -10) : $phoneClean;
         $oStmt = $db->prepare("
             SELECT o.*, 
                    (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) as item_count
             FROM orders o
             WHERE o.website_id = :wid 
-              AND (o.customer_id = :cid OR o.shipping_phone = :phone OR o.shipping_phone = :phoneClean)
+              AND (
+                  o.customer_id = :cid
+                  OR (:phone != '' AND o.shipping_phone = :phone)
+                  OR (:phoneTail != '' AND REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') LIKE '%' || :phoneTail)
+              )
             ORDER BY o.created_at DESC
         ");
         $oStmt->execute([
             ':wid' => $wid,
             ':cid' => $customer['id'],
             ':phone' => $customer['phone'] ?? '',
-            ':phoneClean' => $phoneClean
+            ':phoneTail' => $phoneTail
         ]);
         $orders = $oStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -455,21 +460,27 @@ class CustomerService
             ];
         }
 
-        // Metrics
-        $totalOrders = max((int)$customer['total_orders'], count($orders));
-        $totalSpent = (int)$customer['total_spent_amount'];
-        if ($totalSpent === 0 && !empty($orders)) {
-            foreach ($orders as $o) {
-                if (in_array($o['payment_status'] ?? '', ['PAID', 'PARTIALLY_REFUNDED'], true)) {
-                    $totalSpent += (int)$o['grand_total_amount'];
-                }
+        // Metrics (excluding CANCELLED orders, matching getCustomersAdvanced & getCustomerKpis)
+        $activeOrders = array_values(array_filter($orders, function($o) {
+            return strtoupper((string)($o['order_status'] ?? '')) !== 'CANCELLED';
+        }));
+        $totalOrders = max((int)$customer['total_orders'], count($activeOrders));
+        $paidSpent = 0;
+        $allActiveSpent = 0;
+        foreach ($activeOrders as $o) {
+            $amt = (int)($o['grand_total_amount'] ?? 0);
+            $allActiveSpent += $amt;
+            if (in_array($o['payment_status'] ?? '', ['PAID', 'PARTIALLY_REFUNDED'], true)) {
+                $paidSpent += $amt;
             }
         }
+        $liveSpent = $paidSpent > 0 ? $paidSpent : $allActiveSpent;
+        $totalSpent = max((int)$customer['total_spent_amount'], $liveSpent);
         $aov = $totalOrders > 0 ? (int)round($totalSpent / $totalOrders) : 0;
 
         $lastOrderAt = $customer['last_order_at'];
-        if (empty($lastOrderAt) && !empty($orders)) {
-            $lastOrderAt = $orders[0]['created_at'];
+        if (empty($lastOrderAt) && !empty($activeOrders)) {
+            $lastOrderAt = $activeOrders[0]['created_at'];
         }
 
         $location = 'India';
