@@ -11,7 +11,7 @@ $canSwitchStores = Context::canSwitchStores();
 $currentUser = \Nutronyx\Services\AuthService::user();
 $currentUserRole = strtoupper($currentUser['role'] ?? 'STORE_MANAGER');
 $isSuperAdmin = ($currentUserRole === 'SUPER_ADMIN');
-$restrictedNavIds = ['shipping', 'payments', 'roles'];
+$restrictedNavIds = ['shipping', 'payments', 'roles', 'promotions', 'reviews'];
 
 $unreadInquiries = 0;
 try {
