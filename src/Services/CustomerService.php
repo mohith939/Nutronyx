@@ -280,6 +280,7 @@ class CustomerService
         $phoneMatchSql = "(o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND (o.shipping_phone = c.phone OR REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND o.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
         $sql = "
             SELECT c.*,
+                (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND {$phoneMatchSql}) as live_all_orders_count,
                 (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_orders_count,
                 (SELECT COALESCE(SUM(CASE WHEN o.payment_status IN ('PAID', 'PARTIALLY_REFUNDED') THEN o.grand_total_amount ELSE 0 END), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_paid_spent_amount,
                 (SELECT COALESCE(SUM(o.grand_total_amount), 0) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}) as live_spent_amount
@@ -294,12 +295,13 @@ class CustomerService
 
         // Enhance rows with live order/spend totals, initials and tags array
         foreach ($rows as &$r) {
+            $liveAllOrd = (int)($r['live_all_orders_count'] ?? 0);
             $liveOrd = (int)($r['live_orders_count'] ?? 0);
             $livePaidSpent = (int)($r['live_paid_spent_amount'] ?? 0);
             $liveSpent = $livePaidSpent > 0 ? $livePaidSpent : (int)($r['live_spent_amount'] ?? 0);
-            if ($liveOrd > 0 || $liveSpent > 0) {
-                $r['total_orders'] = max((int)($r['total_orders'] ?? 0), $liveOrd);
-                $r['total_spent_amount'] = max((int)($r['total_spent_amount'] ?? 0), $liveSpent);
+            if ($liveAllOrd > 0) {
+                $r['total_orders'] = $liveOrd;
+                $r['total_spent_amount'] = $liveSpent;
             }
             $r['initials'] = self::computeInitials($r['name'] ?? 'Customer');
             $decodedTags = json_decode($r['tags'] ?? '[]', true);
@@ -474,7 +476,7 @@ class CustomerService
         $activeOrders = array_values(array_filter($orders, function($o) {
             return strtoupper((string)($o['order_status'] ?? '')) !== 'CANCELLED';
         }));
-        $totalOrders = max((int)$customer['total_orders'], count($activeOrders));
+        $totalOrders = !empty($orders) ? count($activeOrders) : (int)$customer['total_orders'];
         $paidSpent = 0;
         $allActiveSpent = 0;
         foreach ($activeOrders as $o) {
@@ -485,7 +487,7 @@ class CustomerService
             }
         }
         $liveSpent = $paidSpent > 0 ? $paidSpent : $allActiveSpent;
-        $totalSpent = max((int)$customer['total_spent_amount'], $liveSpent);
+        $totalSpent = !empty($orders) ? $liveSpent : (int)$customer['total_spent_amount'];
         $aov = $totalOrders > 0 ? (int)round($totalSpent / $totalOrders) : 0;
 
         $lastOrderAt = $customer['last_order_at'];

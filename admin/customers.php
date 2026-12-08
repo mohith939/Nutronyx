@@ -825,8 +825,8 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                 </div>
                             </div>
 
-                            <!-- 2-Column Split: Addresses & Notes -->
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                            <!-- Addresses -->
+                            <div style="margin-bottom: 16px;">
                                 <!-- Addresses Subcard -->
                                 <div class="cust-subcard" style="margin-bottom: 0;">
                                     <div class="cust-subcard-header">
