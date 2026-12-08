@@ -639,71 +639,62 @@ function initShopExperienceMotion(prefersReducedMotion) {
                 );
         }
 
-        // Carousel Logic for Review Cards
+        // Paginated Carousel Logic for Review Cards (6 per page on desktop, 1 on mobile)
         const rCards = Array.from(reviewsStage.querySelectorAll(".shop-review-card"));
-        const rDots = Array.from(reviewsStage.querySelectorAll(".shop-reviews-dots .r-dot"));
+        const dotsWrap = reviewsStage.querySelector(".shop-reviews-dots");
         const btnPrev = reviewsStage.querySelector(".btn-review-prev");
         const btnNext = reviewsStage.querySelector(".btn-review-next");
 
-        let activeIndex = 1; // Start with Ananya R. in center
+        let currentPage = 0;
 
-        function setFeaturedReview(newIdx) {
-            const total = rCards.length;
-            activeIndex = (newIdx + total) % total;
+        function getPerPage() {
+            return window.innerWidth <= 980 ? 1 : 6;
+        }
+
+        function renderReviewsPage(pageIdx) {
+            if (!rCards.length) return;
+            const perPage = getPerPage();
+            const totalPages = Math.max(1, Math.ceil(rCards.length / perPage));
+            currentPage = ((pageIdx % totalPages) + totalPages) % totalPages;
+
+            const start = currentPage * perPage;
+            const end = start + perPage;
 
             rCards.forEach((c, idx) => {
-                if (idx === activeIndex) {
-                    c.classList.add("is-featured");
-                    if (window.innerWidth <= 980) {
-                        c.style.display = "flex";
-                    }
+                c.classList.remove("is-featured");
+                if (idx >= start && idx < end) {
+                    c.style.display = "flex";
                 } else {
-                    c.classList.remove("is-featured");
-                    if (window.innerWidth <= 980) {
-                        c.style.display = "none";
-                    }
+                    c.style.display = "none";
                 }
             });
 
-            rDots.forEach((d, idx) => {
-                if (idx === activeIndex) {
-                    d.classList.add("active");
-                } else {
-                    d.classList.remove("active");
+            if (dotsWrap) {
+                dotsWrap.innerHTML = "";
+                for (let p = 0; p < totalPages; p++) {
+                    const dot = document.createElement("span");
+                    dot.className = "r-dot" + (p === currentPage ? " active" : "");
+                    dot.setAttribute("data-page", String(p));
+                    dot.setAttribute("title", "Page " + (p + 1));
+                    dot.addEventListener("click", () => renderReviewsPage(p));
+                    dotsWrap.appendChild(dot);
                 }
-            });
+            }
+
+            if (btnPrev) btnPrev.style.visibility = totalPages > 1 ? "visible" : "hidden";
+            if (btnNext) btnNext.style.visibility = totalPages > 1 ? "visible" : "hidden";
         }
 
         if (btnPrev) {
-            btnPrev.addEventListener("click", () => {
-                setFeaturedReview(activeIndex - 1);
-            });
+            btnPrev.addEventListener("click", () => renderReviewsPage(currentPage - 1));
         }
 
         if (btnNext) {
-            btnNext.addEventListener("click", () => {
-                setFeaturedReview(activeIndex + 1);
-            });
+            btnNext.addEventListener("click", () => renderReviewsPage(currentPage + 1));
         }
 
-        rDots.forEach((dot) => {
-            dot.addEventListener("click", () => {
-                const idx = parseInt(dot.getAttribute("data-index"), 10);
-                if (!isNaN(idx)) setFeaturedReview(idx);
-            });
-        });
-
-        rCards.forEach((card, idx) => {
-            card.addEventListener("click", () => {
-                setFeaturedReview(idx);
-            });
-        });
-
-        // Initialize state for current window width
-        setFeaturedReview(1);
-        window.addEventListener("resize", () => {
-            setFeaturedReview(activeIndex);
-        });
+        renderReviewsPage(0);
+        window.addEventListener("resize", () => renderReviewsPage(currentPage));
     }
 }
 

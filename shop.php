@@ -33,9 +33,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Fetch approved reviews for the storefront
-$storeReviews = ReviewService::getApprovedReviewsForProduct('prod_abc_powder', 6);
+$storeReviews = ReviewService::getApprovedReviewsForProduct('prod_abc_powder', 50);
 if (count($storeReviews) < 3) {
-    $storeReviews = ReviewService::getApprovedReviewsForProduct('all', 6);
+    $storeReviews = ReviewService::getApprovedReviewsForProduct('all', 50);
 }
 $ratingStats = ReviewService::getProductRatingStats('prod_abc_powder');
 $flagshipReviewCount = (int)($ratingStats['count'] ?? 0);

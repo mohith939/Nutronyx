@@ -39,9 +39,9 @@ $defaultVariantKey = isset($flagshipVariants['var_abc_250g']) ? 'var_abc_250g' :
 $defaultVariantPrice = isset($flagshipVariants[$defaultVariantKey]) ? (int)round(($flagshipVariants[$defaultVariantKey]['sale_price_amount'] ?? 29900) / 100) : 299;
 
 // Fetch approved customer reviews for the community section
-$homeReviews = ReviewService::getApprovedReviewsForProduct('prod_abc_powder', 10);
+$homeReviews = ReviewService::getApprovedReviewsForProduct('prod_abc_powder', 50);
 if (count($homeReviews) < 3) {
-    $homeReviews = ReviewService::getApprovedReviewsForProduct('all', 10);
+    $homeReviews = ReviewService::getApprovedReviewsForProduct('all', 50);
 }
 $homeRatingStats = ReviewService::getProductRatingStats('prod_abc_powder');
 $homeAvgRating = !empty($homeRatingStats['count']) && !empty($homeRatingStats['average']) ? number_format((float)$homeRatingStats['average'], 1) : '5.0';
