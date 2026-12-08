@@ -955,29 +955,26 @@ foreach ($allRoles as $r) {
             -webkit-user-select: none;
         }
         .gov-lock-screen-overlay {
-            position: fixed;
+            position: absolute;
             inset: 0;
-            z-index: 99999;
+            z-index: 40;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
-            background: rgba(243, 244, 246, 0.45);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            padding: 24px;
+            background: rgba(249, 250, 251, 0.65);
+            padding: 90px 24px 24px;
         }
         .gov-lock-card {
             background: #FFFFFF;
             border: 1px solid #E5E7EB;
             border-radius: 20px;
             padding: 40px 36px;
-            max-width: 480px;
+            max-width: 460px;
             width: 100%;
             text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.18);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.16);
             position: relative;
-            z-index: 100000;
-            animation: govLockPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 41;
         }
         @keyframes govLockPop {
             0% { opacity: 0; transform: scale(0.95) translateY(10px); }

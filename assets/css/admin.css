@@ -4723,3 +4723,73 @@ textarea.form-control {
     color: #9CA3AF;
     margin-top: 2px;
 }
+
+/* ==========================================================================
+   RESTRICTED ACCESS LOCK OVERLAY (Store Manager Lock Screen)
+   ========================================================================== */
+.gov-content-locked {
+    filter: blur(5px);
+    opacity: 0.35;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.gov-lock-screen-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    background: rgba(249, 250, 251, 0.65);
+    padding: 90px 24px 24px;
+}
+.gov-lock-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 20px;
+    padding: 40px 36px;
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.16);
+    position: relative;
+    z-index: 41;
+}
+.gov-lock-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #FEF3C7;
+    color: #D97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.18);
+}
+.gov-lock-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #B45309;
+    background: #FEF3C7;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    margin-bottom: 12px;
+}
+.gov-lock-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 8px;
+}
+.gov-lock-desc {
+    font-size: 13.5px;
+    color: #4B5563;
+    line-height: 1.55;
+    margin: 0 0 22px;
+}
