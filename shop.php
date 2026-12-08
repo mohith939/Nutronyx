@@ -478,9 +478,6 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                                     <div class="product-card-body">
                                         <div class="product-card-meta">
                                             <span class="product-card-cat"><?= htmlspecialchars($cProduct['category_name'] ?: 'Daily Wellness') ?></span>
-                                            <?php if (!empty($cProduct['primary_sku'])): ?>
-                                                <span class="product-card-sku" id="sku-badge-<?= $cProdId ?>"><?= htmlspecialchars($firstVar['sku'] ?? $cProduct['primary_sku']) ?></span>
-                                            <?php endif; ?>
                                         </div>
 
                                         <h3 class="product-card-name"><?= htmlspecialchars($cProduct['title']) ?></h3>
@@ -488,8 +485,8 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
 
                                         <!-- SKU / Size Selection Pills -->
                                         <?php if (!empty($cProduct['variants']) && count($cProduct['variants']) > 1): ?>
-                                            <div class="product-sku-picker" aria-label="Select Size / SKU">
-                                                <span class="sku-picker-label">Select SKU / Size:</span>
+                                            <div class="product-sku-picker" aria-label="Select Size">
+                                                <span class="sku-picker-label">Select Size:</span>
                                                 <div class="sku-pills-wrap">
                                                     <?php foreach ($cProduct['variants'] as $vIdx => $vr): ?>
                                                         <?php
