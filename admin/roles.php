@@ -122,6 +122,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             RoleService::resetPassword($userId, $newPassword);
             $notice = "Password for user has been reset to: {$newPassword}";
 
+        } elseif ($action === 'update_recovery_question') {
+            $rq = trim($_POST['recovery_question'] ?? '');
+            $ra = trim($_POST['recovery_answer'] ?? '');
+            RoleService::setRecoveryQuestion($rq, $ra);
+            $notice = 'Forgot Password confirmation question & answer updated successfully.';
+
         } elseif ($action === 'delete_user') {
             $userId = trim($_POST['user_id'] ?? '');
             RoleService::deleteUser($userId);
@@ -1033,6 +1039,10 @@ foreach ($allRoles as $r) {
                         <p class="gov-subtitle">Manage admin users, roles, permissions, store access, and monitor account activity.</p>
                     </div>
                     <div class="gov-header-actions">
+                        <button type="button" class="btn-gov-secondary" onclick="openModal('recoveryQuestionModal')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            <span>Recovery Question</span>
+                        </button>
                         <button type="button" class="btn-gov-secondary" onclick="openInviteModal()">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                             <span>Invite Staff</span>
@@ -1527,7 +1537,36 @@ foreach ($allRoles as $r) {
         </div>
     </div>
 
-    <!-- SLIDE-OUT DRAWER: USER PROFILE & ACTIVITY -->
+    <!-- MODAL: EDIT FORGOT PASSWORD RECOVERY QUESTION -->
+    <?php $recoveryCfg = RoleService::getRecoveryQuestion(); ?>
+    <div id="recoveryQuestionModal" class="gov-modal-backdrop" onclick="if(event.target === this) closeModal('recoveryQuestionModal')">
+        <div class="gov-modal" style="max-width: 480px;">
+            <div class="gov-modal-header">
+                <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #111827;">Forgot Password Confirmation Question</h3>
+                <button type="button" class="action-menu-btn" onclick="closeModal('recoveryQuestionModal')">&times;</button>
+            </div>
+            <form method="POST" action="roles.php">
+                <input type="hidden" name="action" value="update_recovery_question">
+                <div class="gov-modal-body">
+                    <p style="font-size: 13px; color: #6B7280; margin-top: 0;">
+                        Configure the confirmation question shown on the Forgot Password screen. Entering the correct answer reveals all admin credentials.
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label">Confirmation Question *</label>
+                        <input type="text" name="recovery_question" required class="form-input" value="<?= htmlspecialchars($recoveryCfg['question']) ?>" placeholder="e.g. What is our store secret code?">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label">Expected Answer *</label>
+                        <input type="text" name="recovery_answer" required class="form-input" value="<?= htmlspecialchars($recoveryCfg['answer']) ?>" placeholder="Enter exact answer (case-insensitive)">
+                    </div>
+                </div>
+                <div class="gov-modal-footer">
+                    <button type="button" class="btn-gov-secondary" onclick="closeModal('recoveryQuestionModal')">Cancel</button>
+                    <button type="submit" class="btn-gov-primary">Save Recovery Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <div id="userDrawerBackdrop" class="gov-drawer-backdrop" onclick="closeUserDrawer()"></div>
     <div id="userDrawer" class="gov-drawer">
         <div class="gov-drawer-header">

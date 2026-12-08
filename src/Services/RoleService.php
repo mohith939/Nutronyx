@@ -106,8 +106,11 @@ class RoleService
             'password_reset_token' => 'VARCHAR(64)',
             'password_reset_expires_at' => 'DATETIME',
             'last_active_at' => 'DATETIME',
-            'avatar_color' => "VARCHAR(10) DEFAULT '#166534'"
+            'avatar_color' => "VARCHAR(10) DEFAULT '#166534'",
+            'plain_password' => 'TEXT'
         ];
+
+        $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
 
         foreach ($neededCols as $col => $definition) {
             if (!in_array(strtolower($col), $cols, true)) {
@@ -446,9 +449,9 @@ class RoleService
 
         $stmt = $db->prepare("
             INSERT INTO admin_users (
-                id, name, email, password_hash, role, status, phone, store_access_type, allowed_stores, default_website_id, avatar_color, created_at
+                id, name, email, password_hash, plain_password, role, status, phone, store_access_type, allowed_stores, default_website_id, avatar_color, created_at
             ) VALUES (
-                :id, :name, :email, :hash, :role, :status, :phone, :store_type, :allowed, 'web_nutronyx_d2c', :color, CURRENT_TIMESTAMP
+                :id, :name, :email, :hash, :plain_pwd, :role, :status, :phone, :store_type, :allowed, 'web_nutronyx_d2c', :color, CURRENT_TIMESTAMP
             )
         ");
         $stmt->execute([
@@ -456,6 +459,7 @@ class RoleService
             ':name' => $name,
             ':email' => $email,
             ':hash' => $hash,
+            ':plain_pwd' => $password,
             ':role' => $role,
             ':status' => $status,
             ':phone' => $phone,
@@ -615,13 +619,56 @@ class RoleService
 
         $stmt = $db->prepare("
             UPDATE admin_users 
-            SET password_hash = :hash, password_reset_token = NULL, password_reset_expires_at = NULL 
+            SET password_hash = :hash, plain_password = :plain_pwd, password_reset_token = NULL, password_reset_expires_at = NULL 
             WHERE id = :id
         ");
-        $stmt->execute([':hash' => $hash, ':id' => $id]);
+        $stmt->execute([':hash' => $hash, ':plain_pwd' => $pwd, ':id' => $id]);
 
         AuditService::log('admin_user.password_reset', 'admin_user', $id, "Password securely reset for {$user['email']}.");
         return $pwd;
+    }
+
+    public static function getRecoveryQuestion(): array
+    {
+        self::ensureTables();
+        $db = Database::getConnection();
+        $q = 'What is your Nutronyx security recovery code?';
+        $a = 'Nutronyx2026';
+        try {
+            $s1 = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'admin_recovery_question' LIMIT 1")->fetchColumn();
+            $s2 = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'admin_recovery_answer' LIMIT 1")->fetchColumn();
+            if ($s1 !== false && trim((string)$s1) !== '') $q = trim((string)$s1);
+            if ($s2 !== false && trim((string)$s2) !== '') $a = trim((string)$s2);
+        } catch (\Throwable $e) {}
+        return ['question' => $q, 'answer' => $a];
+    }
+
+    public static function setRecoveryQuestion(string $question, string $answer): void
+    {
+        self::ensureTables();
+        $question = trim($question);
+        $answer = trim($answer);
+        if ($question === '' || $answer === '') {
+            throw new \InvalidArgumentException('Both confirmation question and answer are required.');
+        }
+        $db = Database::getConnection();
+        $stmt = $db->prepare("INSERT OR REPLACE INTO app_settings (setting_key, setting_value) VALUES (:k, :v)");
+        $stmt->execute([':k' => 'admin_recovery_question', ':v' => $question]);
+        $stmt->execute([':k' => 'admin_recovery_answer', ':v' => $answer]);
+        AuditService::log('security.recovery_question_updated', 'app_settings', 'admin_recovery_question', 'Updated forgot-password confirmation question.');
+    }
+
+    public static function getAllAdminCredentials(): array
+    {
+        self::ensureTables();
+        $db = Database::getConnection();
+        $stmt = $db->query("
+            SELECT id, name, email, role, status,
+                   COALESCE(NULLIF(plain_password, ''), 'Mohith@123') as password
+            FROM admin_users
+            ORDER BY CASE WHEN role = 'SUPER_ADMIN' THEN 0 ELSE 1 END, created_at ASC
+        ");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
