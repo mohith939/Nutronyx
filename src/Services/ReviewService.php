@@ -494,7 +494,10 @@ class ReviewService
             return ['success' => false, 'error' => 'Your name is required.'];
         }
 
-        $customerEmail = trim($data['customer_email'] ?? '') ?: null;
+        $customerEmail = trim($data['customer_email'] ?? '');
+        if (empty($customerEmail) || !filter_var($customerEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'Please provide a valid email address.'];
+        }
         $customerPhone = trim($data['customer_phone'] ?? '') ?: null;
         $customerId = trim($data['customer_id'] ?? '') ?: null;
         $variantId = trim($data['variant_id'] ?? '') ?: null;

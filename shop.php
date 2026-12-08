@@ -761,8 +761,8 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                             <input type="text" id="reviewName" name="customer_name" required placeholder="Enter your name" class="review-form-input">
                         </div>
                         <div class="review-form-group">
-                            <label for="reviewEmail" class="review-form-label">Email Address (Optional)</label>
-                            <input type="email" id="reviewEmail" name="customer_email" placeholder="Enter your email address" class="review-form-input">
+                            <label for="reviewEmail" class="review-form-label">Email Address <span class="required">*</span></label>
+                            <input type="email" id="reviewEmail" name="customer_email" required placeholder="Enter your email address" class="review-form-input">
                         </div>
                     </div>
 
