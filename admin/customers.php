@@ -829,33 +829,6 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                         <?php endif; ?>
                                     </div>
                                 </div>
-
-                                <!-- Internal Notes Subcard -->
-                                <div class="cust-subcard" style="margin-bottom: 0;">
-                                    <div class="cust-subcard-header">
-                                        <h4 class="cust-subcard-title">
-                                            <span>Internal Notes</span>
-                                            <span style="font-size: 11px; font-weight: 600; color: #6B7280;">(<?= count($notes) ?>)</span>
-                                        </h4>
-                                        <button type="button" class="cust-subcard-btn" onclick="openAddNoteModal(currentActiveCustomerId)">
-                                            <span>+ Add</span>
-                                        </button>
-                                    </div>
-                                    <div id="cpOverviewNotesSnippet" style="font-size: 12.5px; line-height: 1.45; color: #374151;">
-                                        <?php if (!empty($notes)): ?>
-                                            <?php foreach (array_slice($notes, 0, 2) as $nt): ?>
-                                                <div style="margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #F3F4F6;">
-                                                    <div><?= htmlspecialchars($nt['note']) ?></div>
-                                                    <div style="font-size: 11px; color: #9CA3AF; margin-top: 2px;">
-                                                        <?= htmlspecialchars($nt['author_name'] ?? 'Staff') ?> &bull; <?= date('M d, Y', strtotime($nt['created_at'])) ?>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        <?php else: ?>
-                                            <span style="color: #9CA3AF;">No internal notes logged.</span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -1404,24 +1377,26 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                     }
                     document.getElementById('cpOverviewAddressSnippet').innerHTML = addrSnippet;
 
-                    // Overview Notes Snippet
-                    let notesSnippet = '';
-                    if (notes.length === 0) {
-                        notesSnippet = '<span style="color: #9CA3AF;">No internal notes logged.</span>';
-                    } else {
-                        notes.slice(0, 2).forEach(nt => {
-                            const noteDate = new Date(nt.created_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
-                            notesSnippet += `
-                                <div style="margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #F3F4F6;">
-                                    <div>${escapeHtml(nt.note)}</div>
-                                    <div style="font-size: 11px; color: #9CA3AF; margin-top: 2px;">
-                                        ${escapeHtml(nt.author_name || 'Staff')} &bull; ${escapeHtml(noteDate)}
+                    const notesSnippetEl = document.getElementById('cpOverviewNotesSnippet');
+                    if (notesSnippetEl) {
+                        let notesSnippet = '';
+                        if (notes.length === 0) {
+                            notesSnippet = '<span style="color: #9CA3AF;">No internal notes logged.</span>';
+                        } else {
+                            notes.slice(0, 2).forEach(nt => {
+                                const noteDate = new Date(nt.created_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+                                notesSnippet += `
+                                    <div style="margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #F3F4F6;">
+                                        <div>${escapeHtml(nt.note)}</div>
+                                        <div style="font-size: 11px; color: #9CA3AF; margin-top: 2px;">
+                                            ${escapeHtml(nt.author_name || 'Staff')} &bull; ${escapeHtml(noteDate)}
+                                        </div>
                                     </div>
-                                </div>
-                            `;
-                        });
+                                `;
+                            });
+                        }
+                        notesSnippetEl.innerHTML = notesSnippet;
                     }
-                    document.getElementById('cpOverviewNotesSnippet').innerHTML = notesSnippet;
 
                     // Update hidden Customer IDs for inline forms
                     if (document.getElementById('cpAddNoteHiddenCustomerId')) {
