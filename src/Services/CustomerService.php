@@ -197,7 +197,9 @@ class CustomerService
         ?string $cohort = null,
         ?string $sort = null,
         int $page = 1,
-        int $perPage = 10
+        int $perPage = 10,
+        ?string $dateFrom = null,
+        ?string $dateTo = null
     ): array {
         $db = Database::getConnection();
         $wid = Context::getWebsiteId();
@@ -235,6 +237,14 @@ class CustomerService
             } elseif ($dateRange === 'this_year' || $dateRange === 'This Year') {
                 $where[] = "created_at >= datetime('now', 'start of year')";
             }
+        }
+        if (!empty($dateFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($dateFrom))) {
+            $where[] = "created_at >= :date_from";
+            $params[':date_from'] = trim($dateFrom) . ' 00:00:00';
+        }
+        if (!empty($dateTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($dateTo))) {
+            $where[] = "created_at <= :date_to";
+            $params[':date_to'] = trim($dateTo) . ' 23:59:59';
         }
 
         if (!empty($cohort)) {
