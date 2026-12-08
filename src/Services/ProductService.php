@@ -268,6 +268,22 @@ class ProductService
         $vStmt->execute([':pid' => $id, ':wid' => $websiteId]);
         $prod['variants'] = $vStmt->fetchAll();
 
+        if ($visibleStorefrontOnly && empty($prod['variants'])) {
+            $fallbackSql = "
+                SELECT pv.*, 
+                       COALESCE(inv.quantity_on_hand, 0) as quantity_on_hand, 
+                       COALESCE(inv.quantity_reserved, 0) as quantity_reserved, 
+                       COALESCE(inv.low_stock_threshold, 10) as low_stock_threshold
+                FROM product_variants pv
+                LEFT JOIN inventory_stocks inv ON inv.variant_id = pv.id
+                WHERE pv.product_id = :pid AND pv.website_id = :wid
+                ORDER BY pv.price_amount ASC
+            ";
+            $fbStmt = $db->prepare($fallbackSql);
+            $fbStmt->execute([':pid' => $id, ':wid' => $websiteId]);
+            $prod['variants'] = $fbStmt->fetchAll();
+        }
+
         $gallery = [];
         if (!empty($prod['gallery_json'])) {
             $decoded = json_decode((string)$prod['gallery_json'], true);
@@ -603,12 +619,14 @@ class ProductService
 
                 if ($vId && isset($existingVarMap[$vId])) {
                     // Update existing variant
+                    $visVal = isset($data['is_visible_storefront']) ? (int)$data['is_visible_storefront'] : 1;
                     $uStmt = $db->prepare("
                         UPDATE product_variants SET
                             title = :title,
                             sku = :sku,
                             price_amount = :price,
-                            compare_at_amount = :comp
+                            compare_at_amount = :comp,
+                            is_visible = CASE WHEN :vis = 1 THEN 1 ELSE is_visible END
                         WHERE id = :id AND website_id = :wid
                     ");
                     $uStmt->execute([
@@ -616,6 +634,7 @@ class ProductService
                         ':sku' => $vSku,
                         ':price' => $vPrice,
                         ':comp' => $vCompareAt,
+                        ':vis' => $visVal,
                         ':id' => $vId,
                         ':wid' => $websiteId
                     ]);
