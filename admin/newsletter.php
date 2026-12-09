@@ -250,7 +250,17 @@ $subscribers = $listStmt->fetchAll(PDO::FETCH_ASSOC);
                                             </span>
                                         </td>
                                         <td style="font-size: 12.5px; color: #4B5563;">
-                                            <?= !empty($sub['created_at']) ? date('d M Y, h:i A', strtotime((string)$sub['created_at'])) : '—' ?>
+                                            <?php
+                                            if (!empty($sub['created_at'])) {
+                                                try {
+                                                    echo (new \DateTimeImmutable((string)$sub['created_at'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Asia/Kolkata'))->format('d M Y, h:i A');
+                                                } catch (\Throwable $e) {
+                                                    echo date('d M Y, h:i A', strtotime((string)$sub['created_at']));
+                                                }
+                                            } else {
+                                                echo '—';
+                                            }
+                                            ?>
                                         </td>
                                         <td>
                                             <span style="font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: <?= $st === 'NEW' ? '#FEF3C7' : '#ECFDF5' ?>; color: <?= $st === 'NEW' ? '#92400E' : '#166534' ?>;">

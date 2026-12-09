@@ -751,8 +751,16 @@ function getInquiryPageUrl(array $overrides = []): string {
                                 <?php foreach ($inquiries as $inq): 
                                     $isPartner = ($inq['type'] === 'PARTNERSHIP');
                                     $isWelcome = ($inq['type'] === 'WELCOME_OFFER');
-                                    $datePart = date('d M Y', strtotime($inq['created_at']));
-                                    $timePart = date('h:i A', strtotime($inq['created_at']));
+                                    try {
+                                        $dtIst = (new \DateTimeImmutable((string)$inq['created_at'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Asia/Kolkata'));
+                                        $datePart = $dtIst->format('d M Y');
+                                        $timePart = $dtIst->format('h:i A');
+                                        $inq['created_at_ist'] = $dtIst->format('d M Y, h:i A') . ' IST';
+                                    } catch (\Throwable $e) {
+                                        $datePart = date('d M Y', strtotime((string)$inq['created_at']));
+                                        $timePart = date('h:i A', strtotime((string)$inq['created_at']));
+                                        $inq['created_at_ist'] = (string)$inq['created_at'];
+                                    }
                                     $st = strtoupper($inq['status'] ?? 'NEW');
                                 ?>
                                     <tr>
@@ -1008,7 +1016,7 @@ function getInquiryPageUrl(array $overrides = []): string {
 
     function openDetailModal(inq) {
         document.getElementById('modalTitle').textContent = inq.type === 'PARTNERSHIP' ? 'Partnership Application' : 'Contact Message';
-        document.getElementById('modalSubtitle').textContent = 'ID: ' + inq.id + ' • ' + inq.created_at;
+        document.getElementById('modalSubtitle').textContent = 'ID: ' + inq.id + ' • ' + (inq.created_at_ist || inq.created_at);
         document.getElementById('modalName').textContent = inq.name || '-';
         document.getElementById('modalType').textContent = inq.type || 'CONTACT';
         
