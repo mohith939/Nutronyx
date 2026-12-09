@@ -114,13 +114,15 @@ class EmailNotificationService
             $encodedSubject = $cleanSubject;
         }
 
-        $eol = "\n";
+        $eol = "\r\n";
         $msgId = '<' . bin2hex(random_bytes(8)) . '.' . time() . '@nutronyx.in>';
         $mailHeaders = [
             "From: {$fromName} <{$fromEmail}>",
             "Reply-To: {$replyTo}",
             "MIME-Version: 1.0",
-            "Content-Type: multipart/alternative; boundary=\"{$boundary}\""
+            "Content-Type: multipart/alternative; boundary=\"{$boundary}\"",
+            "X-Mailer: Nutronyx Engine/2.0",
+            "X-Nutronyx-Alert: Storefront Customer Activity"
         ];
         $smtpHeaders = array_merge([
             "Date: " . date('r'),
@@ -130,12 +132,12 @@ class EmailNotificationService
         $body = "--{$boundary}{$eol}";
         $body .= "Content-Type: text/plain; charset=UTF-8{$eol}";
         $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= str_replace("\r\n", "\n", $plainTextBody) . "{$eol}{$eol}";
+        $body .= str_replace("\n", $eol, str_replace("\r\n", "\n", $plainTextBody)) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}{$eol}";
         $body .= "Content-Type: text/html; charset=UTF-8{$eol}";
         $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= str_replace("\r\n", "\n", $htmlBody) . "{$eol}{$eol}";
+        $body .= str_replace("\n", $eol, str_replace("\r\n", "\n", $htmlBody)) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}--";
 
@@ -150,11 +152,11 @@ class EmailNotificationService
             self::logAttempt($to, $cleanSubject, 'smtp', false, $smtpErr);
         }
 
-        // 2. Fallback to PHP mail() with clean minimal headers and -f envelope sender
+        // 2. Dispatch via PHP mail() matching working Dec 3 configuration (\r\n headers/body, no -f flag first)
         $headerStr = implode($eol, $mailHeaders);
-        $sent = @mail($to, $encodedSubject, $body, $headerStr, '-f' . $fromEmail);
+        $sent = @mail($to, $encodedSubject, $body, $headerStr);
         if (!$sent) {
-            $sent = @mail($to, $encodedSubject, $body, $headerStr);
+            $sent = @mail($to, $encodedSubject, $body, $headerStr, '-f' . $fromEmail);
         }
         if (!$sent) {
             $lastErr = error_get_last();
