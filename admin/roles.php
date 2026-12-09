@@ -141,9 +141,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
                     '<p>This is a live test email from your Nutronyx Admin Portal confirming SMTP delivery to <strong>support@nutronyx.in</strong>.</p>',
                     'This is a live test email from your Nutronyx Admin Portal confirming SMTP delivery to support@nutronyx.in.'
                 );
-                $notice = $ok
-                    ? 'SMTP settings saved and test email sent to support@nutronyx.in!'
-                    : 'SMTP settings saved, but test email delivery failed. Check Email Logs inside SMTP Settings.';
+                if ($ok) {
+                    $notice = 'SMTP settings saved and test email sent to support@nutronyx.in!';
+                } else {
+                    $latest = \Nutronyx\Services\EmailNotificationService::getRecentLogs(1)[0] ?? [];
+                    $errDetail = !empty($latest['error_message']) ? (' Reason: ' . $latest['error_message']) : '';
+                    $error = 'SMTP settings saved, but test email failed.' . $errDetail;
+                }
             } else {
                 $notice = 'SMTP settings saved successfully.';
             }

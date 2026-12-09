@@ -227,7 +227,10 @@ class EmailNotificationService
             return false;
         }
         if ($port === 587) {
-            if (!$cmd('STARTTLS', 220) || !@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            $cryptoMethod = defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')
+                ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)
+                : STREAM_CRYPTO_METHOD_TLS_CLIENT;
+            if (!$cmd('STARTTLS', 220) || !@stream_socket_enable_crypto($fp, true, $cryptoMethod)) {
                 $errorOut = "STARTTLS failed: {$lastResp}";
                 fclose($fp);
                 return false;
