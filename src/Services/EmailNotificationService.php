@@ -116,15 +116,16 @@ class EmailNotificationService
 
         $eol = "\n";
         $msgId = '<' . bin2hex(random_bytes(8)) . '.' . time() . '@nutronyx.in>';
-        $headers = [
-            "Date: " . date('r'),
-            "Message-ID: {$msgId}",
+        $mailHeaders = [
             "From: {$fromName} <{$fromEmail}>",
             "Reply-To: {$replyTo}",
             "MIME-Version: 1.0",
-            "Content-Type: multipart/alternative; boundary=\"{$boundary}\"",
-            "X-Mailer: Nutronyx Engine/2.0"
+            "Content-Type: multipart/alternative; boundary=\"{$boundary}\""
         ];
+        $smtpHeaders = array_merge([
+            "Date: " . date('r'),
+            "Message-ID: {$msgId}",
+        ], $mailHeaders);
 
         $body = "--{$boundary}{$eol}";
         $body .= "Content-Type: text/plain; charset=UTF-8{$eol}";
@@ -142,15 +143,15 @@ class EmailNotificationService
         $smtp = self::getSmtpConfig();
         $smtpErr = '';
         if ($smtp['host'] !== '' && $smtp['user'] !== '' && $smtp['pass'] !== '') {
-            if (self::sendViaSmtp($smtp['host'], (int)$smtp['port'], $smtp['user'], $smtp['pass'], $fromEmail, $to, $encodedSubject, $headers, $body, $smtpErr)) {
+            if (self::sendViaSmtp($smtp['host'], (int)$smtp['port'], $smtp['user'], $smtp['pass'], $fromEmail, $to, $encodedSubject, $smtpHeaders, $body, $smtpErr)) {
                 self::logAttempt($to, $cleanSubject, 'smtp', true);
                 return true;
             }
             self::logAttempt($to, $cleanSubject, 'smtp', false, $smtpErr);
         }
 
-        // 2. Fallback to PHP mail() with explicit -f envelope sender
-        $headerStr = implode($eol, $headers);
+        // 2. Fallback to PHP mail() with clean minimal headers and -f envelope sender
+        $headerStr = implode($eol, $mailHeaders);
         $sent = @mail($to, $encodedSubject, $body, $headerStr, '-f' . $fromEmail);
         if (!$sent) {
             $sent = @mail($to, $encodedSubject, $body, $headerStr);

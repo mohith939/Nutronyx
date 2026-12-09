@@ -1570,25 +1570,31 @@ document.addEventListener("DOMContentLoaded", () => {
             )
             .fromTo(".footer-middle-tier",
                 { y: 20, opacity: 0 },
-                { y: 0, opacity: 1, duration: 0.55, ease: "power2.out" },
+                { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
                 "-=0.2"
-            )
-            .fromTo([".footer-banner-img", ".footer-branch-overlay"],
+            );
+
+        const footerDecoTargets = [".footer-banner-img", ".footer-branch-overlay"].filter(sel => document.querySelector(sel));
+        if (footerDecoTargets.length > 0) {
+            footerTimeline.fromTo(footerDecoTargets,
                 { y: 35, opacity: 0 },
                 { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" },
                 "-=0.3"
             );
+        }
 
-        // Continuous organic waving / swaying breeze animation for background leaves (runs without moving cursor)
-        gsap.to(".branch-top-img", {
-            rotation: 4,
-            x: 5,
-            y: 4,
-            duration: 3.8,
-            repeat: -1,
-            yoyo: true,
-            ease: "sine.inOut"
-        });
+        // Continuous organic waving / swaying breeze animation for background leaves (if present)
+        if (document.querySelector(".branch-top-img")) {
+            gsap.to(".branch-top-img", {
+                rotation: 4,
+                x: 5,
+                y: 4,
+                duration: 3.8,
+                repeat: -1,
+                yoyo: true,
+                ease: "sine.inOut"
+            });
+        }
 
         // Explicit tap / click handler for Finstics digital experience badge
         const finsticsBadge = footerSection.querySelector(".finstics-box-link");
