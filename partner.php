@@ -915,10 +915,10 @@ $currentPage = 'partner';
                         </div>
                         <h3 class="success-title">Application Successfully Received</h3>
                         <p class="success-desc" id="partnerSuccessDesc">
-                            Thank you. Your partnership proposal has been submitted to the Nutronyx Strategic Alliances team and our leadership has been alerted via email.
+                            Thank you for your interest in partnering with NUTRONYX. We have successfully received your application. Our team will review your details and get in touch with you within 24–48 hours.
                         </p>
                         <div class="success-actions">
-                            <button type="button" id="partnerResetBtn" class="btn-partner-another">Submit Another Application</button>
+                            <button type="button" id="partnerResetBtn" class="btn-partner-another">SUBMIT ANOTHER APPLICATION</button>
                         </div>
                     </div>
                 </div>

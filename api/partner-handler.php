@@ -170,7 +170,7 @@ $_SESSION['nutronyx_csrf_token'] = bin2hex(random_bytes(16));
 
 sendPartnerResponse(
     true,
-    "Thank you, {$fullName}. Your partnership application has been submitted to the Nutronyx Strategic Alliances team. We will review your proposal and get in touch within 24 to 48 hours.",
+    "Thank you, {$fullName}, for your interest in partnering with NUTRONYX. We have successfully received your application. Our team will review your details and get in touch with you within 24–48 hours.",
     [],
     200,
     ['csrf_token' => $_SESSION['nutronyx_csrf_token']]
