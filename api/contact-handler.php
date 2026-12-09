@@ -233,7 +233,7 @@ $_SESSION['nutronyx_csrf_token'] = bin2hex(random_bytes(16));
 // 11. Send Final Success Response
 sendResponse(
     true,
-    "Thank you, {$fullName}. Your message has been received by our Botanical Concierge. We will get back to you within 24 hours.",
+    "We've successfully received your message. Our team will review your inquiry and get back to you via email as soon as possible.",
     [],
     200,
     ['csrf_token' => $_SESSION['nutronyx_csrf_token']]

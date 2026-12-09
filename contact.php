@@ -290,10 +290,10 @@ $currentPage = 'contact';
                                         <polyline points="22 4 12 14.01 9 11.01"></polyline>
                                     </svg>
                                 </div>
-                                <span class="success-eyebrow">MESSAGE DISPATCHED</span>
-                                <h3 class="success-title">Your message is with our concierge.</h3>
+                                <span class="success-eyebrow">MESSAGE RECEIVED</span>
+                                <h3 class="success-title">Thank you for reaching out.</h3>
                                 <p class="success-message-text" id="successCustomText">
-                                    Thank you. Your inquiry has been safely received. A certified botanical specialist will respond to your email within 24 hours.
+                                    We've successfully received your message. Our team will review your inquiry and get back to you via email as soon as possible.
                                 </p>
                                 
                                 <div class="success-actions-wrap">
@@ -302,7 +302,7 @@ $currentPage = 'contact';
                                         <span aria-hidden="true">&rarr;</span>
                                     </button>
                                     <a href="shop" class="btn-explore-shop">
-                                        <span>Explore Shop Collection</span>
+                                        <span>Explore Our Products</span>
                                     </a>
                                 </div>
                             </div>
