@@ -658,10 +658,21 @@ class OrderService
                 }
             }
 
+            $ekartCancelNote = '';
+            if (!empty($order['tracking_number'])) {
+                try {
+                    $ekRes = EkartLogisticsService::cancelShipment((string)$order['tracking_number']);
+                    $ekartCancelNote = ' Ekart shipment (' . $order['tracking_number'] . ') cancellation requested.';
+                } catch (\Throwable $e) {
+                    $ekartCancelNote = ' Ekart cancel warning: ' . $e->getMessage();
+                }
+            }
+
             $stmt = $db->prepare("
                 UPDATE orders SET 
                     order_status = 'CANCELLED',
                     fulfillment_status = 'CANCELLED',
+                    shipment_status = 'CANCELLED',
                     cancellation_reason = :reason,
                     cancelled_at = CURRENT_TIMESTAMP,
                     cancelled_by = :actor,
@@ -675,11 +686,16 @@ class OrderService
                 ':wid' => Context::getWebsiteId()
             ]);
 
+            try {
+                $db->prepare("UPDATE ekart_shipments SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP WHERE order_id = :oid")
+                   ->execute([':oid' => $order['id']]);
+            } catch (\Throwable $e) {}
+
             $actorName = $user['name'] ?? ($user['email'] ?? 'Administrator');
             self::addTimelineEvent(
                 $order['id'], 
                 'CANCELLED', 
-                "Order cancelled by {$actorName}. Reason: " . ($reason ?? 'Administrative cancellation') . ". Inventory released."
+                "Order cancelled by {$actorName}. Reason: " . ($reason ?? 'Administrative cancellation') . ". Inventory released.{$ekartCancelNote}"
             );
         } else {
             // Update fulfillment status in lockstep if transitioning to SHIPPED or DELIVERED

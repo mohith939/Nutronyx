@@ -689,8 +689,11 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                 $rowIndex++;
 
                                                 // Determine real fulfillment status and visual class
+                                                $rawOrderStatus = strtoupper(trim((string)($order['order_status'] ?? '')));
                                                 $rawFulfillment = strtoupper(trim((string)($order['shipment_status'] ?? $order['fulfillment_status'] ?? 'PENDING')));
-                                                if (!empty($order['tracking_number']) && in_array($rawFulfillment, ['PENDING', 'UNFULFILLED', ''])) {
+                                                if ($rawOrderStatus === 'CANCELLED') {
+                                                    $rawFulfillment = 'CANCELLED';
+                                                } elseif (!empty($order['tracking_number']) && in_array($rawFulfillment, ['PENDING', 'UNFULFILLED', ''])) {
                                                     $rawFulfillment = 'MANIFESTED';
                                                 }
                                                 if (in_array($rawFulfillment, ['DELIVERED', 'COMPLETED'])) {
