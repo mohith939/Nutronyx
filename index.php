@@ -1045,14 +1045,6 @@ $reviewMetaMap = [
                     </div>
                 </div>
             </div>
-
-            <!-- Ritual Footer Note -->
-            <div class="enjoy-footer-hint">
-                <div class="enjoy-hint-pill">
-                    <span class="hint-bullet" aria-hidden="true">✦</span>
-                    <span class="hint-text">A little goodness, thoughtfully made for everyday life.</span>
-                </div>
-            </div>
         </div>
     </section>
 
