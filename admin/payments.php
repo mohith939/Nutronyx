@@ -65,6 +65,15 @@ $activeWebsite = Context::getWebsite();
 $notice = '';
 $error = '';
 
+// Handle Direct POST to Toggle Cash on Delivery (COD)
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_cod_setting') {
+    $enableCod = isset($_POST['enable_cod']) && $_POST['enable_cod'] === '1';
+    CashfreePaymentService::setCodEnabled(Context::getWebsiteId(), $enableCod);
+    $notice = $enableCod
+        ? 'Cash on Delivery (COD) has been ENABLED for storefront checkout.'
+        : 'Cash on Delivery (COD) has been DISABLED (Non-COD / Online Payment only).';
+}
+
 // Handle Direct POST to Save Cashfree Credentials
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_cashfree_credentials') {
     $cfgData = [
@@ -97,6 +106,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
 }
 
 $cfConfig = CashfreePaymentService::getConfig();
+$codEnabled = CashfreePaymentService::isCodEnabled();
 $fromDate = trim((string)($_GET['from_date'] ?? ''));
 $toDate = trim((string)($_GET['to_date'] ?? ''));
 $txStatus = strtoupper(trim((string)($_GET['tx_status'] ?? 'ALL')));
@@ -534,8 +544,32 @@ $isSandbox = ($cfConfig['environment'] ?? 'SANDBOX') === 'SANDBOX';
             <!-- 2-Column Responsive Layout -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
                 
-                <!-- LEFT COLUMN: API Credentials & Features -->
+                <!-- LEFT COLUMN: COD Toggle + API Credentials & Features -->
                 <div>
+                    <!-- Cash on Delivery (COD) Control Card -->
+                    <div class="white-card" style="margin-bottom: 24px;">
+                        <form method="POST" action="payments.php" id="codToggleForm">
+                            <input type="hidden" name="action" value="save_cod_setting">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                        <h3 style="font-size: 16.5px; font-weight: 700; color: #111827; margin: 0;">Cash on Delivery (COD)</h3>
+                                        <span style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: <?= $codEnabled ? '#DCFCE7' : '#F3F4F6' ?>; color: <?= $codEnabled ? '#166534' : '#4B5563' ?>; border: 1px solid <?= $codEnabled ? '#BBF7D0' : '#E5E7EB' ?>;">
+                                            <?= $codEnabled ? 'COD ENABLED' : 'NON-COD (ONLINE ONLY)' ?>
+                                        </span>
+                                    </div>
+                                    <p style="font-size: 12.5px; color: #6B7280; margin: 4px 0 0 0;">
+                                        Turn ON to allow customers to choose Cash on Delivery on checkout, or keep OFF for prepaid online payments only.
+                                    </p>
+                                </div>
+                                <label style="display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 700; color: #143D24; background: #FAF9F6; border: 1px solid #E5E7EB; padding: 8px 14px; border-radius: 10px;">
+                                    <input type="checkbox" name="enable_cod" value="1" <?= $codEnabled ? 'checked' : '' ?> onchange="this.form.submit()" style="width: 17px; height: 17px; accent-color: #143D24; cursor: pointer;">
+                                    <span><?= $codEnabled ? 'Enabled' : 'Disabled' ?></span>
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+
                     <!-- API Credentials Card -->
                     <div class="white-card">
                         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px; border-bottom: 1px solid #F3F4F6; padding-bottom: 14px;">

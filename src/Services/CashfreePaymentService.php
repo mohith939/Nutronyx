@@ -751,4 +751,37 @@ class CashfreePaymentService
 </html>
 HTML;
     }
+
+    /**
+     * Check whether Cash on Delivery (COD) is enabled for the active store.
+     */
+    public static function isCodEnabled(?string $websiteId = null): bool
+    {
+        $wid = $websiteId ?: (Context::getWebsiteId() ?: 'web_default_01');
+        try {
+            $db = Database::getConnection();
+            $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+            $stmt = $db->prepare("SELECT setting_value FROM app_settings WHERE setting_key = :k LIMIT 1");
+            $stmt->execute([':k' => 'cod_enabled_' . $wid]);
+            $val = $stmt->fetchColumn();
+            return $val === '1' || $val === 'true';
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Enable or disable Cash on Delivery (COD) for the active store.
+     */
+    public static function setCodEnabled(?string $websiteId, bool $enabled): void
+    {
+        $wid = $websiteId ?: (Context::getWebsiteId() ?: 'web_default_01');
+        $db = Database::getConnection();
+        $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+        $stmt = $db->prepare("INSERT OR REPLACE INTO app_settings (setting_key, setting_value) VALUES (:k, :v)");
+        $stmt->execute([
+            ':k' => 'cod_enabled_' . $wid,
+            ':v' => $enabled ? '1' : '0'
+        ]);
+    }
 }

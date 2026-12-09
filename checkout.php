@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['confirmed'])) {
 }
 
 $cart = CartService::getCart();
+$codEnabled = CashfreePaymentService::isCodEnabled();
 $placedOrder = null;
 $errorMessage = '';
 
@@ -57,6 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $pincode = trim((string)($_POST['pincode'] ?? ''));
     $customerNotes = trim((string)($_POST['customer_notes'] ?? ''));
     $paymentMethod = strtoupper(trim((string)($_POST['payment_method'] ?? 'CASHFREE')));
+    if (!$codEnabled && $paymentMethod === 'COD') {
+        $paymentMethod = 'CASHFREE';
+    }
 
     if (empty($fullName)) {
         $errorMessage = 'Please enter your recipient full name.';
@@ -819,12 +823,33 @@ $currentPage = 'checkout';
                                 <span class="summary-green-val" id="checkoutFinalPayableText" style="font-family:var(--font-sans); font-size:22px; font-weight:800; color:#143D24;">₹<?= number_format($cart['total_rupees'], 2) ?></span>
                             </div>
 
-                            <!-- Cashfree Payment Gateway Selector (No COD) -->
-                            <input type="hidden" name="payment_method" value="CASHFREE">
+                            <?php if ($codEnabled): ?>
+                                <!-- Payment Method Selector (Online Payment + Cash on Delivery) -->
+                                <div style="margin: 14px 0 16px; display: flex; flex-direction: column; gap: 8px;">
+                                    <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6B7280;">Payment Method</div>
+                                    <label style="display: flex; align-items: center; gap: 10px; padding: 11px 13px; border: 1.5px solid #143D24; border-radius: 9px; background: #F7FAF8; cursor: pointer;">
+                                        <input type="radio" name="payment_method" value="CASHFREE" checked onchange="toggleCheckoutPayMethod(this.value)" style="accent-color: #143D24; width: 16px; height: 16px;">
+                                        <div style="flex: 1;">
+                                            <div style="font-size: 13px; font-weight: 700; color: #111827;">Online Payment</div>
+                                            <div style="font-size: 11.5px; color: #6B7280;">UPI, GPay, Cards &amp; NetBanking</div>
+                                        </div>
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 10px; padding: 11px 13px; border: 1.5px solid #E5E7EB; border-radius: 9px; background: #FFFFFF; cursor: pointer;">
+                                        <input type="radio" name="payment_method" value="COD" onchange="toggleCheckoutPayMethod(this.value)" style="accent-color: #143D24; width: 16px; height: 16px;">
+                                        <div style="flex: 1;">
+                                            <div style="font-size: 13px; font-weight: 700; color: #111827;">Cash on Delivery (COD)</div>
+                                            <div style="font-size: 11.5px; color: #6B7280;">Pay in cash or UPI upon delivery</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            <?php else: ?>
+                                <!-- Cashfree Payment Gateway Selector (Non-COD) -->
+                                <input type="hidden" name="payment_method" value="CASHFREE">
+                            <?php endif; ?>
 
                             <!-- CTA Submit Button -->
                             <button type="submit" class="btn-cart-proceed" id="submitCheckoutBtn" style="background:#143D24; color:#fff; border-radius:8px; padding:15px; font-weight:700; font-size:13px; letter-spacing:0.06em; text-transform:uppercase; display:flex; justify-content:center; align-items:center; gap:8px; width:100%; border:none; cursor:pointer;">
-                                <span>PROCEED TO PAYMENT</span>
+                                <span id="submitCheckoutBtnLabel">PROCEED TO PAYMENT</span>
                                 <span>&rarr;</span>
                             </button>
 
@@ -834,7 +859,7 @@ $currentPage = 'checkout';
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#143D24" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                                     <span>Safe &amp; Secure Payments</span>
                                 </div>
-                                <div style="font-size:11.5px; color:#6B7280;">
+                                <div id="checkoutPayAssuranceNote" style="font-size:11.5px; color:#6B7280;">
                                     Payments securely processed by Cashfree.
                                 </div>
                             </div>
@@ -859,6 +884,25 @@ $currentPage = 'checkout';
     }
 
     // Checkout Coupon Handlers
+    function toggleCheckoutPayMethod(method) {
+        const lbl = document.getElementById('submitCheckoutBtnLabel');
+        const note = document.getElementById('checkoutPayAssuranceNote');
+        document.querySelectorAll('input[name="payment_method"]').forEach(r => {
+            const card = r.closest('label');
+            if (card) {
+                card.style.borderColor = r.checked ? '#143D24' : '#E5E7EB';
+                card.style.background = r.checked ? '#F7FAF8' : '#FFFFFF';
+            }
+        });
+        if (method === 'COD') {
+            if (lbl) lbl.textContent = 'PLACE COD ORDER';
+            if (note) note.textContent = 'Pay safely with Cash or UPI at your doorstep.';
+        } else {
+            if (lbl) lbl.textContent = 'PROCEED TO PAYMENT';
+            if (note) note.textContent = 'Payments securely processed by Cashfree.';
+        }
+    }
+
     function applyCheckoutCoupon() {
         const input = document.getElementById('checkoutCouponCode');
         const code = input ? input.value.trim() : '';
