@@ -85,6 +85,9 @@ if ($method === 'POST') {
 
             case 'remove_coupon':
                 CartService::removeCoupon();
+                if (isset($_SESSION['checkout_shipping_paise']) && (int)$_SESSION['checkout_shipping_paise'] === 0) {
+                    unset($_SESSION['checkout_shipping_paise']);
+                }
                 echo json_encode([
                     'success' => true,
                     'cart' => CartService::getCart(),

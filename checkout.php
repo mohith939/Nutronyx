@@ -901,6 +901,11 @@ $currentPage = 'checkout';
         .then(data => {
             if (data.success && data.cart) {
                 updateCheckoutPriceUI(data.cart);
+                const pinEl = document.getElementById('pincode');
+                const pin = pinEl ? pinEl.value.replace(/\D/g, '') : '';
+                if (pin.length === 6 && !data.cart.is_free_shipping) {
+                    calculateEkartShipping(pin);
+                }
             }
         })
         .catch(err => console.error(err));
