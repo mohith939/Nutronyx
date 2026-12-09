@@ -14,8 +14,21 @@ $isSuperAdmin = ($currentUserRole === 'SUPER_ADMIN');
 $restrictedNavIds = ['shipping', 'payments', 'roles', 'promotions', 'reviews'];
 
 $unreadInquiries = 0;
+$pendingOrdersCount = 0;
+$pendingReviewsCount = 0;
 try {
     $unreadInquiries = \Nutronyx\Services\InquiryService::getUnreadCount();
+} catch (\Throwable $e) {}
+try {
+    $orderCounts = \Nutronyx\Services\OrderService::getOrderCounts();
+    $pendingOrdersCount = (int)($orderCounts['PENDING'] ?? 0);
+} catch (\Throwable $e) {}
+try {
+    $dbSidebar = \Nutronyx\Database::getConnection();
+    $widSidebar = Context::getWebsiteId() ?: 'web_default_01';
+    $revStmt = $dbSidebar->prepare("SELECT COUNT(*) FROM reviews WHERE website_id = :wid AND UPPER(status) = 'PENDING'");
+    $revStmt->execute([':wid' => $widSidebar]);
+    $pendingReviewsCount = (int)$revStmt->fetchColumn();
 } catch (\Throwable $e) {}
 
 $navItems = [
@@ -78,8 +91,14 @@ $navItems = [
                                 <span style="display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: 0;">
                                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><?= htmlspecialchars($item['label']) ?></span>
                                     <span style="display: inline-flex; align-items: center;">
+                                        <?php if ($item['id'] === 'orders' && $pendingOrdersCount > 0): ?>
+                                            <span style="background: #143D24; color: #FFFFFF; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 6px;" title="<?= $pendingOrdersCount ?> pending order(s)"><?= $pendingOrdersCount ?></span>
+                                        <?php endif; ?>
                                         <?php if ($item['id'] === 'inquiries' && $unreadInquiries > 0): ?>
                                             <span style="background: #143D24; color: #FFFFFF; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 6px;" title="<?= $unreadInquiries ?> new inquiry"><?= $unreadInquiries ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($item['id'] === 'reviews' && $pendingReviewsCount > 0): ?>
+                                            <span style="background: #143D24; color: #FFFFFF; font-size: 10px; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 6px;" title="<?= $pendingReviewsCount ?> pending review(s)"><?= $pendingReviewsCount ?></span>
                                         <?php endif; ?>
                                         <?php if ($isRestricted): ?>
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-left: 6px;" title="Restricted to Super Admin">
