@@ -756,9 +756,6 @@
                     submitBtn.innerHTML = '<span>Activating NUTRONYX10...</span>';
                 }
 
-                // Copy coupon immediately
-                copyCode(ACTIVE_COUPON);
-
                 try {
                     const response = await fetch('api/lead-capture.php', {
                         method: 'POST',

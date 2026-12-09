@@ -61,22 +61,29 @@ try {
     \Nutronyx\Services\InquiryService::ensureTables();
     $pdo = \Nutronyx\Database::getConnection();
 
-    // 1. Ensure NUTRONYX10 coupon exists in promotions table
+    // 1. Ensure NUTRONYX10 coupon exists and is active in promotions table (Coupons page)
     try {
-        $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = :wid AND code = 'NUTRONYX10' LIMIT 1");
+        \Nutronyx\Services\PromotionService::ensureTables();
+        $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = :wid AND UPPER(code) = 'NUTRONYX10' LIMIT 1");
         $chkPromo->execute([':wid' => $websiteId]);
-        if (!$chkPromo->fetchColumn()) {
+        $existingPromoId = $chkPromo->fetchColumn();
+        if (!$existingPromoId) {
             $promoId = 'promo_nutronyx10_' . bin2hex(random_bytes(4));
             $insPromo = $pdo->prepare("
                 INSERT INTO promotions (
                     id, website_id, code, discount_type, discount_value, minimum_order_amount,
-                    usage_limit, usage_count, is_active, name, campaign_name, description, status, created_at
+                    usage_limit, usage_count, per_customer_limit, is_active, show_in_cart,
+                    name, campaign_name, description, status, created_at
                 ) VALUES (
                     :id, :wid, 'NUTRONYX10', 'PERCENTAGE', 10, 0,
-                    10000, 0, 1, 'Welcome First Order 10% Off', 'Welcome Offers', '10% off your first order', 'ACTIVE', CURRENT_TIMESTAMP
+                    10000, 0, 1, 1, 1,
+                    'Welcome First Order 10% Off', 'Welcome Offers', '10% off your first order', 'ACTIVE', CURRENT_TIMESTAMP
                 )
             ");
             $insPromo->execute([':id' => $promoId, ':wid' => $websiteId]);
+        } else {
+            $updPromo = $pdo->prepare("UPDATE promotions SET is_active = 1, status = 'ACTIVE' WHERE id = :id");
+            $updPromo->execute([':id' => $existingPromoId]);
         }
     } catch (Throwable $pe) {
         error_log('Promo check error: ' . $pe->getMessage());
