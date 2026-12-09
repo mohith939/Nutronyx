@@ -237,6 +237,8 @@ $offsetPending = -($dashDelivered + $dashPreparing + $dashDispatching);
             flex-wrap: wrap;
             gap: 16px;
             margin-bottom: 24px;
+            position: relative;
+            z-index: 30;
         }
         .dash-welcome-title {
             font-family: 'Playfair Display', Georgia, serif;
@@ -300,9 +302,9 @@ $offsetPending = -($dashDelivered + $dashPreparing + $dashDispatching);
             border: 1px solid #E5E7EB;
             border-radius: 10px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-            z-index: 100;
+            z-index: 999;
             min-width: 170px;
-            overflow: hidden;
+            overflow: visible;
             padding: 6px 0;
         }
         .range-popover-menu.active {
@@ -743,7 +745,7 @@ $offsetPending = -($dashDelivered + $dashPreparing + $dashDispatching);
 
                 <div class="dash-date-controls">
                     <!-- Date Range Dropdown Trigger -->
-                    <button type="button" class="date-dropdown-btn" id="dateRangeBtn" onclick="toggleRangeMenu()">
+                    <button type="button" class="date-dropdown-btn" id="dateRangeBtn" onclick="toggleRangeMenu(event)" aria-expanded="false" aria-controls="rangePopoverMenu">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                             <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -782,9 +784,9 @@ $offsetPending = -($dashDelivered + $dashPreparing + $dashDispatching);
                     </div>
 
                     <!-- Date Span Text Pill -->
-                    <div class="date-span-pill">
+                    <button type="button" class="date-span-pill" id="dateSpanPill" onclick="toggleRangeMenu(event)" style="cursor: pointer;">
                         <?= htmlspecialchars($dateSpanText) ?>
-                    </div>
+                    </button>
                 </div>
             </div>
 
@@ -1281,19 +1283,40 @@ $offsetPending = -($dashDelivered + $dashPreparing + $dashDispatching);
 
     <!-- Client-Side Drawer & Popover Interactivity -->
     <script>
-        function toggleRangeMenu() {
+        function toggleRangeMenu(e) {
+            if (e) e.stopPropagation();
             const menu = document.getElementById('rangePopoverMenu');
-            if (menu) {
-                menu.classList.toggle('active');
+            const btn = document.getElementById('dateRangeBtn');
+            if (!menu) return;
+            const isOpen = menu.classList.contains('active') || menu.style.display === 'block';
+            if (isOpen) {
+                menu.classList.remove('active');
+                menu.style.display = 'none';
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            } else {
+                menu.classList.add('active');
+                menu.style.display = 'block';
+                if (btn) btn.setAttribute('aria-expanded', 'true');
             }
+        }
+
+        // Prevent clicks inside the popover (e.g. native date inputs) from closing it
+        const rangeMenuEl = document.getElementById('rangePopoverMenu');
+        if (rangeMenuEl) {
+            rangeMenuEl.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
         }
 
         // Close on outside click
         document.addEventListener('click', function(e) {
             const btn = document.getElementById('dateRangeBtn');
+            const pill = document.getElementById('dateSpanPill');
             const menu = document.getElementById('rangePopoverMenu');
-            if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+            if (menu && (!btn || !btn.contains(e.target)) && (!pill || !pill.contains(e.target)) && !menu.contains(e.target)) {
                 menu.classList.remove('active');
+                menu.style.display = 'none';
+                if (btn) btn.setAttribute('aria-expanded', 'false');
             }
         });
     </script>
