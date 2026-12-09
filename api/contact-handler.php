@@ -170,6 +170,18 @@ try {
 } catch (\Throwable $e) {
     error_log("NUTRONYX Contact Form DB Error: " . $e->getMessage());
     $inquiryId = 'msg_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4));
+    try {
+        \Nutronyx\Services\EmailNotificationService::notifyContactInquiry([
+            'id'       => $inquiryId,
+            'name'     => $fullName,
+            'email'    => $email,
+            'phone'    => $phone ?: 'Not provided',
+            'category' => $subject,
+            'message'  => $message
+        ]);
+    } catch (\Throwable $emErr) {
+        error_log("NUTRONYX Contact Form Email Fallback Error: " . $emErr->getMessage());
+    }
 }
 
 // 10. Secondary File Backup (storage/messages.json)
