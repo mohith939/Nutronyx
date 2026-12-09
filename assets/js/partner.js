@@ -593,6 +593,8 @@ function initPartnerApplicationForm() {
             }
 
             if (data.success) {
+                const csrfInput = document.getElementById("partnerCsrfToken");
+                if (csrfInput && data.csrf_token) csrfInput.value = data.csrf_token;
                 form.style.display = "none";
                 hideAlert();
                 if (successCard) {

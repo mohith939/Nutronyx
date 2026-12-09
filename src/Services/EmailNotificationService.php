@@ -104,7 +104,8 @@ class EmailNotificationService
 
         $fromName = 'Nutronyx';
         $fromEmail = self::FROM_EMAIL;
-        $replyTo = (!empty($replyTo) && filter_var(trim($replyTo), FILTER_VALIDATE_EMAIL)) ? trim($replyTo) : self::FROM_EMAIL;
+        $rawReplyTo = trim(str_replace(["\r", "\n"], '', (string)$replyTo));
+        $replyTo = ($rawReplyTo !== '' && filter_var($rawReplyTo, FILTER_VALIDATE_EMAIL)) ? $rawReplyTo : self::FROM_EMAIL;
 
         // Keep Subject clean single-line (no CRLF folding inside mail() subject param)
         $cleanSubject = trim(str_replace(["\r", "\n"], ' ', html_entity_decode($subject, ENT_QUOTES, 'UTF-8')));
@@ -129,15 +130,20 @@ class EmailNotificationService
             "Message-ID: {$msgId}",
         ], $mailHeaders);
 
+        // Encode parts as base64 (<=76 chars/line ASCII) to satisfy Exim RFC 5322 998-octet limits
+        // and preserve UTF-8 symbols cleanly in Stackmail webmail without mojibake.
+        $plainNormalized = str_replace("\n", $eol, str_replace("\r\n", "\n", $plainTextBody));
+        $htmlNormalized = str_replace("\n", $eol, str_replace("\r\n", "\n", $htmlBody));
+
         $body = "--{$boundary}{$eol}";
         $body .= "Content-Type: text/plain; charset=UTF-8{$eol}";
-        $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= str_replace("\n", $eol, str_replace("\r\n", "\n", $plainTextBody)) . "{$eol}{$eol}";
+        $body .= "Content-Transfer-Encoding: base64{$eol}{$eol}";
+        $body .= rtrim(chunk_split(base64_encode($plainNormalized), 76, $eol)) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}{$eol}";
         $body .= "Content-Type: text/html; charset=UTF-8{$eol}";
-        $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= str_replace("\n", $eol, str_replace("\r\n", "\n", $htmlBody)) . "{$eol}{$eol}";
+        $body .= "Content-Transfer-Encoding: base64{$eol}{$eol}";
+        $body .= rtrim(chunk_split(base64_encode($htmlNormalized), 76, $eol)) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}--";
 
@@ -153,6 +159,7 @@ class EmailNotificationService
         }
 
         // 2. Dispatch via PHP mail() matching working Dec 3 configuration (\r\n headers/body, no -f flag first)
+        @ini_set('sendmail_from', $fromEmail);
         $headerStr = implode($eol, $mailHeaders);
         $sent = @mail($to, $encodedSubject, $body, $headerStr);
         if (!$sent) {
@@ -256,8 +263,9 @@ class EmailNotificationService
         }
 
         $msgHeaders = array_merge(["To: <{$to}>", "Subject: {$encodedSubject}"], $headers);
-        $rawMsg = implode("\r\n", $msgHeaders) . "\r\n\r\n" . str_replace(["\r\n", "\n."], ["\n", "\n.."], $body);
-        $rawMsg = str_replace("\n", "\r\n", $rawMsg);
+        $normalizedBody = str_replace("\r\n", "\n", $body);
+        $normalizedBody = preg_replace('/^\./m', '..', $normalizedBody);
+        $rawMsg = implode("\r\n", $msgHeaders) . "\r\n\r\n" . str_replace("\n", "\r\n", $normalizedBody);
         fwrite($fp, $rawMsg . "\r\n.\r\n");
         $dataResp = $read();
         $cmd('QUIT', 221);

@@ -939,7 +939,7 @@ $currentPage = 'partner';
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <!-- Scoped Partner Page Interaction Script -->
-    <script src="assets/js/partner.js?v=20261124_v3"></script>
+    <script src="assets/js/partner.js?v=<?= filemtime(__DIR__ . '/assets/js/partner.js') ?>"></script>
 
     <!-- Finstics Tap Handler -->
     <script>

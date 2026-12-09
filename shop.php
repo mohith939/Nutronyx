@@ -711,7 +711,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
     
     <!-- Shop Hero & Section 02 Interaction Script -->
-    <script src="assets/js/shop.js?v=20261117_v2"></script>
+    <script src="assets/js/shop.js?v=<?= filemtime(__DIR__ . '/assets/js/shop.js') ?>"></script>
 
     <!-- Footer Common Handlers -->
     <script>

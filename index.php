@@ -1257,7 +1257,7 @@ $reviewMetaMap = [
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
     
     <!-- Interaction & Motion Script -->
-    <script src="assets/js/main.js?v=20261124_v1"></script>
+    <script src="assets/js/main.js?v=<?= filemtime(__DIR__ . '/assets/js/main.js') ?>"></script>
     <script>
     function onShowcasePillClick(variantId, price, btn) {
         if (arguments.length === 4) {

@@ -20,14 +20,14 @@ header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 
-function sendPartnerResponse(bool $success, string $message, array $errors = [], int $statusCode = 200): void {
+function sendPartnerResponse(bool $success, string $message, array $errors = [], int $statusCode = 200, array $extra = []): void {
     http_response_code($statusCode);
-    echo json_encode([
+    echo json_encode(array_merge([
         'success'   => $success,
         'message'   => $message,
         'errors'    => $errors,
         'timestamp' => time()
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    ], $extra), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -149,7 +149,20 @@ try {
     ]);
 } catch (\Throwable $e) {
     error_log("NUTRONYX Partnership Application DB Error: " . $e->getMessage());
-    sendPartnerResponse(false, 'An internal error occurred while saving your application. Please email us directly at support@nutronyx.in.', ['server' => $e->getMessage()], 500);
+    try {
+        \Nutronyx\Services\EmailNotificationService::notifyPartnershipApplication([
+            'id'       => 'prt_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)),
+            'name'     => $fullName,
+            'company'  => $company,
+            'category' => $category,
+            'email'    => $email,
+            'phone'    => $phone,
+            'message'  => $message
+        ]);
+    } catch (\Throwable $emErr) {
+        error_log("NUTRONYX Partnership Email Fallback Error: " . $emErr->getMessage());
+        sendPartnerResponse(false, 'An internal error occurred while saving your application. Please email us directly at support@nutronyx.in.', ['server' => $e->getMessage()], 500);
+    }
 }
 
 // Regenerate CSRF token
@@ -158,5 +171,7 @@ $_SESSION['nutronyx_csrf_token'] = bin2hex(random_bytes(16));
 sendPartnerResponse(
     true,
     "Thank you, {$fullName}. Your partnership application has been submitted to the Nutronyx Strategic Alliances team. We will review your proposal and get in touch within 24 to 48 hours.",
-    []
+    [],
+    200,
+    ['csrf_token' => $_SESSION['nutronyx_csrf_token']]
 );

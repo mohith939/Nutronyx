@@ -424,7 +424,7 @@ $currentPage = 'contact';
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <!-- Scoped Contact Interaction Script -->
-    <script src="assets/js/contact.js?v=20261124_v3"></script>
+    <script src="assets/js/contact.js?v=<?= filemtime(__DIR__ . '/assets/js/contact.js') ?>"></script>
 
     <!-- Finstics Tap Handler -->
     <script>
