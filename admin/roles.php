@@ -128,6 +128,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             RoleService::setRecoveryQuestion($rq, $ra);
             $notice = 'Forgot Password confirmation question & answer updated successfully.';
 
+        } elseif ($action === 'save_smtp_settings') {
+            \Nutronyx\Services\EmailNotificationService::saveSmtpConfig(
+                trim((string)($_POST['smtp_host'] ?? '')),
+                (int)($_POST['smtp_port'] ?? 465),
+                trim((string)($_POST['smtp_user'] ?? '')),
+                (string)($_POST['smtp_pass'] ?? '')
+            );
+            if (!empty($_POST['send_test_email'])) {
+                $ok = \Nutronyx\Services\EmailNotificationService::sendEmail(
+                    'Nutronyx SMTP Test Notification',
+                    '<p>This is a live test email from your Nutronyx Admin Portal confirming SMTP delivery to <strong>support@nutronyx.in</strong>.</p>',
+                    'This is a live test email from your Nutronyx Admin Portal confirming SMTP delivery to support@nutronyx.in.'
+                );
+                $notice = $ok
+                    ? 'SMTP settings saved and test email sent to support@nutronyx.in!'
+                    : 'SMTP settings saved, but test email delivery failed. Check Email Logs inside SMTP Settings.';
+            } else {
+                $notice = 'SMTP settings saved successfully.';
+            }
+
         } elseif ($action === 'delete_user') {
             $userId = trim($_POST['user_id'] ?? '');
             RoleService::deleteUser($userId);
@@ -1036,6 +1056,10 @@ foreach ($allRoles as $r) {
                         <p class="gov-subtitle">Manage admin users, roles, permissions, store access, and monitor account activity.</p>
                     </div>
                     <div class="gov-header-actions">
+                        <button type="button" class="btn-gov-secondary" onclick="openModal('smtpConfigModal')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                            <span>SMTP / Email</span>
+                        </button>
                         <button type="button" class="btn-gov-secondary" onclick="openModal('recoveryQuestionModal')">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                             <span>Recovery Question</span>
@@ -1529,6 +1553,77 @@ foreach ($allRoles as $r) {
                 <div class="gov-modal-footer">
                     <button type="button" class="btn-gov-secondary" onclick="closeModal('resetPasswordModal')">Cancel</button>
                     <button type="submit" class="btn-gov-primary">Confirm Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: SMTP / EMAIL DELIVERY SETTINGS & LOGS -->
+    <?php
+        $smtpCfg = \Nutronyx\Services\EmailNotificationService::getSmtpConfig();
+        $recentEmailLogs = \Nutronyx\Services\EmailNotificationService::getRecentLogs(8);
+    ?>
+    <div id="smtpConfigModal" class="gov-modal-backdrop" onclick="if(event.target === this) closeModal('smtpConfigModal')">
+        <div class="gov-modal" style="max-width: 560px;">
+            <div class="gov-modal-header">
+                <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #111827;">SMTP &amp; Email Delivery Settings</h3>
+                <button type="button" class="action-menu-btn" onclick="closeModal('smtpConfigModal')">&times;</button>
+            </div>
+            <form method="POST" action="roles.php">
+                <input type="hidden" name="action" value="save_smtp_settings">
+                <div class="gov-modal-body">
+                    <p style="font-size: 12.5px; color: #6B7280; margin-top: 0;">
+                        Configure authenticated SMTP (e.g. <code>smtp.stackmail.com</code> port <code>465</code> for <code>support@nutronyx.in</code>) so orders, newsletter alerts, and review emails deliver reliably.
+                    </p>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">SMTP Host</label>
+                            <input type="text" name="smtp_host" class="form-input" value="<?= htmlspecialchars($smtpCfg['host'] ?: 'smtp.stackmail.com') ?>" placeholder="smtp.stackmail.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Port</label>
+                            <select name="smtp_port" class="form-input">
+                                <option value="465" <?= ((int)$smtpCfg['port'] === 465) ? 'selected' : '' ?>>465 (SSL)</option>
+                                <option value="587" <?= ((int)$smtpCfg['port'] === 587) ? 'selected' : '' ?>>587 (TLS)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">SMTP Email / Username</label>
+                            <input type="email" name="smtp_user" class="form-input" value="<?= htmlspecialchars($smtpCfg['user'] ?: 'support@nutronyx.in') ?>" placeholder="support@nutronyx.in">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Mailbox Password</label>
+                            <input type="password" name="smtp_pass" class="form-input" value="" placeholder="<?= !empty($smtpCfg['pass']) ? '•••••••• (saved)' : 'Enter support@nutronyx.in password' ?>">
+                        </div>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; margin-bottom: 14px; cursor: pointer;">
+                        <input type="checkbox" name="send_test_email" value="1">
+                        <span>Send a test email to <strong>support@nutronyx.in</strong> after saving</span>
+                    </label>
+
+                    <?php if (!empty($recentEmailLogs)): ?>
+                        <div style="border-top: 1px solid #E5E7EB; padding-top: 12px; margin-top: 6px;">
+                            <div style="font-size: 11.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; margin-bottom: 8px;">Recent Delivery Logs</div>
+                            <div style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+                                <?php foreach ($recentEmailLogs as $el): ?>
+                                    <div style="font-size: 11.5px; padding: 6px 10px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+                                        <span style="font-weight: 700; color: <?= ($el['status'] === 'SENT') ? '#166534' : '#DC2626' ?>;"><?= htmlspecialchars($el['status']) ?></span>
+                                        <span style="color: #6B7280;">(<?= htmlspecialchars($el['method']) ?>)</span>
+                                        &rarr; <strong><?= htmlspecialchars($el['recipient']) ?></strong>: <?= htmlspecialchars($el['subject']) ?>
+                                        <?php if (!empty($el['error_message'])): ?>
+                                            <div style="color: #DC2626; font-family: monospace; margin-top: 2px;"><?= htmlspecialchars($el['error_message']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="gov-modal-footer">
+                    <button type="button" class="btn-gov-secondary" onclick="closeModal('smtpConfigModal')">Close</button>
+                    <button type="submit" class="btn-gov-primary">Save SMTP Settings</button>
                 </div>
             </form>
         </div>

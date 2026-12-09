@@ -24,6 +24,69 @@ class EmailNotificationService
      */
     public const FROM_EMAIL = 'support@nutronyx.in';
 
+    public static function getSmtpConfig(): array
+    {
+        $host = trim((string)($_ENV['SMTP_HOST'] ?? getenv('SMTP_HOST') ?: ''));
+        $port = (int)($_ENV['SMTP_PORT'] ?? getenv('SMTP_PORT') ?: 465);
+        $user = trim((string)($_ENV['SMTP_USER'] ?? getenv('SMTP_USER') ?: ''));
+        $pass = trim((string)($_ENV['SMTP_PASS'] ?? getenv('SMTP_PASS') ?: ''));
+
+        try {
+            $db = \Nutronyx\Database::getConnection();
+            $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+            $rows = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('smtp_host','smtp_port','smtp_user','smtp_pass')")->fetchAll(\PDO::FETCH_KEY_PAIR);
+            if (!empty($rows['smtp_host'])) $host = trim((string)$rows['smtp_host']);
+            if (!empty($rows['smtp_port'])) $port = (int)$rows['smtp_port'];
+            if (!empty($rows['smtp_user'])) $user = trim((string)$rows['smtp_user']);
+            if (!empty($rows['smtp_pass'])) $pass = trim((string)$rows['smtp_pass']);
+        } catch (\Throwable $e) {}
+
+        return ['host' => $host, 'port' => $port ?: 465, 'user' => $user, 'pass' => $pass];
+    }
+
+    public static function saveSmtpConfig(string $host, int $port, string $user, string $pass): void
+    {
+        $db = \Nutronyx\Database::getConnection();
+        $db->exec("CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)");
+        $stmt = $db->prepare("INSERT OR REPLACE INTO app_settings (setting_key, setting_value) VALUES (:k, :v)");
+        $stmt->execute([':k' => 'smtp_host', ':v' => trim($host)]);
+        $stmt->execute([':k' => 'smtp_port', ':v' => (string)($port ?: 465)]);
+        $stmt->execute([':k' => 'smtp_user', ':v' => trim($user)]);
+        if ($pass !== '') {
+            $stmt->execute([':k' => 'smtp_pass', ':v' => trim($pass)]);
+        }
+    }
+
+    private static function logAttempt(string $to, string $subject, string $method, bool $ok, string $err = ''): void
+    {
+        try {
+            $db = \Nutronyx\Database::getConnection();
+            $db->exec("CREATE TABLE IF NOT EXISTS email_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, recipient TEXT, subject TEXT, method TEXT, status TEXT, error_message TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+            $stmt = $db->prepare("INSERT INTO email_logs (recipient, subject, method, status, error_message) VALUES (:r, :s, :m, :st, :err)");
+            $stmt->execute([
+                ':r' => $to,
+                ':s' => substr($subject, 0, 200),
+                ':m' => $method,
+                ':st' => $ok ? 'SENT' : 'FAILED',
+                ':err' => substr($err, 0, 500)
+            ]);
+        } catch (\Throwable $e) {}
+    }
+
+    public static function getRecentLogs(int $limit = 10): array
+    {
+        try {
+            $db = \Nutronyx\Database::getConnection();
+            $db->exec("CREATE TABLE IF NOT EXISTS email_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, recipient TEXT, subject TEXT, method TEXT, status TEXT, error_message TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+            $stmt = $db->prepare("SELECT * FROM email_logs ORDER BY id DESC LIMIT :lim");
+            $stmt->bindValue(':lim', $limit, \PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
     /**
      * Dispatch an RFC-compliant multipart/alternative email
      */
@@ -41,20 +104,17 @@ class EmailNotificationService
 
         $fromName = 'Nutronyx';
         $fromEmail = self::FROM_EMAIL;
-        $replyTo = !empty($replyTo) ? trim($replyTo) : self::FROM_EMAIL;
+        $replyTo = (!empty($replyTo) && filter_var(trim($replyTo), FILTER_VALIDATE_EMAIL)) ? trim($replyTo) : self::FROM_EMAIL;
 
-        // Encode non-ASCII subjects per RFC 2047 (folded) so MTAs never reject UTF-8/emoji subjects
-        if (preg_match('/[^\x20-\x7E]/', $subject)) {
-            if (function_exists('mb_encode_mimeheader')) {
-                $encodedSubject = mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n");
-            } else {
-                $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-            }
+        // Keep Subject clean single-line (no CRLF folding inside mail() subject param)
+        $cleanSubject = trim(str_replace(["\r", "\n"], ' ', html_entity_decode($subject, ENT_QUOTES, 'UTF-8')));
+        if (preg_match('/[^\x20-\x7E]/', $cleanSubject)) {
+            $encodedSubject = '=?UTF-8?B?' . base64_encode($cleanSubject) . '?=';
         } else {
-            $encodedSubject = $subject;
+            $encodedSubject = $cleanSubject;
         }
 
-        $eol = PHP_EOL;
+        $eol = "\n";
         $msgId = '<' . bin2hex(random_bytes(8)) . '.' . time() . '@nutronyx.in>';
         $headers = [
             "Date: " . date('r'),
@@ -63,43 +123,45 @@ class EmailNotificationService
             "Reply-To: {$replyTo}",
             "MIME-Version: 1.0",
             "Content-Type: multipart/alternative; boundary=\"{$boundary}\"",
-            "X-Mailer: Nutronyx Engine/2.0",
-            "X-Nutronyx-Alert: Storefront Customer Activity"
+            "X-Mailer: Nutronyx Engine/2.0"
         ];
 
         $body = "--{$boundary}{$eol}";
         $body .= "Content-Type: text/plain; charset=UTF-8{$eol}";
         $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= $plainTextBody . "{$eol}{$eol}";
+        $body .= str_replace("\r\n", "\n", $plainTextBody) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}{$eol}";
         $body .= "Content-Type: text/html; charset=UTF-8{$eol}";
         $body .= "Content-Transfer-Encoding: 8bit{$eol}{$eol}";
-        $body .= $htmlBody . "{$eol}{$eol}";
+        $body .= str_replace("\r\n", "\n", $htmlBody) . "{$eol}{$eol}";
 
         $body .= "--{$boundary}--";
 
-        // 1. Direct Authenticated SMTP if configured in .env (SMTP_HOST, SMTP_USER, SMTP_PASS)
-        $smtpHost = trim((string)($_ENV['SMTP_HOST'] ?? getenv('SMTP_HOST') ?: ''));
-        $smtpUser = trim((string)($_ENV['SMTP_USER'] ?? getenv('SMTP_USER') ?: ''));
-        $smtpPass = trim((string)($_ENV['SMTP_PASS'] ?? getenv('SMTP_PASS') ?: ''));
-        if ($smtpHost !== '' && $smtpUser !== '' && $smtpPass !== '') {
-            $smtpPort = (int)($_ENV['SMTP_PORT'] ?? getenv('SMTP_PORT') ?: 465);
-            if (self::sendViaSmtp($smtpHost, $smtpPort, $smtpUser, $smtpPass, $fromEmail, $to, $encodedSubject, $headers, $body)) {
+        // 1. Direct Authenticated SMTP if configured (app_settings or .env)
+        $smtp = self::getSmtpConfig();
+        $smtpErr = '';
+        if ($smtp['host'] !== '' && $smtp['user'] !== '' && $smtp['pass'] !== '') {
+            if (self::sendViaSmtp($smtp['host'], (int)$smtp['port'], $smtp['user'], $smtp['pass'], $fromEmail, $to, $encodedSubject, $headers, $body, $smtpErr)) {
+                self::logAttempt($to, $cleanSubject, 'smtp', true);
                 return true;
             }
+            self::logAttempt($to, $cleanSubject, 'smtp', false, $smtpErr);
         }
 
-        // 2. Fallback to PHP mail() with explicit -f envelope sender for SPF/DMARC compliance
+        // 2. Fallback to PHP mail() with explicit -f envelope sender
         $headerStr = implode($eol, $headers);
         $sent = @mail($to, $encodedSubject, $body, $headerStr, '-f' . $fromEmail);
         if (!$sent) {
-            // Retry without -f in case safe_mode / restricted sendmail disallows -f
             $sent = @mail($to, $encodedSubject, $body, $headerStr);
         }
         if (!$sent) {
             $lastErr = error_get_last();
-            error_log('[EmailNotificationService] mail() failed for ' . $to . ' (' . $subject . '): ' . ($lastErr['message'] ?? 'unknown error'));
+            $errMsg = ($lastErr['message'] ?? 'mail() returned false') . ($smtpErr ? ' | SMTP: ' . $smtpErr : '');
+            error_log('[EmailNotificationService] mail() failed for ' . $to . ' (' . $cleanSubject . '): ' . $errMsg);
+            self::logAttempt($to, $cleanSubject, 'php_mail', false, $errMsg);
+        } else {
+            self::logAttempt($to, $cleanSubject, 'php_mail', true);
         }
         return (bool)$sent;
     }
@@ -116,7 +178,8 @@ class EmailNotificationService
         string $to,
         string $encodedSubject,
         array $headers,
-        string $body
+        string $body,
+        string &$errorOut = ''
     ): bool {
         $scheme = ($port === 465) ? 'ssl://' : 'tcp://';
         $ctx = stream_context_create([
@@ -126,19 +189,22 @@ class EmailNotificationService
                 'allow_self_signed' => true,
             ]
         ]);
-        $fp = @stream_socket_client($scheme . $host . ':' . $port, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
+        $fp = @stream_socket_client($scheme . $host . ':' . $port, $errno, $errstr, 12, STREAM_CLIENT_CONNECT, $ctx);
         if (!$fp) {
-            error_log("[EmailNotificationService] SMTP connect failed ({$host}:{$port}): {$errstr}");
+            $errorOut = "SMTP connect failed ({$host}:{$port}): {$errstr}";
+            error_log('[EmailNotificationService] ' . $errorOut);
             return false;
         }
-        stream_set_timeout($fp, 10);
+        stream_set_timeout($fp, 12);
 
-        $read = static function () use ($fp): string {
+        $lastResp = '';
+        $read = static function () use ($fp, &$lastResp): string {
             $data = '';
             while ($line = fgets($fp, 515)) {
                 $data .= $line;
                 if (isset($line[3]) && $line[3] === ' ') break;
             }
+            $lastResp = trim($data);
             return $data;
         };
         $cmd = static function (string $c, int $expect) use ($fp, $read): bool {
@@ -149,30 +215,36 @@ class EmailNotificationService
 
         $greet = $read();
         if ((int)substr($greet, 0, 3) !== 220) {
+            $errorOut = "Bad greeting: {$lastResp}";
             fclose($fp);
             return false;
         }
         $ehloHost = preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? 'nutronyx.in')) ?: 'nutronyx.in';
         if (!$cmd("EHLO {$ehloHost}", 250)) {
+            $errorOut = "EHLO failed: {$lastResp}";
             fclose($fp);
             return false;
         }
         if ($port === 587) {
             if (!$cmd('STARTTLS', 220) || !@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                $errorOut = "STARTTLS failed: {$lastResp}";
                 fclose($fp);
                 return false;
             }
             if (!$cmd("EHLO {$ehloHost}", 250)) {
+                $errorOut = "EHLO post-TLS failed: {$lastResp}";
                 fclose($fp);
                 return false;
             }
         }
         if (!$cmd('AUTH LOGIN', 334) || !$cmd(base64_encode($user), 334) || !$cmd(base64_encode($pass), 235)) {
-            error_log('[EmailNotificationService] SMTP AUTH failed for ' . $user);
+            $errorOut = "SMTP AUTH failed for {$user}: {$lastResp}";
+            error_log('[EmailNotificationService] ' . $errorOut);
             fclose($fp);
             return false;
         }
-        if (!$cmd("MAIL FROM:<{$from}>", 250) || !$cmd("RCPT TO:<{$to}>", 250) || !$cmd('DATA', 354)) {
+        if (!$cmd("MAIL FROM:<{$user}>", 250) || !$cmd("RCPT TO:<{$to}>", 250) || !$cmd('DATA', 354)) {
+            $errorOut = "SMTP envelope rejected: {$lastResp}";
             fclose($fp);
             return false;
         }
@@ -187,7 +259,8 @@ class EmailNotificationService
 
         $ok = (int)substr($dataResp, 0, 3) === 250;
         if (!$ok) {
-            error_log('[EmailNotificationService] SMTP DATA rejected: ' . trim($dataResp));
+            $errorOut = 'SMTP DATA rejected: ' . trim($dataResp);
+            error_log('[EmailNotificationService] ' . $errorOut);
         }
         return $ok;
     }
@@ -388,7 +461,7 @@ HTML;
         $trackUrlSafe = htmlspecialchars($trackUrl, ENT_QUOTES, 'UTF-8');
         $shopUrlSafe = htmlspecialchars(preg_replace('#/track-order\?.*$#', '/shop', $trackUrl), ENT_QUOTES, 'UTF-8');
 
-        $subject = "Order Confirmed: #{$orderNumber} — Nutronyx";
+        $subject = "Order Confirmed: #{$orderNumber} - Nutronyx";
 
         $html = <<<HTML
 <!DOCTYPE html>
@@ -599,7 +672,7 @@ TXT;
             $itemsPlain .= "- {$title} x {$qty} @ ₹" . number_format($unitP, 2) . " = ₹" . number_format($lineTot, 2) . "\n";
         }
 
-        $subject = "🛒 [New Order #{$orderNumber}] ₹{$totalRupees} placed by {$customerName}";
+        $subject = "[New Order #{$orderNumber}] Rs. {$totalRupees} placed by {$customerName}";
 
         // Optional rows for notes and coupon
         $couponRow = '';
@@ -730,7 +803,7 @@ TXT;
         $gatewaySafe = htmlspecialchars($gateway, ENT_QUOTES, 'UTF-8');
         $refSafe = htmlspecialchars($paymentRef ?: 'Verified', ENT_QUOTES, 'UTF-8');
 
-        $subject = "💳 [Payment Received] ₹{$totalRupees} confirmed for Order #{$orderNumber}";
+        $subject = "[Payment Received] Rs. {$totalRupees} confirmed for Order #{$orderNumber}";
 
 
         $contentHtml = <<<HTML
@@ -817,7 +890,7 @@ TXT;
         $email = !empty($rawEmail) ? htmlspecialchars($rawEmail, ENT_QUOTES, 'UTF-8') : '<span style="color:#9CA3AF; font-style:italic;">Not provided</span>';
         $phone = !empty($rawPhone) ? htmlspecialchars($rawPhone, ENT_QUOTES, 'UTF-8') : '<span style="color:#9CA3AF; font-style:italic;">Not provided</span>';
 
-        $subject = "⭐ [New {$rating}★ Review] {$customerName} reviewed {$product}";
+        $subject = "[New {$rating}-Star Review] {$customerName} reviewed {$product}";
 
         // Review title row (omit cleanly if empty or just quotes)
         $titleRow = '';
@@ -959,7 +1032,7 @@ HTML;
         $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
         $id = htmlspecialchars((string)($inquiry['id'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-        $subject = "🌱 [Contact Enquiry] {$category} from {$name}";
+        $subject = "[Contact Enquiry] {$category} from {$name}";
 
 
         $contentHtml = <<<HTML
@@ -1043,7 +1116,7 @@ TXT;
         $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
         $id = htmlspecialchars((string)($inquiry['id'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-        $subject = "🤝 [Partnership Proposal] {$company} ({$name}) - {$category}";
+        $subject = "[Partnership Proposal] {$company} ({$name}) - {$category}";
 
 
         $contentHtml = <<<HTML
@@ -1126,7 +1199,7 @@ TXT;
         $catSafe = htmlspecialchars($category, ENT_QUOTES, 'UTF-8');
         $ipSafe = htmlspecialchars($ip ?: ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), ENT_QUOTES, 'UTF-8');
 
-        $subject = "🎁 [New Subscriber Lead] +91 {$mobileSafe} claimed {$catSafe}";
+        $subject = "[New Subscriber Lead] +91 {$mobileSafe} claimed {$catSafe}";
 
 
         $contentHtml = <<<HTML
