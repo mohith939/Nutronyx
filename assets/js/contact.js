@@ -308,6 +308,12 @@ function initContactForm() {
                     successCard.style.display = "block";
                 }
                 form.reset();
+                if (data.csrf_token) {
+                    const csrfEl = document.getElementById("csrfToken");
+                    if (csrfEl) csrfEl.value = data.csrf_token;
+                }
+                const tsEl = document.getElementById("formTimestamp");
+                if (tsEl) tsEl.value = String(Math.floor(Date.now() / 1000));
             } else {
                 showAlert(data.message || "An unexpected error occurred. Please try again.");
                 if (data.errors) {
@@ -370,4 +376,4 @@ function initContactForm() {
             if (btnSpinner) btnSpinner.style.display = "none";
         }
     }
-}\n
+}

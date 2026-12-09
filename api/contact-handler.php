@@ -21,14 +21,14 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 
 // Helper to respond with JSON and exit
-function sendResponse(bool $success, string $message, array $errors = [], int $statusCode = 200): void {
+function sendResponse(bool $success, string $message, array $errors = [], int $statusCode = 200, array $extra = []): void {
     http_response_code($statusCode);
-    echo json_encode([
+    echo json_encode(array_merge([
         'success'   => $success,
         'message'   => $message,
         'errors'    => $errors,
         'timestamp' => time()
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    ], $extra), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -131,8 +131,8 @@ if (!empty($phone)) {
 $subject = trim(strip_tags((string)($inputData['subject'] ?? '')));
 if (empty($subject)) {
     $errors['subject'] = 'Please select or enter an inquiry subject.';
-} elseif (mb_strlen($subject) < 3) {
-    $errors['subject'] = 'Subject must be at least 3 characters.';
+} elseif (mb_strlen($subject) < 2) {
+    $errors['subject'] = 'Subject must be at least 2 characters.';
 } elseif (mb_strlen($subject) > 150) {
     $errors['subject'] = 'Subject must not exceed 150 characters.';
 }
@@ -222,5 +222,7 @@ $_SESSION['nutronyx_csrf_token'] = bin2hex(random_bytes(16));
 sendResponse(
     true,
     "Thank you, {$fullName}. Your message has been received by our Botanical Concierge. We will get back to you within 24 hours.",
-    []
+    [],
+    200,
+    ['csrf_token' => $_SESSION['nutronyx_csrf_token']]
 );
