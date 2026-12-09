@@ -1568,23 +1568,23 @@ foreach ($allRoles as $r) {
         $recentEmailLogs = \Nutronyx\Services\EmailNotificationService::getRecentLogs(8);
     ?>
     <div id="smtpConfigModal" class="gov-modal-backdrop" onclick="if(event.target === this) closeModal('smtpConfigModal')">
-        <div class="gov-modal" style="max-width: 560px;">
+        <div class="gov-modal-content" style="max-width: 580px;">
             <div class="gov-modal-header">
                 <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #111827;">SMTP &amp; Email Delivery Settings</h3>
-                <button type="button" class="action-menu-btn" onclick="closeModal('smtpConfigModal')">&times;</button>
+                <button type="button" onclick="closeModal('smtpConfigModal')" style="background: none; border: none; font-size: 22px; line-height: 1; color: #6B7280; cursor: pointer; padding: 4px 8px; border-radius: 6px;">&times;</button>
             </div>
             <form method="POST" action="roles.php">
                 <input type="hidden" name="action" value="save_smtp_settings">
-                <div class="gov-modal-body">
-                    <p style="font-size: 12.5px; color: #6B7280; margin-top: 0;">
-                        Configure authenticated SMTP (e.g. <code>smtp.stackmail.com</code> port <code>465</code> for <code>support@nutronyx.in</code>) so orders, newsletter alerts, and review emails deliver reliably.
-                    </p>
+                <div class="gov-modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div style="font-size: 12.5px; color: #374151; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 10px 12px; line-height: 1.5;">
+                        Configure authenticated SMTP (e.g. <code>smtp.stackmail.com</code> port <code>465</code> for <code>support@nutronyx.in</code>) so orders, newsletter alerts, contact inquiries, and review emails deliver reliably.
+                    </div>
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
-                        <div class="form-group">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">SMTP Host</label>
                             <input type="text" name="smtp_host" class="form-input" value="<?= htmlspecialchars($smtpCfg['host'] ?: 'smtp.stackmail.com') ?>" placeholder="smtp.stackmail.com">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Port</label>
                             <select name="smtp_port" class="form-input">
                                 <option value="465" <?= ((int)$smtpCfg['port'] === 465) ? 'selected' : '' ?>>465 (SSL)</option>
@@ -1593,31 +1593,31 @@ foreach ($allRoles as $r) {
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div class="form-group">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">SMTP Email / Username</label>
                             <input type="email" name="smtp_user" class="form-input" value="<?= htmlspecialchars($smtpCfg['user'] ?: 'support@nutronyx.in') ?>" placeholder="support@nutronyx.in">
                         </div>
-                        <div class="form-group">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label class="form-label">Mailbox Password</label>
                             <input type="password" name="smtp_pass" class="form-input" value="" placeholder="<?= !empty($smtpCfg['pass']) ? '•••••••• (saved)' : 'Enter support@nutronyx.in password' ?>">
                         </div>
                     </div>
-                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; margin-bottom: 14px; cursor: pointer;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; margin: 2px 0; cursor: pointer;">
                         <input type="checkbox" name="send_test_email" value="1">
                         <span>Send a test email to <strong>support@nutronyx.in</strong> after saving</span>
                     </label>
 
                     <?php if (!empty($recentEmailLogs)): ?>
-                        <div style="border-top: 1px solid #E5E7EB; padding-top: 12px; margin-top: 6px;">
-                            <div style="font-size: 11.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; margin-bottom: 8px;">Recent Delivery Logs</div>
-                            <div style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="border-top: 1px solid #E5E7EB; padding-top: 14px; margin-top: 2px;">
+                            <div style="font-size: 11px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Recent Delivery Logs</div>
+                            <div style="max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px;">
                                 <?php foreach ($recentEmailLogs as $el): ?>
-                                    <div style="font-size: 11.5px; padding: 6px 10px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
-                                        <span style="font-weight: 700; color: <?= ($el['status'] === 'SENT') ? '#166534' : '#DC2626' ?>;"><?= htmlspecialchars($el['status']) ?></span>
-                                        <span style="color: #6B7280;">(<?= htmlspecialchars($el['method']) ?>)</span>
+                                    <div style="font-size: 11.5px; padding: 8px 10px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; line-height: 1.45;">
+                                        <span style="display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; background: <?= ($el['status'] === 'SENT') ? '#DCFCE7' : '#FEE2E2' ?>; color: <?= ($el['status'] === 'SENT') ? '#166534' : '#DC2626' ?>;"><?= htmlspecialchars($el['status']) ?></span>
+                                        <span style="color: #6B7280; margin-left: 4px;">(<?= htmlspecialchars($el['method']) ?>)</span>
                                         &rarr; <strong><?= htmlspecialchars($el['recipient']) ?></strong>: <?= htmlspecialchars($el['subject']) ?>
                                         <?php if (!empty($el['error_message'])): ?>
-                                            <div style="color: #DC2626; font-family: monospace; margin-top: 2px;"><?= htmlspecialchars($el['error_message']) ?></div>
+                                            <div style="color: #DC2626; font-family: monospace; margin-top: 4px; word-break: break-word;"><?= htmlspecialchars($el['error_message']) ?></div>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -1636,10 +1636,10 @@ foreach ($allRoles as $r) {
     <!-- MODAL: EDIT FORGOT PASSWORD RECOVERY QUESTION -->
     <?php $recoveryCfg = RoleService::getRecoveryQuestion(); ?>
     <div id="recoveryQuestionModal" class="gov-modal-backdrop" onclick="if(event.target === this) closeModal('recoveryQuestionModal')">
-        <div class="gov-modal" style="max-width: 480px;">
+        <div class="gov-modal-content" style="max-width: 480px;">
             <div class="gov-modal-header">
                 <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #111827;">Forgot Password Confirmation Question</h3>
-                <button type="button" class="action-menu-btn" onclick="closeModal('recoveryQuestionModal')">&times;</button>
+                <button type="button" onclick="closeModal('recoveryQuestionModal')" style="background: none; border: none; font-size: 22px; line-height: 1; color: #6B7280; cursor: pointer; padding: 4px 8px; border-radius: 6px;">&times;</button>
             </div>
             <form method="POST" action="roles.php">
                 <input type="hidden" name="action" value="update_recovery_question">
