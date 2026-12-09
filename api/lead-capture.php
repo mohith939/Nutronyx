@@ -55,70 +55,67 @@ if (strlen($mobile) !== 10 || !preg_match('/^[6-9]\d{9}$/', $mobile)) {
     sendJson(false, 'Please enter a valid 10-digit mobile number.', ['mobile' => 'Invalid mobile number'], 422);
 }
 
-// Persist into SQLite
+// Persist into SQLite using shared Database connection
+$websiteId = \Nutronyx\Context::getWebsiteId() ?: 'web_nutronyx_d2c';
 try {
-    $dbPath = __DIR__ . '/../storage/nutronyx_commerce.sqlite';
-    if (file_exists($dbPath)) {
-        $pdo = new PDO('sqlite:' . $dbPath);
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    \Nutronyx\Services\InquiryService::ensureTables();
+    $pdo = \Nutronyx\Database::getConnection();
 
-        // 1. Ensure NUTRONYX10 coupon exists in promotions table
-        try {
-            $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = 'web_nutronyx_d2c' AND code = 'NUTRONYX10' LIMIT 1");
-            $chkPromo->execute();
-            if (!$chkPromo->fetchColumn()) {
-                $promoId = 'promo_nutronyx10_' . bin2hex(random_bytes(4));
-                $insPromo = $pdo->prepare("
-                    INSERT INTO promotions (
-                        id, website_id, code, discount_type, discount_value, minimum_order_amount,
-                        usage_limit, usage_count, is_active, name, campaign_name, description, status, created_at
-                    ) VALUES (
-                        :id, 'web_nutronyx_d2c', 'NUTRONYX10', 'PERCENTAGE', 10, 0,
-                        10000, 0, 1, 'Welcome First Order 10% Off', 'Welcome Offers', '10% off your first order', 'ACTIVE', CURRENT_TIMESTAMP
-                    )
-                ");
-                $insPromo->execute([':id' => $promoId]);
-            }
-        } catch (Throwable $pe) {
-            // Log and continue
-            error_log('Promo check error: ' . $pe->getMessage());
+    // 1. Ensure NUTRONYX10 coupon exists in promotions table
+    try {
+        $chkPromo = $pdo->prepare("SELECT id FROM promotions WHERE website_id = :wid AND code = 'NUTRONYX10' LIMIT 1");
+        $chkPromo->execute([':wid' => $websiteId]);
+        if (!$chkPromo->fetchColumn()) {
+            $promoId = 'promo_nutronyx10_' . bin2hex(random_bytes(4));
+            $insPromo = $pdo->prepare("
+                INSERT INTO promotions (
+                    id, website_id, code, discount_type, discount_value, minimum_order_amount,
+                    usage_limit, usage_count, is_active, name, campaign_name, description, status, created_at
+                ) VALUES (
+                    :id, :wid, 'NUTRONYX10', 'PERCENTAGE', 10, 0,
+                    10000, 0, 1, 'Welcome First Order 10% Off', 'Welcome Offers', '10% off your first order', 'ACTIVE', CURRENT_TIMESTAMP
+                )
+            ");
+            $insPromo->execute([':id' => $promoId, ':wid' => $websiteId]);
         }
-
-        // 2. Persist into customer_inquiries table
-        $stmt = $pdo->prepare("
-            INSERT INTO customer_inquiries (
-                id, website_id, type, name, email, phone, category, message, status, ip_address, created_at, updated_at
-            ) VALUES (
-                :id, :website_id, :type, :name, :email, :phone, :category, :message, :status, :ip, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            )
-        ");
-
-        $stmt->execute([
-            ':id'         => 'inq_' . bin2hex(random_bytes(8)),
-            ':website_id' => 'web_nutronyx_d2c',
-            ':type'       => 'WELCOME_OFFER',
-            ':name'       => 'Welcome Lead (+91 ' . $mobile . ')',
-            ':email'      => 'lead_' . $mobile . '@nutronyx.in',
-            ':phone'      => '+91 ' . $mobile,
-            ':category'   => 'Welcome Offer (NUTRONYX10)',
-            ':message'    => 'Subscriber claimed 10% welcome discount coupon NUTRONYX10 on storefront popup. Mobile: +91 ' . $mobile,
-            ':status'     => 'NEW',
-            ':ip'         => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
-        ]);
-
-        // 3. Dispatch real-time lead alert to support@nutronyx.in
-        try {
-            \Nutronyx\Services\EmailNotificationService::notifyLeadCapture(
-                $mobile,
-                'Welcome Offer (NUTRONYX10)',
-                $_SERVER['REMOTE_ADDR'] ?? null
-            );
-        } catch (Throwable $emErr) {
-            error_log('Lead capture email notification error: ' . $emErr->getMessage());
-        }
+    } catch (Throwable $pe) {
+        error_log('Promo check error: ' . $pe->getMessage());
     }
+
+    // 2. Persist into customer_inquiries table
+    $stmt = $pdo->prepare("
+        INSERT INTO customer_inquiries (
+            id, website_id, type, name, email, phone, category, message, status, ip_address, created_at, updated_at
+        ) VALUES (
+            :id, :website_id, :type, :name, :email, :phone, :category, :message, :status, :ip, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    ");
+
+    $stmt->execute([
+        ':id'         => 'inq_' . bin2hex(random_bytes(8)),
+        ':website_id' => $websiteId,
+        ':type'       => 'WELCOME_OFFER',
+        ':name'       => 'Welcome Lead (+91 ' . $mobile . ')',
+        ':email'      => 'lead_' . $mobile . '@nutronyx.in',
+        ':phone'      => '+91 ' . $mobile,
+        ':category'   => 'Welcome Offer (NUTRONYX10)',
+        ':message'    => 'Subscriber claimed 10% welcome discount coupon NUTRONYX10 on storefront popup. Mobile: +91 ' . $mobile,
+        ':status'     => 'NEW',
+        ':ip'         => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+    ]);
 } catch (Throwable $e) {
-    error_log('Lead capture error: ' . $e->getMessage());
+    error_log('Lead capture DB error: ' . $e->getMessage());
+}
+
+// 3. Always dispatch real-time lead alert to support@nutronyx.in
+try {
+    \Nutronyx\Services\EmailNotificationService::notifyLeadCapture(
+        $mobile,
+        'Welcome Offer (NUTRONYX10)',
+        $_SERVER['REMOTE_ADDR'] ?? null
+    );
+} catch (Throwable $emErr) {
+    error_log('Lead capture email notification error: ' . $emErr->getMessage());
 }
 
 sendJson(true, '10% discount unlocked successfully!', [

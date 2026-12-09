@@ -573,21 +573,27 @@ class ReviewService
             $productTitle = $pStmt->fetchColumn() ?: null;
         } catch (\Throwable $t) {}
 
-        // Dispatch real-time review alert to support@nutronyx.in
+        // Dispatch real-time review alert to support@nutronyx.in and confirmation to customer
+        $reviewPayload = [
+            'id' => $id,
+            'product_id' => $productId,
+            'customer_name' => $customerName,
+            'customer_email' => $customerEmail,
+            'customer_phone' => $customerPhone,
+            'rating' => $rating,
+            'title' => $title,
+            'comment' => $comment,
+            'is_verified' => (bool)$isVerified
+        ];
         try {
-            EmailNotificationService::notifyCustomerReview([
-                'id' => $id,
-                'product_id' => $productId,
-                'customer_name' => $customerName,
-                'customer_email' => $customerEmail,
-                'customer_phone' => $customerPhone,
-                'rating' => $rating,
-                'title' => $title,
-                'comment' => $comment,
-                'is_verified' => (bool)$isVerified
-            ], $productTitle);
+            EmailNotificationService::notifyCustomerReview($reviewPayload, $productTitle);
         } catch (\Throwable $emErr) {
             error_log("EmailNotificationService review alert error: " . $emErr->getMessage());
+        }
+        try {
+            EmailNotificationService::sendCustomerReviewConfirmation($reviewPayload, $productTitle);
+        } catch (\Throwable $emCustErr) {
+            error_log("EmailNotificationService review customer confirmation error: " . $emCustErr->getMessage());
         }
 
         return [

@@ -145,12 +145,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     error_log("EmailNotificationService order alert error: " . $emErr->getMessage());
                 }
 
+                // Dispatch customer order confirmation email to the entered email address
+                try {
+                    EmailNotificationService::sendCustomerOrderConfirmation($placedOrder, $orderItems);
+                } catch (\Throwable $custEmErr) {
+                    error_log("EmailNotificationService customer email error: " . $custEmErr->getMessage());
+                }
+
                 if ($paymentMethod === 'COD') {
-                    try {
-                        EmailNotificationService::sendCustomerOrderConfirmation($placedOrder, $orderItems);
-                    } catch (\Throwable $custEmErr) {
-                        error_log("EmailNotificationService customer email error: " . $custEmErr->getMessage());
-                    }
                     CartService::clear();
                     CartService::clearShippingEstimate();
                     $_SESSION['nutronyx_last_order'] = $placedOrder;

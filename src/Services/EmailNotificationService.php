@@ -43,16 +43,24 @@ class EmailNotificationService
         $fromEmail = self::FROM_EMAIL;
         $replyTo = !empty($replyTo) ? trim($replyTo) : self::FROM_EMAIL;
 
-        // Encode non-ASCII subjects per RFC 2047 so MTAs never reject UTF-8/emoji subjects
-        $encodedSubject = preg_match('/[^\x20-\x7E]/', $subject)
-            ? '=?UTF-8?B?' . base64_encode($subject) . '?='
-            : $subject;
+        // Encode non-ASCII subjects per RFC 2047 (folded) so MTAs never reject UTF-8/emoji subjects
+        if (preg_match('/[^\x20-\x7E]/', $subject)) {
+            if (function_exists('mb_encode_mimeheader')) {
+                $encodedSubject = mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n");
+            } else {
+                $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+            }
+        } else {
+            $encodedSubject = $subject;
+        }
 
         $eol = PHP_EOL;
+        $msgId = '<' . bin2hex(random_bytes(8)) . '.' . time() . '@nutronyx.in>';
         $headers = [
+            "Date: " . date('r'),
+            "Message-ID: {$msgId}",
             "From: {$fromName} <{$fromEmail}>",
             "Reply-To: {$replyTo}",
-            "Return-Path: <{$fromEmail}>",
             "MIME-Version: 1.0",
             "Content-Type: multipart/alternative; boundary=\"{$boundary}\"",
             "X-Mailer: Nutronyx Engine/2.0",
@@ -111,7 +119,14 @@ class EmailNotificationService
         string $body
     ): bool {
         $scheme = ($port === 465) ? 'ssl://' : 'tcp://';
-        $fp = @stream_socket_client($scheme . $host . ':' . $port, $errno, $errstr, 10);
+        $ctx = stream_context_create([
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+                'allow_self_signed' => true,
+            ]
+        ]);
+        $fp = @stream_socket_client($scheme . $host . ':' . $port, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
         if (!$fp) {
             error_log("[EmailNotificationService] SMTP connect failed ({$host}:{$port}): {$errstr}");
             return false;
@@ -137,7 +152,7 @@ class EmailNotificationService
             fclose($fp);
             return false;
         }
-        $ehloHost = $_SERVER['HTTP_HOST'] ?? 'nutronyx.in';
+        $ehloHost = preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? 'nutronyx.in')) ?: 'nutronyx.in';
         if (!$cmd("EHLO {$ehloHost}", 250)) {
             fclose($fp);
             return false;
@@ -898,6 +913,39 @@ TXT;
     }
 
     /**
+     * 3b. Customer Review Thank-You Confirmation Email
+     */
+    public static function sendCustomerReviewConfirmation(array $reviewData, ?string $productTitle = null): bool
+    {
+        $rawEmail = trim((string)($reviewData['customer_email'] ?? ''));
+        if ($rawEmail === '' || !filter_var($rawEmail, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $customerName = htmlspecialchars(trim((string)($reviewData['customer_name'] ?? 'Valued Customer')), ENT_QUOTES, 'UTF-8');
+        $product = htmlspecialchars($productTitle ?: (string)($reviewData['product_id'] ?? 'Nutronyx Botanical Powder'), ENT_QUOTES, 'UTF-8');
+        $rating = max(1, min(5, (int)($reviewData['rating'] ?? 5)));
+        $stars = str_repeat('★', $rating) . str_repeat('☆', 5 - $rating);
+
+        $subject = "Thank you for reviewing {$product} - Nutronyx";
+        $contentHtml = <<<HTML
+        <h2 style="margin: 0 0 12px; font-family: Georgia, 'Playfair Display', serif; font-size: 21px; font-weight: 700; color: #14221A;">
+            Thank You for Sharing Your Experience, {$customerName}
+        </h2>
+        <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.65; color: #3D4F44;">
+            We appreciate your <strong>{$rating}/5 ({$stars})</strong> review for <strong>{$product}</strong>. Our wellness team is reviewing your feedback and it will appear on our storefront shortly.
+        </p>
+        <div style="text-align: center; margin: 24px 0 8px;">
+            <a href="https://nutronyx.in/shop" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 30px; border-radius: 50px; font-weight: 600; font-size: 13.5px;">
+                Explore Nutronyx Shop &rarr;
+            </a>
+        </div>
+HTML;
+        $plain = "Thank you for your {$rating}/5 review for {$product}, {$customerName}! Visit https://nutronyx.in/shop";
+        $html = self::wrapHtml("REVIEW RECEIVED", 'green', "Thank You for Your Review", $contentHtml);
+        return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $rawEmail);
+    }
+
+    /**
      * 4. Alert: Contact Form Submission
      */
     public static function notifyContactInquiry(array $inquiry): bool
@@ -1114,8 +1162,8 @@ TXT;
         </table>
 
         <div style="text-align: center; margin: 26px 0 8px;">
-            <a href="https://nutronyx.in/admin/customers.php" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 50px; font-weight: 600; font-size: 13.5px; letter-spacing: 0.03em; box-shadow: 0 4px 14px rgba(20, 61, 36, 0.2);">
-                View Customers & Leads &rarr;
+            <a href="https://nutronyx.in/admin/newsletter.php" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 50px; font-weight: 600; font-size: 13.5px; letter-spacing: 0.03em; box-shadow: 0 4px 14px rgba(20, 61, 36, 0.2);">
+                View Newsletter Subscribers &rarr;
             </a>
         </div>
 HTML;
@@ -1129,7 +1177,7 @@ Offer Claimed: {$category}
 Source:        Storefront Welcome Popup Modal
 IP Address:    {$ipSafe}
 
-View leads in Admin: https://nutronyx.in/admin/customers.php
+View subscribers in Admin: https://nutronyx.in/admin/newsletter.php
 Dispatched to support@nutronyx.in
 TXT;
 

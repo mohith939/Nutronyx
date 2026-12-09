@@ -425,6 +425,16 @@ class Database
             $db->exec("ALTER TABLE product_variants ADD COLUMN updated_at DATETIME");
         }
 
+        // 1c. Orders extended columns (customer_email directly on order)
+        $ordStmt = $db->query("PRAGMA table_info(orders)");
+        $ordExisting = [];
+        while ($row = $ordStmt->fetch()) {
+            $ordExisting[$row['name']] = true;
+        }
+        if (!isset($ordExisting['customer_email'])) {
+            $db->exec("ALTER TABLE orders ADD COLUMN customer_email TEXT");
+        }
+
         // 2. Categories extended columns
         $catCols = [
             'image_url' => 'VARCHAR(255)',

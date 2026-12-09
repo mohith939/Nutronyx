@@ -251,7 +251,7 @@ class OrderService
         $websiteId = Context::getWebsiteId();
 
         $stmt = $db->prepare("
-            SELECT o.*, c.name as customer_name, c.email as customer_email, c.phone as customer_phone
+            SELECT o.*, c.name as customer_name, COALESCE(NULLIF(o.customer_email, ''), c.email) as customer_email, c.phone as customer_phone
             FROM orders o
             LEFT JOIN customers c ON o.customer_id = c.id
             WHERE (o.id = :id OR o.order_number = :id) AND o.website_id = :wid
@@ -330,6 +330,13 @@ class OrderService
             $customerId = $pStmt->fetchColumn() ?: null;
         }
 
+        if ($customerId && !empty($customerEmail) && filter_var($customerEmail, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $db->prepare("UPDATE customers SET email = :em WHERE id = :id AND website_id = :wid AND (email IS NULL OR email = '' OR email LIKE '%@nutronyx.internal')")
+                   ->execute([':em' => $customerEmail, ':id' => $customerId, ':wid' => $websiteId]);
+            } catch (\Throwable $t) {}
+        }
+
         if (!$customerId) {
             $customerId = 'cust_' . bin2hex(random_bytes(6));
             $fallbackEmail = !empty($customerEmail) ? $customerEmail : ('customer_' . substr($customerId, 5) . '@nutronyx.internal');
@@ -398,13 +405,13 @@ class OrderService
             INSERT INTO orders (
                 id, website_id, order_number, customer_id, order_status, payment_status, fulfillment_status,
                 subtotal_amount, shipping_amount, discount_amount, tax_amount, grand_total_amount, currency,
-                shipping_name, shipping_phone, shipping_address_line1, shipping_address_line2,
+                shipping_name, shipping_phone, customer_email, shipping_address_line1, shipping_address_line2,
                 shipping_city, shipping_state, shipping_postal_code, customer_notes, internal_notes,
                 payment_method, coupon_code, created_at, updated_at
             ) VALUES (
                 :id, :wid, :onum, :cid, :ostatus, :pstatus, :fstatus,
                 :subtot, :ship, :disc, :tax, :gtot, 'INR',
-                :sname, :sphone, :addr1, :addr2,
+                :sname, :sphone, :cemail, :addr1, :addr2,
                 :city, :state, :pincode, :cnotes, :inotes,
                 :pmethod, :ccode, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
             )
@@ -424,6 +431,7 @@ class OrderService
             ':gtot' => $grandTotal,
             ':sname' => $shippingName,
             ':sphone' => $shippingPhone,
+            ':cemail' => $customerEmail ?: null,
             ':addr1' => $data['shipping_address_line1'] ?? '',
             ':addr2' => $data['shipping_address_line2'] ?? '',
             ':city' => $data['shipping_city'] ?? '',

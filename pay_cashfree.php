@@ -26,7 +26,7 @@ if (empty($orderNumber)) {
 
 // Fetch order with customer email/name/phone
 $stmt = $db->prepare("
-    SELECT o.*, c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone
+    SELECT o.*, c.name AS customer_name, COALESCE(NULLIF(o.customer_email, ''), c.email) AS customer_email, c.phone AS customer_phone
     FROM orders o
     LEFT JOIN customers c ON o.customer_id = c.id
     WHERE o.order_number = :onum AND o.website_id = :wid
