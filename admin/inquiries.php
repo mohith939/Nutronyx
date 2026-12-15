@@ -6,6 +6,7 @@ require_once __DIR__ . '/../src/bootstrap.php';
 use Nutronyx\Context;
 use Nutronyx\Services\AuthService;
 use Nutronyx\Services\InquiryService;
+use Nutronyx\Services\EmailNotificationService;
 
 AuthService::requireAuth();
 
@@ -31,6 +32,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $notice = "Inquiry status updated to {$status}.";
             } catch (\Throwable $e) {
                 $error = 'Error updating inquiry: ' . $e->getMessage();
+            }
+        }
+    }
+
+    if ($action === 'send_reply') {
+        $id = trim((string)($_POST['inquiry_id'] ?? ''));
+        $replyTo = trim((string)($_POST['reply_to'] ?? ''));
+        $replySubject = trim((string)($_POST['reply_subject'] ?? ''));
+        $replyBody = trim((string)($_POST['reply_message'] ?? ''));
+
+        if ($replyTo === '' || !filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Recipient email address is invalid.';
+        } elseif ($replySubject === '' || $replyBody === '') {
+            $error = 'Please enter both a subject and message for your reply.';
+        } else {
+            try {
+                $safeBodyHtml = nl2br(htmlspecialchars($replyBody, ENT_QUOTES, 'UTF-8'));
+                $safeSubject = htmlspecialchars($replySubject, ENT_QUOTES, 'UTF-8');
+                $htmlReply = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px 12px;background:#F6F4EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:14px;border:1px solid #E6E1D6;overflow:hidden;">
+    <tr>
+        <td style="background:#143D24;padding:24px 28px;border-top:4px solid #C5A059;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.16em;color:#C5A059;text-transform:uppercase;">NUTRONYX CONCIERGE</div>
+            <div style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#FFFFFF;margin-top:4px;">{$safeSubject}</div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding:26px 28px;font-size:14.5px;line-height:1.7;color:#1F2937;">
+            {$safeBodyHtml}
+            <div style="margin-top:24px;padding-top:16px;border-top:1px solid #EDE8DF;font-size:12.5px;color:#6B7280;">
+                Warm regards,<br>
+                <strong style="color:#143D24;">Team Nutronyx</strong> &bull; <a href="mailto:support@nutronyx.in" style="color:#143D24;text-decoration:none;">support@nutronyx.in</a>
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+HTML;
+                $plainReply = $replyBody . "\n\n--\nTeam Nutronyx\nsupport@nutronyx.in";
+                $sent = EmailNotificationService::sendEmail($replySubject, $htmlReply, $plainReply, 'support@nutronyx.in', $replyTo);
+                if ($sent) {
+                    if ($id !== '') {
+                        InquiryService::updateStatus($id, 'CONTACTED');
+                    }
+                    $notice = "Reply email sent to {$replyTo} via support@nutronyx.in.";
+                } else {
+                    $latest = EmailNotificationService::getRecentLogs(1)[0] ?? [];
+                    $errDetail = !empty($latest['error_message']) ? (' (' . $latest['error_message'] . ')') : '';
+                    $error = 'Failed to send reply email' . $errDetail . '.';
+                }
+            } catch (\Throwable $e) {
+                $error = 'Error sending reply: ' . $e->getMessage();
             }
         }
     }
@@ -865,10 +922,10 @@ function getInquiryPageUrl(array $overrides = []): string {
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                                         <span>View Full Message</span>
                                                     </button>
-                                                    <a href="mailto:<?= htmlspecialchars($inq['email']) ?>?subject=Re: <?= urlencode($inq['category'] ?? 'Nutronyx Inquiry') ?>" class="action-menu-item">
+                                                    <button type="button" class="action-menu-item" onclick='openReplyModal(<?= json_encode($inq, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                                                         <span>Send Email Reply</span>
-                                                    </a>
+                                                    </button>
                                                     <div style="height: 1px; background: #F3F4F6; margin: 4px 0;"></div>
                                                     <form method="POST" action="inquiries.php" style="margin: 0;">
                                                         <input type="hidden" name="action" value="update_status">
@@ -992,20 +1049,66 @@ function getInquiryPageUrl(array $overrides = []): string {
                     <button type="submit" class="btn-action-view" style="color: #DC2626; border-color: #FECACA;">Delete Record</button>
                 </form>
 
-                <div style="display: flex; gap: 10px;">
-                    <a href="#" id="modalDirectReplyBtn" class="btn-reply-email" target="_blank">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <a href="https://webmail.sunlighthost.com/" id="modalWebmailBtn" target="_blank" rel="noopener" class="btn-action-view">
+                        <span>Sunlight Webmail</span>
+                    </a>
+                    <button type="button" id="modalDirectReplyBtn" class="btn-reply-email" onclick="openReplyFromDetail()">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                         <span>Reply via Email</span>
-                    </a>
+                    </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Reply Email Modal (Sends via support@nutronyx.in SMTP or opens Sunlight Host Webmail) -->
+    <div class="inq-modal-backdrop" id="replyEmailModal">
+        <div class="inq-modal-card" style="max-width: 560px;">
+            <div class="inq-modal-header">
+                <div>
+                    <h3 style="margin: 0; font-size: 17px; font-weight: 700;">Send Reply Email</h3>
+                    <p style="margin: 3px 0 0; font-size: 12px; color: #D1E7DD;">Sending from support@nutronyx.in</p>
+                </div>
+                <button type="button" onclick="closeReplyModal()" style="background: transparent; border: none; color: #FFFFFF; font-size: 24px; cursor: pointer;">&times;</button>
+            </div>
+            <form method="POST" action="inquiries.php">
+                <input type="hidden" name="action" value="send_reply">
+                <input type="hidden" name="inquiry_id" id="replyInquiryId">
+                <div class="inq-modal-body" style="gap: 14px;">
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px;">To</label>
+                        <input type="email" name="reply_to" id="replyToInput" required readonly style="width: 100%; padding: 9px 12px; border: 1px solid #E5E7EB; border-radius: 8px; background: #F9FAFB; font-size: 13.5px; color: #111827; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px;">Subject</label>
+                        <input type="text" name="reply_subject" id="replySubjectInput" required style="width: 100%; padding: 9px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13.5px; color: #111827; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px;">Message</label>
+                        <textarea name="reply_message" id="replyMessageInput" rows="6" required style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13.5px; font-family: inherit; color: #111827; box-sizing: border-box;" placeholder="Write your reply..."></textarea>
+                    </div>
+                </div>
+                <div class="inq-modal-footer">
+                    <a href="https://webmail.sunlighthost.com/" id="replyWebmailComposeLink" target="_blank" rel="noopener" class="btn-action-view">
+                        Open Sunlight Host Webmail &nearr;
+                    </a>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn-action-view" onclick="closeReplyModal()">Cancel</button>
+                        <button type="submit" class="btn-reply-email" style="border: none; cursor: pointer;">Send Reply</button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 
     <script>
     const modal = document.getElementById('inquiryModal');
 
+    let activeDetailInquiry = null;
+
     function openDetailModal(inq) {
+        activeDetailInquiry = inq;
         document.getElementById('modalTitle').textContent = inq.type === 'PARTNERSHIP' ? 'Partnership Application' : 'Contact Message';
         document.getElementById('modalSubtitle').textContent = 'ID: ' + inq.id + ' • ' + (inq.created_at_ist || inq.created_at);
         document.getElementById('modalName').textContent = inq.name || '-';
@@ -1027,11 +1130,46 @@ function getInquiryPageUrl(array $overrides = []): string {
         document.getElementById('modalDeleteInquiryId').value = inq.id;
         document.getElementById('statusSelect').value = inq.status || 'NEW';
 
-        // Prefill email reply
-        const replySubject = encodeURIComponent('Re: Nutronyx ' + (inq.category || inq.type));
-        document.getElementById('modalDirectReplyBtn').href = 'mailto:' + encodeURIComponent(inq.email) + '?subject=' + replySubject;
+        // Prefill Sunlight Host Webmail compose URL
+        const replySubject = 'Re: Nutronyx ' + (inq.category || inq.type || 'Inquiry');
+        const webmailUrl = 'https://webmail.sunlighthost.com/?_task=mail&_action=compose&_to=' + encodeURIComponent(inq.email || '') + '&_subject=' + encodeURIComponent(replySubject);
+        const wmBtn = document.getElementById('modalWebmailBtn');
+        if (wmBtn) wmBtn.href = webmailUrl;
 
         modal.style.display = 'flex';
+    }
+
+    function openReplyFromDetail() {
+        if (!activeDetailInquiry) return;
+        closeDetailModal();
+        openReplyModal(activeDetailInquiry);
+    }
+
+    function openReplyModal(inq) {
+        const replyModal = document.getElementById('replyEmailModal');
+        const subject = 'Re: Nutronyx ' + (inq.category || inq.type || 'Inquiry');
+        const name = inq.name || 'there';
+        document.getElementById('replyInquiryId').value = inq.id || '';
+        document.getElementById('replyToInput').value = inq.email || '';
+        document.getElementById('replySubjectInput').value = subject;
+        document.getElementById('replyMessageInput').value = `Hi ${name},\n\nThank you for reaching out to Nutronyx.\n\n`;
+        const wmLink = document.getElementById('replyWebmailComposeLink');
+        if (wmLink) {
+            wmLink.href = 'https://webmail.sunlighthost.com/?_task=mail&_action=compose&_to=' + encodeURIComponent(inq.email || '') + '&_subject=' + encodeURIComponent(subject);
+        }
+        if (replyModal) replyModal.style.display = 'flex';
+    }
+
+    function closeReplyModal() {
+        const replyModal = document.getElementById('replyEmailModal');
+        if (replyModal) replyModal.style.display = 'none';
+    }
+
+    const replyModalEl = document.getElementById('replyEmailModal');
+    if (replyModalEl) {
+        replyModalEl.addEventListener('click', (e) => {
+            if (e.target === replyModalEl) closeReplyModal();
+        });
     }
 
     function closeDetailModal() {
