@@ -691,6 +691,11 @@ class OrderService
                    ->execute([':oid' => $order['id']]);
             } catch (\Throwable $e) {}
 
+            try {
+                $db->prepare("UPDATE coupon_redemptions SET order_status = 'CANCELLED' WHERE order_id = :onum OR order_id = :oid")
+                   ->execute([':onum' => $order['order_number'], ':oid' => $order['id']]);
+            } catch (\Throwable $e) {}
+
             $actorName = $user['name'] ?? ($user['email'] ?? 'Administrator');
             self::addTimelineEvent(
                 $order['id'], 

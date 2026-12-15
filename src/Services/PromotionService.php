@@ -158,17 +158,14 @@ class PromotionService
             $rStat = $redStats[$codeKey] ?? null;
 
             $liveCount = max(
-                (int)($r['usage_count'] ?? 0),
                 (int)($oStat['cnt'] ?? 0),
                 (int)($rStat['cnt'] ?? 0)
             );
             $liveDiscPaise = max(
-                (int)($r['discount_given_amount'] ?? 0),
                 (int)($oStat['disc_paise'] ?? 0),
                 (int)($rStat['disc_paise'] ?? 0)
             );
             $liveRevPaise = max(
-                (int)($r['revenue_generated_amount'] ?? 0),
                 (int)($oStat['rev_paise'] ?? 0),
                 (int)($rStat['rev_paise'] ?? 0)
             );

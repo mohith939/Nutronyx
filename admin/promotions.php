@@ -1250,7 +1250,7 @@ if (!empty($_GET['selected_id'])) {
                                                 <?php endif; ?>
                                             </div>
                                             <div class="progress-bar-container">
-                                                <div class="progress-bar-fill" style="width: <?= $limit > 0 ? $pctUsed : 35 ?>%;"></div>
+                                                <div class="progress-bar-fill" style="width: <?= $limit > 0 ? $pctUsed : ($used > 0 ? 35 : 0) ?>%;"></div>
                                             </div>
                                         </td>
 
@@ -1361,7 +1361,7 @@ if (!empty($_GET['selected_id'])) {
                             $selMin = (int)($selectedPromo['minimum_order_amount'] ?? 0) / 100;
                             $selUsed = (int)($selectedPromo['usage_count'] ?? 0);
                             $selLimit = (int)($selectedPromo['usage_limit'] ?? 0);
-                            $selPct = $selLimit > 0 ? min(100, round(($selUsed / $selLimit) * 100)) : 44;
+                            $selPct = $selLimit > 0 ? min(100, round(($selUsed / $selLimit) * 100)) : ($selUsed > 0 ? 44 : 0);
                             $selGiven = (int)($selectedPromo['discount_given_amount'] ?? 0) / 100;
                             $selExp = !empty($selectedPromo['expires_at']) ? date('d M, Y', strtotime($selectedPromo['expires_at'])) : '31 Dec, 2026';
                             $selStatus = strtoupper($selectedPromo['status'] ?? ($selectedPromo['is_active'] ? 'ACTIVE' : 'INACTIVE'));
@@ -2015,14 +2015,14 @@ if (!empty($_GET['selected_id'])) {
             ovUsageCount.textContent = `${used} / ${limit > 0 ? limit : '∞'}`;
         }
         if (ovProgressFill) {
-            const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-            ovProgressFill.style.width = (limit > 0 ? pct : 35) + '%';
+            const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : (used > 0 ? 35 : 0);
+            ovProgressFill.style.width = pct + '%';
         }
 
         const ovGiven = document.getElementById('ovGiven');
         if (ovGiven) {
-            const given = Math.round((c.discount_given_amount || 0) / 100);
-            ovGiven.textContent = '₹' + given.toLocaleString('en-IN');
+            const givenRupees = (c.discount_given_amount || 0) / 100;
+            ovGiven.textContent = '₹' + ((givenRupees > 0 && givenRupees < 1) ? givenRupees.toFixed(2) : Math.round(givenRupees).toLocaleString('en-IN'));
         }
 
         const ovExpiry = document.getElementById('ovExpiry');
