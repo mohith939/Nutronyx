@@ -128,6 +128,10 @@ class InquiryService
         $websiteId = Context::getWebsiteId() ?: 'web_default_01';
 
         $type = strtoupper((string)($filters['type'] ?? 'ALL'));
+        $excludeWelcome = !empty($filters['exclude_welcome']);
+        if ($excludeWelcome && $type === 'WELCOME_OFFER') {
+            $type = 'ALL';
+        }
         $status = strtoupper((string)($filters['status'] ?? 'ALL'));
         $search = trim((string)($filters['search'] ?? ''));
         $page = max(1, (int)($filters['page'] ?? 1));
@@ -140,6 +144,8 @@ class InquiryService
         if ($type !== 'ALL') {
             $where[] = 'type = :type';
             $params[':type'] = $type;
+        } elseif ($excludeWelcome) {
+            $where[] = "type IN ('CONTACT', 'PARTNERSHIP')";
         }
 
         if ($status !== 'ALL') {
@@ -176,6 +182,7 @@ class InquiryService
         $inquiries = $selectStmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Analytics counters
+        $statsWhere = $excludeWelcome ? "website_id = :wid AND type IN ('CONTACT', 'PARTNERSHIP')" : "website_id = :wid";
         $statsStmt = $db->prepare("
             SELECT 
                 COUNT(*) as total,
@@ -184,7 +191,7 @@ class InquiryService
                 SUM(CASE WHEN type = 'PARTNERSHIP' THEN 1 ELSE 0 END) as partnership_count,
                 SUM(CASE WHEN type = 'WELCOME_OFFER' THEN 1 ELSE 0 END) as welcome_count
             FROM customer_inquiries 
-            WHERE website_id = :wid
+            WHERE {$statsWhere}
         ");
         $statsStmt->execute([':wid' => $websiteId]);
         $stats = $statsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -263,7 +270,7 @@ class InquiryService
         self::ensureTables();
         $db = Database::getConnection();
         $websiteId = Context::getWebsiteId() ?: 'web_default_01';
-        $stmt = $db->prepare("SELECT COUNT(*) FROM customer_inquiries WHERE website_id = :wid AND status = 'NEW'");
+        $stmt = $db->prepare("SELECT COUNT(*) FROM customer_inquiries WHERE website_id = :wid AND status = 'NEW' AND type != 'WELCOME_OFFER'");
         $stmt->execute([':wid' => $websiteId]);
         return (int)$stmt->fetchColumn();
     }

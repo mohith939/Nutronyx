@@ -50,17 +50,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Filters & State
 $typeFilter = strtoupper(trim($_GET['type'] ?? 'ALL'));
+if ($typeFilter === 'WELCOME_OFFER') {
+    $typeFilter = 'ALL';
+}
 $statusFilter = strtoupper(trim($_GET['status'] ?? 'ALL'));
 $searchQuery = trim($_GET['search'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = max(5, min(100, (int)($_GET['per_page'] ?? 15)));
 
 $data = InquiryService::getInquiries([
-    'type'     => $typeFilter,
-    'status'   => $statusFilter,
-    'search'   => $searchQuery,
-    'page'     => $page,
-    'per_page' => $perPage
+    'type'            => $typeFilter,
+    'status'          => $statusFilter,
+    'search'          => $searchQuery,
+    'page'            => $page,
+    'per_page'        => $perPage,
+    'exclude_welcome' => true
 ]);
 
 $inquiries = $data['inquiries'];
@@ -270,12 +274,12 @@ function getInquiryPageUrl(array $overrides = []): string {
     }
 
     /* Table Container */
-    /* Table Container */
     .table-card {
         background: #FFFFFF;
         border: 1px solid #E5E7EB;
         border-radius: 14px;
-        overflow: visible;
+        overflow-x: auto;
+        overflow-y: visible;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
 
@@ -287,18 +291,19 @@ function getInquiryPageUrl(array $overrides = []): string {
 
     .inq-table th {
         background: #F9FAFB;
-        padding: 13px 18px;
-        font-size: 11.5px;
+        padding: 12px 14px;
+        font-size: 11px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         color: #6B7280;
         border-bottom: 1px solid #E5E7EB;
+        white-space: nowrap;
     }
 
     .inq-table td {
-        padding: 15px 18px;
-        font-size: 13.5px;
+        padding: 13px 14px;
+        font-size: 13px;
         border-bottom: 1px solid #F3F4F6;
         vertical-align: middle;
         color: #374151;
@@ -380,18 +385,18 @@ function getInquiryPageUrl(array $overrides = []): string {
     }
 
     .msg-excerpt {
-        max-width: 320px;
+        max-width: 220px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         color: #4B5563;
-        font-size: 13px;
+        font-size: 12.5px;
         cursor: pointer;
-        padding: 3px 6px;
+        padding: 4px 8px;
         border-radius: 6px;
         background: #F9FAFB;
         border: 1px solid #F3F4F6;
-        display: inline-block;
+        display: block;
         transition: all 0.15s ease;
     }
 
@@ -676,16 +681,6 @@ function getInquiryPageUrl(array $overrides = []): string {
                         <div>
                             <div class="kpi-title">Partnership Applications</div>
                             <div class="kpi-val" style="color: #6D28D9;"><?= number_format($stats['partnership']) ?></div>
-                        </div>
-                    </a>
-
-                    <a href="<?= getInquiryPageUrl(['type' => 'WELCOME_OFFER', 'status' => 'ALL', 'page' => 1]) ?>" class="kpi-card <?= ($typeFilter === 'WELCOME_OFFER') ? 'active-kpi' : '' ?>">
-                        <div class="kpi-icon-box welcome">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                        </div>
-                        <div>
-                            <div class="kpi-title">Welcome Leads (NUTRONYX10)</div>
-                            <div class="kpi-val" style="color: #143D24;"><?= number_format($stats['welcome'] ?? 0) ?></div>
                         </div>
                     </a>
                 </div>
