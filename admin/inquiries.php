@@ -513,9 +513,9 @@ function getInquiryPageUrl(array $overrides = []): string {
     .inq-modal-card {
         background: #FFFFFF;
         width: 100%;
-        max-width: 680px;
-        border-radius: 18px;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        max-width: 600px;
+        border-radius: 16px;
+        box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -523,53 +523,56 @@ function getInquiryPageUrl(array $overrides = []): string {
     }
 
     .inq-modal-header {
-        padding: 20px 28px;
+        padding: 18px 24px;
         background: #143D24;
         color: #FFFFFF;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
     }
 
     .inq-modal-body {
-        padding: 28px;
+        padding: 22px 24px;
         overflow-y: auto;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 18px;
     }
 
     .modal-detail-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-        background: #FAF9F6;
-        padding: 16px 20px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 18px;
+        background: #F9FAFB;
+        padding: 16px 18px;
         border-radius: 12px;
-        border: 1px solid #EFEAE1;
+        border: 1px solid #E5E7EB;
     }
 
     .modal-detail-item .label {
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #8A9A90;
-        margin-bottom: 2px;
+        letter-spacing: 0.06em;
+        color: #6B7280;
+        margin-bottom: 3px;
     }
 
     .modal-detail-item .val {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 600;
-        color: #14221A;
+        color: #111827;
+        word-break: break-word;
     }
 
     .modal-msg-box {
-        background: #FAF9F6;
-        border-left: 4px solid var(--color-forest);
-        padding: 18px 20px;
-        border-radius: 8px;
-        font-size: 14px;
+        background: #F9FAFB;
+        border: 1px solid #E5E7EB;
+        border-left: 3.5px solid var(--color-forest);
+        padding: 14px 16px;
+        border-radius: 10px;
+        font-size: 13.5px;
         line-height: 1.6;
         color: #1F2937;
         white-space: pre-wrap;
@@ -973,13 +976,13 @@ function getInquiryPageUrl(array $overrides = []): string {
                 </div>
 
                 <!-- Status Update Form -->
-                <form method="POST" action="inquiries.php" style="background: #F9FAFB; padding: 18px 20px; border-radius: 12px; border: 1px solid #E5E7EB;">
+                <form method="POST" action="inquiries.php" style="background: #F9FAFB; padding: 14px 16px; border-radius: 12px; border: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                     <input type="hidden" name="action" value="update_status">
                     <input type="hidden" name="inquiry_id" id="modalFormInquiryId">
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
-                        <label for="statusSelect" style="font-size: 13px; font-weight: 700; color: #374151;">Update Lead Status:</label>
-                        <select name="status" id="statusSelect" class="select-dropdown">
+                    <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px;">
+                        <label for="statusSelect" style="font-size: 13px; font-weight: 700; color: #374151; white-space: nowrap;">Lead Status:</label>
+                        <select name="status" id="statusSelect" class="select-dropdown" style="flex: 1; max-width: 200px;">
                             <option value="NEW">NEW</option>
                             <option value="CONTACTED">CONTACTED</option>
                             <option value="RESOLVED">RESOLVED</option>
@@ -987,14 +990,7 @@ function getInquiryPageUrl(array $overrides = []): string {
                         </select>
                     </div>
 
-                    <div style="margin-bottom: 12px;">
-                        <label for="modalAdminNotes" style="font-size: 12px; font-weight: 600; color: #6B7280; display: block; margin-bottom: 4px;">Internal Admin Notes:</label>
-                        <textarea name="admin_notes" id="modalAdminNotes" rows="2" style="width: 100%; border: 1px solid #D1D5DB; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-family: inherit; box-sizing: border-box;" placeholder="Add private notes about conversations or follow-up status..."></textarea>
-                    </div>
-
-                    <div style="text-align: right;">
-                        <button type="submit" class="btn-action-view" style="background: #143D24; color: #FFF; border-color: #143D24;">Save Status &amp; Notes</button>
-                    </div>
+                    <button type="submit" class="btn-action-view" style="background: #143D24; color: #FFF; border-color: #143D24; padding: 8px 16px;">Update Status</button>
                 </form>
             </div>
 
@@ -1039,7 +1035,6 @@ function getInquiryPageUrl(array $overrides = []): string {
         document.getElementById('modalFormInquiryId').value = inq.id;
         document.getElementById('modalDeleteInquiryId').value = inq.id;
         document.getElementById('statusSelect').value = inq.status || 'NEW';
-        document.getElementById('modalAdminNotes').value = inq.admin_notes || '';
 
         // Prefill email reply
         const replySubject = encodeURIComponent('Re: Nutronyx ' + (inq.category || inq.type));
