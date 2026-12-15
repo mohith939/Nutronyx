@@ -120,12 +120,21 @@ function getInquiryPageUrl(array $overrides = []): string {
         align-items: center;
         gap: 16px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        text-decoration: none;
+        color: inherit;
+        cursor: pointer;
     }
 
     .kpi-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+        border-color: #CBD5E1;
+    }
+
+    .kpi-card.active-kpi {
+        border-color: #143D24;
+        box-shadow: 0 0 0 2px rgba(20, 61, 36, 0.12);
     }
 
     .kpi-icon-box {
@@ -630,7 +639,7 @@ function getInquiryPageUrl(array $overrides = []): string {
 
                 <!-- KPI Deck -->
                 <div class="kpi-deck">
-                    <div class="kpi-card">
+                    <a href="<?= getInquiryPageUrl(['type' => 'ALL', 'status' => 'ALL', 'page' => 1]) ?>" class="kpi-card <?= ($typeFilter === 'ALL' && $statusFilter === 'ALL') ? 'active-kpi' : '' ?>">
                         <div class="kpi-icon-box total">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                         </div>
@@ -638,9 +647,9 @@ function getInquiryPageUrl(array $overrides = []): string {
                             <div class="kpi-title">Total Inquiries</div>
                             <div class="kpi-val"><?= number_format($stats['total']) ?></div>
                         </div>
-                    </div>
+                    </a>
 
-                    <div class="kpi-card">
+                    <a href="<?= getInquiryPageUrl(['type' => 'ALL', 'status' => 'NEW', 'page' => 1]) ?>" class="kpi-card <?= ($statusFilter === 'NEW') ? 'active-kpi' : '' ?>">
                         <div class="kpi-icon-box new">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                         </div>
@@ -648,9 +657,9 @@ function getInquiryPageUrl(array $overrides = []): string {
                             <div class="kpi-title">New / Unread</div>
                             <div class="kpi-val" style="color: #D97706;"><?= number_format($stats['new']) ?></div>
                         </div>
-                    </div>
+                    </a>
 
-                    <div class="kpi-card">
+                    <a href="<?= getInquiryPageUrl(['type' => 'CONTACT', 'status' => 'ALL', 'page' => 1]) ?>" class="kpi-card <?= ($typeFilter === 'CONTACT') ? 'active-kpi' : '' ?>">
                         <div class="kpi-icon-box contact">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                         </div>
@@ -658,9 +667,9 @@ function getInquiryPageUrl(array $overrides = []): string {
                             <div class="kpi-title">Contact Messages</div>
                             <div class="kpi-val"><?= number_format($stats['contact']) ?></div>
                         </div>
-                    </div>
+                    </a>
 
-                    <div class="kpi-card">
+                    <a href="<?= getInquiryPageUrl(['type' => 'PARTNERSHIP', 'status' => 'ALL', 'page' => 1]) ?>" class="kpi-card <?= ($typeFilter === 'PARTNERSHIP') ? 'active-kpi' : '' ?>">
                         <div class="kpi-icon-box partner">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                         </div>
@@ -668,22 +677,22 @@ function getInquiryPageUrl(array $overrides = []): string {
                             <div class="kpi-title">Partnership Applications</div>
                             <div class="kpi-val" style="color: #6D28D9;"><?= number_format($stats['partnership']) ?></div>
                         </div>
-                    </div>
+                    </a>
 
-                    <div class="kpi-card">
+                    <a href="<?= getInquiryPageUrl(['type' => 'WELCOME_OFFER', 'status' => 'ALL', 'page' => 1]) ?>" class="kpi-card <?= ($typeFilter === 'WELCOME_OFFER') ? 'active-kpi' : '' ?>">
                         <div class="kpi-icon-box welcome">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
                         </div>
                         <div>
-                            <div class="kpi-title">Welcome Leads (FIRST10)</div>
+                            <div class="kpi-title">Welcome Leads (NUTRONYX10)</div>
                             <div class="kpi-val" style="color: #143D24;"><?= number_format($stats['welcome'] ?? 0) ?></div>
                         </div>
-                    </div>
+                    </a>
                 </div>
 
                     <!-- Tabs: All, Contact, Partnership, New -->
                 <div class="tabs-row">
-                    <a href="<?= getInquiryPageUrl(['type' => 'ALL', 'page' => 1]) ?>" class="tab-pill <?= ($typeFilter === 'ALL' && $statusFilter !== 'NEW') ? 'active' : '' ?>">
+                    <a href="<?= getInquiryPageUrl(['type' => 'ALL', 'status' => 'ALL', 'page' => 1]) ?>" class="tab-pill <?= ($typeFilter === 'ALL' && $statusFilter !== 'NEW') ? 'active' : '' ?>">
                         <span>All Inquiries</span>
                         <span class="pill-counter"><?= $stats['total'] ?></span>
                     </a>
