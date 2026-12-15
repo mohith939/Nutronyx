@@ -12,6 +12,8 @@ use Nutronyx\Services\NotificationService;
 use Nutronyx\SDK\ModuleLoader;
 
 AuthService::requireAuth();
+header('Location: orders.php');
+exit;
 
 $activePage = 'dashboard';
 $activeWebsite = Context::getWebsite();

@@ -650,7 +650,7 @@ $initRate = EkartLogisticsService::getRateEstimate([
             <!-- Page Header with Back Arrow matching user mockup -->
             <div style="margin-bottom: 22px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <a href="dashboard.php" style="color: #111827; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; width: 32px; height: 32px; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                    <a href="orders.php" style="color: #111827; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 20px; width: 32px; height: 32px; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
                         ←
                     </a>
                     <h1 style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700; color: #111827; margin: 0; letter-spacing: -0.02em;">
@@ -992,7 +992,7 @@ $initRate = EkartLogisticsService::getRateEstimate([
                     <span class="gov-lock-tag">Restricted Access</span>
                     <h2 class="gov-lock-title">Access Restricted</h2>
                     <p class="gov-lock-desc">Store Manager is not having the access. Please contact the Super Admin.</p>
-                    <a href="dashboard.php" class="btn-save-changes" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; margin-top: 0;">
+                    <a href="orders.php" class="btn-save-changes" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; margin-top: 0;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                         <span>Return to Dashboard</span>
                     </a>

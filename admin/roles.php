@@ -1384,7 +1384,7 @@ foreach ($allRoles as $r) {
                     <span class="gov-lock-tag">Restricted Access</span>
                     <h2 class="gov-lock-title">Access Restricted</h2>
                     <p class="gov-lock-desc">Store Manager is not having the access. Please contact the Super Admin.</p>
-                    <a href="dashboard.php" class="btn-gov-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px;">
+                    <a href="orders.php" class="btn-gov-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                         <span>Return to Dashboard</span>
                     </a>
