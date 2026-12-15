@@ -1254,7 +1254,7 @@ if (!empty($_GET['selected_id'])) {
                                             </div>
                                         </td>
 
-                                        <td style="font-weight: 600; color: #111827;">₹<?= number_format($discountGiven) ?></td>
+                                        <td style="font-weight: 600; color: #111827;">₹<?= ($discountGiven > 0 && $discountGiven < 1) ? number_format($discountGiven, 2) : number_format($discountGiven) ?></td>
 
                                         <td style="font-size: 12px; color: #4B5563;"><?= $expiryStr ?></td>
 

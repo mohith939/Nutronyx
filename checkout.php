@@ -164,10 +164,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
                     if (!empty($cart['applied_coupon']['code'])) {
                         try {
+                            $couponDiscPaise = (int)$cart['discount_paise'];
+                            if (($cart['applied_coupon']['discount_type'] ?? '') === 'FREE_SHIPPING' && $couponDiscPaise === 0) {
+                                $couponDiscPaise = 5000;
+                            }
                             \Nutronyx\Services\PromotionService::recordRedemption(
                                 $cart['applied_coupon']['code'],
                                 $placedOrder['order_number'],
-                                $cart['discount_paise'],
+                                $couponDiscPaise,
                                 $cart['total_paise'],
                                 $placedOrder['customer_id'] ?? null,
                                 $fullName,
@@ -181,10 +185,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 }
                 if (!empty($cart['applied_coupon']['code'])) {
                     try {
+                        $couponDiscPaise = (int)$cart['discount_paise'];
+                        if (($cart['applied_coupon']['discount_type'] ?? '') === 'FREE_SHIPPING' && $couponDiscPaise === 0) {
+                            $couponDiscPaise = 5000;
+                        }
                         \Nutronyx\Services\PromotionService::recordRedemption(
                             $cart['applied_coupon']['code'],
                             $placedOrder['order_number'],
-                            $cart['discount_paise'],
+                            $couponDiscPaise,
                             $cart['total_paise'],
                             $placedOrder['customer_id'] ?? null,
                             $fullName,

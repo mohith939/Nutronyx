@@ -105,12 +105,83 @@ class PromotionService
     {
         self::ensureTables();
         $db = Database::getConnection();
+        $wid = Context::getWebsiteId();
         $stmt = $db->prepare("SELECT * FROM promotions WHERE website_id = :wid ORDER BY created_at DESC");
-        $stmt->execute([':wid' => Context::getWebsiteId()]);
+        $stmt->execute([':wid' => $wid]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Live aggregation from non-cancelled orders & coupon_redemptions
+        $orderStats = [];
+        try {
+            $oStmt = $db->prepare("
+                SELECT
+                    UPPER(TRIM(coupon_code)) AS code,
+                    COUNT(*) AS cnt,
+                    COALESCE(SUM(discount_amount), 0) AS disc_paise,
+                    COALESCE(SUM(grand_total_amount), 0) AS rev_paise
+                FROM orders
+                WHERE website_id = :wid
+                  AND coupon_code IS NOT NULL
+                  AND TRIM(coupon_code) != ''
+                  AND UPPER(COALESCE(order_status, '')) != 'CANCELLED'
+                GROUP BY UPPER(TRIM(coupon_code))
+            ");
+            $oStmt->execute([':wid' => $wid]);
+            foreach ($oStmt->fetchAll(PDO::FETCH_ASSOC) as $or) {
+                $orderStats[$or['code']] = $or;
+            }
+        } catch (\Throwable $e) {}
+
+        $redStats = [];
+        try {
+            $rStmt = $db->prepare("
+                SELECT
+                    UPPER(TRIM(coupon_code)) AS code,
+                    COUNT(*) AS cnt,
+                    COALESCE(SUM(discount_amount), 0) AS disc_paise,
+                    COALESCE(SUM(order_total), 0) AS rev_paise
+                FROM coupon_redemptions
+                WHERE website_id = :wid
+                  AND UPPER(COALESCE(order_status, '')) != 'CANCELLED'
+                GROUP BY UPPER(TRIM(coupon_code))
+            ");
+            $rStmt->execute([':wid' => $wid]);
+            foreach ($rStmt->fetchAll(PDO::FETCH_ASSOC) as $rr) {
+                $redStats[$rr['code']] = $rr;
+            }
+        } catch (\Throwable $e) {}
 
         $now = time();
         foreach ($rows as &$r) {
+            $codeKey = strtoupper(trim((string)($r['code'] ?? '')));
+            $oStat = $orderStats[$codeKey] ?? null;
+            $rStat = $redStats[$codeKey] ?? null;
+
+            $liveCount = max(
+                (int)($r['usage_count'] ?? 0),
+                (int)($oStat['cnt'] ?? 0),
+                (int)($rStat['cnt'] ?? 0)
+            );
+            $liveDiscPaise = max(
+                (int)($r['discount_given_amount'] ?? 0),
+                (int)($oStat['disc_paise'] ?? 0),
+                (int)($rStat['disc_paise'] ?? 0)
+            );
+            $liveRevPaise = max(
+                (int)($r['revenue_generated_amount'] ?? 0),
+                (int)($oStat['rev_paise'] ?? 0),
+                (int)($rStat['rev_paise'] ?? 0)
+            );
+
+            // For FREE_SHIPPING coupons, reflect waived delivery value when recorded discount is 0
+            if ($liveDiscPaise === 0 && $liveCount > 0 && strtoupper((string)($r['discount_type'] ?? '')) === 'FREE_SHIPPING') {
+                $liveDiscPaise = $liveCount * 5000;
+            }
+
+            $r['usage_count'] = $liveCount;
+            $r['discount_given_amount'] = $liveDiscPaise;
+            $r['revenue_generated_amount'] = $liveRevPaise;
+
             $r['is_expired'] = (!empty($r['expires_at']) && strtotime($r['expires_at']) < $now);
             if ($r['is_expired']) {
                 $r['effective_status'] = 'EXPIRED';
