@@ -573,7 +573,7 @@ $amountRupees = (float)($order['grand_total_amount'] / 100);
 
     <!-- Footer -->
     <footer class="cf-footer">
-        Nutronyx Botanical Wellness &bull; Secured by Cashfree Payments India Pvt Ltd &bull; PCI-DSS Level 1 Compliant
+        Nutronyx Natural Wellness &bull; Secured by Cashfree Payments India Pvt Ltd &bull; PCI-DSS Level 1 Compliant
     </footer>
 
     <script>

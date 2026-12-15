@@ -146,7 +146,7 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                         <div class="flagship-main-img-wrap">
                             <img id="flagshipActiveImg" 
                                  src="assets/images/product-showcase-botanical.png" 
-                                 alt="NUTRONYX ABC+ Daily Wellness Powder with fresh whole foods" 
+                                 alt="NUTRONYX ABC+ Daily Wellness Powder with fresh natural ingredients" 
                                  class="flagship-main-img" 
                                  loading="eager">
                         </div>

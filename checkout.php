@@ -344,7 +344,7 @@ $currentPage = 'checkout';
     <link rel=manifest href="/site.webmanifest">
     <meta name=theme-color content="#174529">
 
-    <meta name="description" content="Nutronyx botanical wellness order checkout and instant fulfillment.">
+    <meta name="description" content="Nutronyx natural wellness order checkout and instant fulfillment.">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

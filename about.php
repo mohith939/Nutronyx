@@ -296,7 +296,7 @@ $currentPage = "about";
                             <!-- Main Rounded Photo Frame -->
                             <div class="story-stage-photo-box">
                                 <img src="assets/images/Our%20Story.jpeg" 
-                                     alt="Stone mortar with fresh botanical herbs, whole almonds, and ceramic bowl of golden wellness powder on sunlit stone plinth" 
+                                     alt="Stone mortar with fresh herbs, whole almonds, and ceramic bowl of golden wellness powder on sunlit stone plinth" 
                                      class="story-stage-img" 
                                      loading="lazy">
                             </div>
@@ -604,7 +604,7 @@ $currentPage = "about";
                         <!-- Asymmetrical Sweeping Arch Still Life Photo Frame -->
                         <div class="commit-arch-frame">
                             <img src="assets/images/Our%20Commitment.jpeg" 
-                                 alt="Botanical wellness powder in ceramic bowl, red beetroot powder, and sliced beetroot on sunlit stone plinth" 
+                                 alt="Natural wellness powder in ceramic bowl, red beetroot powder, and sliced beetroot on sunlit stone plinth" 
                                  class="commit-arch-img" 
                                  loading="lazy">
                         </div>

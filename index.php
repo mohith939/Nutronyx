@@ -62,6 +62,7 @@ $reviewMetaMap = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NUTRONYX</title>
+    <meta name="description" content="NUTRONYX — Everyday wellness, crafted from nature's finest ingredients. Discover ABC+ Daily Wellness Powder blending amla, beetroot, carrot, ginger, and lemon for daily nutrition.">
     
     <!-- Favicon & Brand Icons (Google Search & Browsers) -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -118,7 +119,7 @@ $reviewMetaMap = [
                 <!-- 2. CENTRAL ABC+ PRODUCT & BOTANICALS COMPOSITION -->
                 <div class="hero-center-stage" aria-label="NUTRONYX ABC+ Daily Wellness Composition">
                     <div class="hero-pouch-composition" id="heroPouchComposition">
-                        <img src="assets/images/hero-abc-pouch.png" alt="NUTRONYX ABC+ Daily Wellness Powder with 5 Whole Foods and Ruby Smoothie" class="hero-pouch-img">
+                        <img src="assets/images/hero-abc-pouch.png" alt="NUTRONYX ABC+ Daily Wellness Powder with 5 Natural Ingredients and Ruby Smoothie" class="hero-pouch-img">
                     </div>
                 </div>
 
@@ -550,7 +551,7 @@ $reviewMetaMap = [
                     </div>
 
                     <!-- 5-Row Ingredient Information Table -->
-                    <div class="showcase-ingredients-table" aria-label="Botanical Ingredients Breakdown">
+                    <div class="showcase-ingredients-table" aria-label="Natural Ingredients Breakdown">
                         <!-- Row 01: AMLA -->
                         <div class="ingredient-row">
                             <div class="ingredient-thumb-wrap">
@@ -769,7 +770,7 @@ $reviewMetaMap = [
                         <!-- Bubble 2: Vitamins -->
                         <div class="nutrient-bubble-item" id="bubbleVitamins" data-nutrient="vitamins">
                             <div class="nutrient-glass-orb">
-                                <img src="assets/images/nutrients/vitamins.png" alt="Vitamins botanical golden softgels" class="nutrient-orb-img">
+                                <img src="assets/images/nutrients/vitamins.png" alt="Vitamins golden softgels" class="nutrient-orb-img">
                                 <div class="glass-specular-highlight"></div>
                             </div>
                             <div class="nutrient-tag-wrap">
@@ -793,7 +794,7 @@ $reviewMetaMap = [
                         <!-- Bubble 4: Antioxidants -->
                         <div class="nutrient-bubble-item" id="bubbleAntioxidants" data-nutrient="antioxidants">
                             <div class="nutrient-glass-orb">
-                                <img src="assets/images/nutrients/antioxidants.png" alt="Antioxidants fresh green botanical leaves" class="nutrient-orb-img">
+                                <img src="assets/images/nutrients/antioxidants.png" alt="Antioxidants fresh green leaves" class="nutrient-orb-img">
                                 <div class="glass-specular-highlight"></div>
                             </div>
                             <div class="nutrient-tag-wrap">
@@ -836,7 +837,7 @@ $reviewMetaMap = [
             <!-- Background Lifestyle Photographic Atmosphere -->
             <div class="ritual-stage-bg">
                 <img src="assets/images/daily-ritual-lifestyle.jpg" 
-                     alt="Woman enjoying a peaceful morning wellness ritual with a cup of ABC+ botanical blend by the sunlit window" 
+                     alt="Woman enjoying a peaceful morning wellness ritual with a cup of ABC+ blend by the sunlit window" 
                      class="ritual-bg-photo" 
                      loading="lazy">
                 <div class="ritual-gradient-scrim" aria-hidden="true"></div>
@@ -944,7 +945,7 @@ $reviewMetaMap = [
 
                         <!-- Circular Media Frame -->
                         <div class="stage-circle-inner">
-                            <img src="assets/images/glass-1.jpeg?v=<?= file_exists(__DIR__ . '/assets/images/glass-1.jpeg') ? filemtime(__DIR__ . '/assets/images/glass-1.jpeg') : '1' ?>" alt="Scooping ABC+ whole food powder" class="stage-base-img scoop-base-img" loading="lazy">
+                            <img src="assets/images/glass-1.jpeg?v=<?= file_exists(__DIR__ . '/assets/images/glass-1.jpeg') ? filemtime(__DIR__ . '/assets/images/glass-1.jpeg') : '1' ?>" alt="Scooping ABC+ daily wellness powder" class="stage-base-img scoop-base-img" loading="lazy">
                         </div>
 
                         <!-- Step Badge -->

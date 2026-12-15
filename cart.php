@@ -108,7 +108,7 @@ $currentPage = 'cart';
     <link rel=manifest href="/site.webmanifest">
     <meta name=theme-color content="#174529">
 
-    <meta name="description" content="Review your pure botanical formulations and proceed to secure checkout.">
+    <meta name="description" content="Review your natural wellness essentials and proceed to secure checkout.">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

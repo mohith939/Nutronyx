@@ -35,7 +35,7 @@ $currentPage = 'contact';
     <link rel=manifest href="/site.webmanifest">
     <meta name=theme-color content="#174529">
 
-    <meta name="description" content="Connect with the NUTRONYX Botanical Concierge. Whether you have questions regarding NUTRONYX ABC+, need order assistance, or wish to explore a partnership, we're here to help.">
+    <meta name="description" content="Connect with the NUTRONYX Concierge. Whether you have questions regarding NUTRONYX ABC+, need order assistance, or wish to explore a partnership, we're here to help.">
 
     <!-- Google Fonts: Cormorant Garamond, Playfair Display & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

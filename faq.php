@@ -32,7 +32,7 @@ $pageTitle = 'Frequently Asked Questions — Knowledge & Clarity | NUTRONYX';
     <link rel=manifest href="/site.webmanifest">
     <meta name=theme-color content="#174529">
 
-    <meta name="description" content="Explore frequently asked questions about NUTRONYX ABC+, whole-plant natural sourcing, daily wellness preparation, purity guarantees, and order fulfillment.">
+    <meta name="description" content="Explore frequently asked questions about NUTRONYX ABC+, natural ingredient sourcing, daily wellness preparation, purity guarantees, and order fulfillment.">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
