@@ -213,24 +213,34 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                                 <span class="size-selector-guide" id="sizeServingsGuide"><?= (($_GET['variant'] ?? '') === 'var_abc_500g' && isset($flagshipVariants['var_abc_500g'])) ? 'Save ₹150 (Best Value)' : 'Save ₹99' ?></span>
                             </div>
                             <div class="size-pills-row" role="radiogroup" aria-label="Choose product size">
-                                <?php if (isset($flagshipVariants['var_abc_250g'])): ?>
+                                <?php if (isset($flagshipVariants['var_abc_250g'])):
+                                    $v250Price = (int)($flagshipVariants['var_abc_250g']['price_amount'] / 100);
+                                    $v250Compare = !empty($flagshipVariants['var_abc_250g']['compare_at_amount']) ? (int)($flagshipVariants['var_abc_250g']['compare_at_amount'] / 100) : 0;
+                                    $v250Save = ($v250Compare > $v250Price) ? ('Save ₹' . ($v250Compare - $v250Price)) : 'Save ₹99';
+                                ?>
                                     <button type="button" 
                                             class="size-pill-btn <?= (($_GET['variant'] ?? '') === 'var_abc_500g' && isset($flagshipVariants['var_abc_500g'])) ? '' : 'active' ?>" 
                                             id="pill_var_abc_250g" 
                                             role="radio"
+                                            data-compare="<?= $v250Compare ?>"
                                             aria-checked="<?= (($_GET['variant'] ?? '') === 'var_abc_500g' && isset($flagshipVariants['var_abc_500g'])) ? 'false' : 'true' ?>"
-                                            onclick="selectDossierSize('var_abc_250g', <?= (int)($flagshipVariants['var_abc_250g']['price_amount']/100) ?>, 'Save ₹99', this)">
+                                            onclick="selectDossierSize('var_abc_250g', <?= $v250Price ?>, '<?= $v250Save ?>', this)">
                                         <span class="pill-weight"><?= htmlspecialchars(str_ireplace('gm', 'g', $flagshipVariants['var_abc_250g']['title'] ?: '200g')) ?></span>
                                         <span class="pill-badge">Most Popular</span>
                                     </button>
                                 <?php endif; ?>
-                                <?php if (isset($flagshipVariants['var_abc_500g'])): ?>
+                                <?php if (isset($flagshipVariants['var_abc_500g'])):
+                                    $v500Price = (int)($flagshipVariants['var_abc_500g']['price_amount'] / 100);
+                                    $v500Compare = !empty($flagshipVariants['var_abc_500g']['compare_at_amount']) ? (int)($flagshipVariants['var_abc_500g']['compare_at_amount'] / 100) : 0;
+                                    $v500Save = ($v500Compare > $v500Price) ? ('Save ₹' . ($v500Compare - $v500Price) . ' (Best Value)') : 'Save ₹150 (Best Value)';
+                                ?>
                                     <button type="button" 
                                             class="size-pill-btn <?= ((($_GET['variant'] ?? '') === 'var_abc_500g') || !isset($flagshipVariants['var_abc_250g'])) ? 'active' : '' ?>" 
                                             id="pill_var_abc_500g" 
                                             role="radio"
+                                            data-compare="<?= $v500Compare ?>"
                                             aria-checked="<?= ((($_GET['variant'] ?? '') === 'var_abc_500g') || !isset($flagshipVariants['var_abc_250g'])) ? 'true' : 'false' ?>"
-                                            onclick="selectDossierSize('var_abc_500g', <?= (int)($flagshipVariants['var_abc_500g']['price_amount']/100) ?>, 'Save ₹150 (Best Value)', this)">
+                                            onclick="selectDossierSize('var_abc_500g', <?= $v500Price ?>, '<?= $v500Save ?>', this)">
                                         <span class="pill-weight"><?= htmlspecialchars(str_ireplace('gm', 'g', $flagshipVariants['var_abc_500g']['title'] ?: '400g')) ?></span>
                                         <span class="pill-badge pill-badge-value">Best Value</span>
                                     </button>
@@ -241,10 +251,13 @@ $showFlagship = ($flagshipProduct !== null && !empty($flagshipVariants));
                         <!-- Actual Price Display -->
                         <div class="dossier-price-row">
                             <?php
-                                $firstVisibleVar = $flagshipVariants['var_abc_250g'] ?? reset($flagshipVariants);
+                                $is500Active = (($_GET['variant'] ?? '') === 'var_abc_500g' && isset($flagshipVariants['var_abc_500g'])) || !isset($flagshipVariants['var_abc_250g']);
+                                $firstVisibleVar = $is500Active ? ($flagshipVariants['var_abc_500g'] ?? reset($flagshipVariants)) : ($flagshipVariants['var_abc_250g'] ?? reset($flagshipVariants));
                                 $defPrice = (int)($firstVisibleVar['price_amount'] / 100);
+                                $defCompare = !empty($firstVisibleVar['compare_at_amount']) ? (int)($firstVisibleVar['compare_at_amount'] / 100) : 0;
                             ?>
-                            <span class="dossier-price-val" id="dossierPriceDisplay"><?= (($_GET['variant'] ?? '') === 'var_abc_500g' && isset($flagshipVariants['var_abc_500g'])) ? '₹499' : '₹' . $defPrice ?></span>
+                            <span class="dossier-price-val" id="dossierPriceDisplay">₹<?= number_format($defPrice) ?></span>
+                            <span class="dossier-price-compare" id="dossierCompareDisplay" style="text-decoration: line-through; color: #9CA3AF; font-size: 16px; font-weight: 500; margin-left: 8px; <?= ($defCompare > $defPrice) ? '' : 'display: none;' ?>"><?= ($defCompare > $defPrice) ? '₹' . number_format($defCompare) : '' ?></span>
                             <span class="dossier-price-sub" id="dossierPriceSub">Inclusive of all taxes</span>
                         </div>
 

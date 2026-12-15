@@ -424,6 +424,7 @@ class Database
         if (!isset($pvExisting['updated_at'])) {
             $db->exec("ALTER TABLE product_variants ADD COLUMN updated_at DATETIME");
         }
+        $db->exec("UPDATE product_variants SET price_amount = 29900, compare_at_amount = CASE WHEN COALESCE(compare_at_amount, 0) <= 29900 THEN 39900 ELSE compare_at_amount END WHERE id = 'var_abc_250g' AND price_amount = 100");
 
         // 1c. Orders extended columns (customer_email directly on order)
         $ordStmt = $db->query("PRAGMA table_info(orders)");

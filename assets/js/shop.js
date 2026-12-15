@@ -400,11 +400,22 @@ function selectDossierSize(variantId, price, guideText, btnEl) {
     }
 
     const priceDisplay = document.getElementById("dossierPriceDisplay");
+    const compareDisplay = document.getElementById("dossierCompareDisplay");
     const priceSub = document.getElementById("dossierPriceSub");
     const totalBtnPrice = document.getElementById("dossierTotalBtnPrice");
     const guideEl = document.getElementById("sizeServingsGuide");
 
     if (priceDisplay) priceDisplay.textContent = "₹" + price.toLocaleString("en-IN");
+    if (compareDisplay) {
+        const cmpVal = btnEl && btnEl.dataset && btnEl.dataset.compare ? parseInt(btnEl.dataset.compare, 10) : 0;
+        if (cmpVal > price) {
+            compareDisplay.textContent = "₹" + cmpVal.toLocaleString("en-IN");
+            compareDisplay.style.display = "inline";
+        } else {
+            compareDisplay.textContent = "";
+            compareDisplay.style.display = "none";
+        }
+    }
     if (priceSub) priceSub.textContent = "Inclusive of all taxes";
     if (guideEl) guideEl.textContent = guideText;
     if (totalBtnPrice) {
