@@ -150,15 +150,18 @@ try {
 } catch (\Throwable $e) {
     error_log("NUTRONYX Partnership Application DB Error: " . $e->getMessage());
     try {
-        \Nutronyx\Services\EmailNotificationService::notifyPartnershipApplication([
+        $fallbackPayload = [
             'id'       => 'prt_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)),
+            'type'     => 'PARTNERSHIP',
             'name'     => $fullName,
             'company'  => $company,
             'category' => $category,
             'email'    => $email,
             'phone'    => $phone,
             'message'  => $message
-        ]);
+        ];
+        \Nutronyx\Services\EmailNotificationService::notifyPartnershipApplication($fallbackPayload);
+        \Nutronyx\Services\EmailNotificationService::sendCustomerInquiryConfirmation($fallbackPayload);
     } catch (\Throwable $emErr) {
         error_log("NUTRONYX Partnership Email Fallback Error: " . $emErr->getMessage());
         sendPartnerResponse(false, 'An internal error occurred while saving your application. Please email us directly at support@nutronyx.in.', ['server' => $e->getMessage()], 500);

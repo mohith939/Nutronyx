@@ -1116,6 +1116,87 @@ TXT;
     }
 
     /**
+     * 4b. Customer Confirmation Email for Contact & Partnership Inquiries
+     */
+    public static function sendCustomerInquiryConfirmation(array $inquiry): bool
+    {
+        $rawEmail = trim((string)($inquiry['email'] ?? ''));
+        if ($rawEmail === '' || !filter_var($rawEmail, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $isPartner = (strtoupper((string)($inquiry['type'] ?? '')) === 'PARTNERSHIP');
+        $name = htmlspecialchars((string)($inquiry['name'] ?? 'there'), ENT_QUOTES, 'UTF-8');
+        $category = htmlspecialchars((string)($inquiry['category'] ?? ($isPartner ? 'Partnership' : 'General Inquiry')), ENT_QUOTES, 'UTF-8');
+        $id = htmlspecialchars((string)($inquiry['id'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $rawMessage = (string)($inquiry['message'] ?? '');
+        $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
+
+        $subject = $isPartner
+            ? "Application Successfully Received - Nutronyx"
+            : "Thank You for Reaching Out - Nutronyx";
+
+        $badgeLabel = $isPartner ? "APPLICATION RECEIVED" : "MESSAGE RECEIVED";
+        $badgeType = $isPartner ? "gold" : "green";
+        $headlineSub = $isPartner ? "Partnership Application Confirmation" : "We've Received Your Inquiry";
+        $greetingBody = $isPartner
+            ? "Thank you, <strong>{$name}</strong>, for your interest in partnering with <strong>NUTRONYX</strong>. We have successfully received your application. Our team will review your details and get in touch with you within 24–48 hours."
+            : "Thank you for reaching out, <strong>{$name}</strong>. We've successfully received your message regarding <strong>{$category}</strong>. Our team will review your inquiry and get back to you via email as soon as possible.";
+
+        $contentHtml = <<<HTML
+        <h2 style="margin: 0 0 12px; font-family: Georgia, 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: #14221A; line-height: 1.35;">
+            {$headlineSub}
+        </h2>
+        <p style="margin: 0 0 20px; font-size: 14.5px; line-height: 1.65; color: #374151;">
+            {$greetingBody}
+        </p>
+
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #EDE8DF; border-radius: 12px; overflow: hidden; margin-bottom: 20px; background: #FFFFFF;">
+            <tr>
+                <th style="width: 145px; text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Reference ID</th>
+                <td style="padding: 10px 14px; font-size: 12.5px; font-family: monospace; color: #143D24; border-bottom: 1px solid #EDE8DF;"><code>{$id}</code></td>
+            </tr>
+            <tr>
+                <th style="text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6;">Topic</th>
+                <td style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; color: #143D24;">{$category}</td>
+            </tr>
+        </table>
+
+        <div style="margin: 18px 0 24px; padding: 16px 20px; background: #FAF9F5; border: 1px solid #EAE5D9; border-left: 4px solid #143D24; border-radius: 0 12px 12px 0;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #143D24; margin-bottom: 6px;">Your Submitted Message:</div>
+            <div style="font-size: 13.5px; line-height: 1.6; color: #1C2E24;">{$messageHtml}</div>
+        </div>
+
+        <div style="text-align: center; margin: 24px 0 6px;">
+            <a href="https://nutronyx.in/shop" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: 600; font-size: 13.5px;">
+                Explore Our Products &rarr;
+            </a>
+        </div>
+HTML;
+
+        $plainGreeting = $isPartner
+            ? "Thank you, {$inquiry['name']}, for your interest in partnering with NUTRONYX. We have successfully received your application. Our team will review your details and get in touch with you within 24-48 hours."
+            : "Thank you for reaching out, {$inquiry['name']}. We've successfully received your message regarding {$inquiry['category']}. Our team will review your inquiry and get back to you via email as soon as possible.";
+
+        $plain = <<<TXT
+NUTRONYX — {$badgeLabel}
+==================================================
+{$plainGreeting}
+
+Reference ID: {$inquiry['id']}
+Topic:        {$inquiry['category']}
+
+Your Message:
+{$rawMessage}
+
+Need anything else? Reply directly to support@nutronyx.in
+TXT;
+
+        $html = self::wrapHtml($badgeLabel, $badgeType, $headlineSub, $contentHtml);
+        return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $rawEmail);
+    }
+
+    /**
      * 5. Alert: Partnership Application Submitted
      */
     public static function notifyPartnershipApplication(array $inquiry): bool

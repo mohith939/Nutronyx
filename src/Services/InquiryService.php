@@ -108,14 +108,23 @@ class InquiryService
     }
 
     /**
-     * Dispatch notification email to support@nutronyx.in
+     * Dispatch notification email to support@nutronyx.in and confirmation to customer
      */
     public static function sendNotificationEmail(array $inquiry): bool
     {
         if (strtoupper((string)($inquiry['type'] ?? '')) === 'PARTNERSHIP') {
-            return EmailNotificationService::notifyPartnershipApplication($inquiry);
+            $adminSent = EmailNotificationService::notifyPartnershipApplication($inquiry);
+        } else {
+            $adminSent = EmailNotificationService::notifyContactInquiry($inquiry);
         }
-        return EmailNotificationService::notifyContactInquiry($inquiry);
+
+        try {
+            EmailNotificationService::sendCustomerInquiryConfirmation($inquiry);
+        } catch (\Throwable $e) {
+            error_log('[InquiryService] Customer confirmation email error: ' . $e->getMessage());
+        }
+
+        return $adminSent;
     }
 
     /**
