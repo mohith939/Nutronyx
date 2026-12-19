@@ -512,6 +512,10 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <span>Delivered</span>
                                 <span class="order-tab-counter"><?= number_format($tabCounts['DELIVERED'] ?? 0) ?></span>
                             </a>
+                            <a href="orders.php?tab=CANCELLED<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'CANCELLED') ? 'active' : '' ?>">
+                                <span>Cancelled</span>
+                                <span class="order-tab-counter"><?= number_format($tabCounts['CANCELLED'] ?? 0) ?></span>
+                            </a>
                         </div>
 
                         <?php if ($statusTab === 'PENDING'): ?>

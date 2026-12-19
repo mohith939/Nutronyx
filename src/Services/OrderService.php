@@ -64,6 +64,8 @@ class OrderService
                 $sql .= " AND (o.order_status = 'SHIPPED' OR o.fulfillment_status = 'SHIPPED') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'DELIVERED') {
                 $sql .= " AND (o.order_status = 'DELIVERED' OR o.fulfillment_status = 'DELIVERED') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
+            } elseif ($tab === 'CANCELLED') {
+                $sql .= " AND (o.order_status = 'CANCELLED' OR o.fulfillment_status = 'CANCELLED')";
             } else {
                 $sql .= " AND o.order_status = :tab_status";
                 $params[':tab_status'] = $tab;
