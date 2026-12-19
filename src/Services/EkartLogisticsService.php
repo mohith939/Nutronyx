@@ -499,9 +499,9 @@ class EkartLogisticsService
                 'badge' => 'Local Zone',
                 'tat' => '1–2 Business Days',
                 'is_local' => true,
-                'base250' => 25.00,
-                'base500' => 28.00,
-                'extra500' => 16.00
+                'base250' => 36.00,
+                'base500' => 42.00,
+                'extra500' => 22.00
             ];
         }
 
@@ -515,9 +515,9 @@ class EkartLogisticsService
                     'badge' => 'Intra-State (TS)',
                     'tat' => '2–3 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
             if ($isDestAndhra) {
@@ -528,9 +528,9 @@ class EkartLogisticsService
                     'badge' => 'Regional (AP)',
                     'tat' => '2–3 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
             if ($isDestSouthIndia) {
@@ -540,9 +540,9 @@ class EkartLogisticsService
                     'badge' => 'South Zone',
                     'tat' => '3–4 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
         } elseif ($isOrigAndhra) {
@@ -553,9 +553,9 @@ class EkartLogisticsService
                     'badge' => 'Intra-State (AP)',
                     'tat' => '2–3 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
             if ($isDestTelangana) {
@@ -565,9 +565,9 @@ class EkartLogisticsService
                     'badge' => 'Regional (TS)',
                     'tat' => '2–3 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
             if ($isDestSouthIndia) {
@@ -577,9 +577,9 @@ class EkartLogisticsService
                     'badge' => 'South Zone',
                     'tat' => '3–4 Business Days',
                     'is_local' => false,
-                    'base250' => 28.00,
-                    'base500' => 28.00,
-                    'extra500' => 18.00
+                    'base250' => 44.00,
+                    'base500' => 50.00,
+                    'extra500' => 26.00
                 ];
             }
         } elseif ($orig2 === $dest2) {
@@ -589,9 +589,9 @@ class EkartLogisticsService
                 'badge' => 'Intra-State',
                 'tat' => '2–3 Business Days',
                 'is_local' => false,
-                'base250' => 28.00,
-                'base500' => 28.00,
-                'extra500' => 18.00
+                'base250' => 44.00,
+                'base500' => 50.00,
+                'extra500' => 26.00
             ];
         }
 
@@ -603,9 +603,9 @@ class EkartLogisticsService
                 'badge' => 'National Metro',
                 'tat' => '3–5 Business Days',
                 'is_local' => false,
-                'base250' => 38.00,
-                'base500' => 44.00,
-                'extra500' => 24.00
+                'base250' => 52.00,
+                'base500' => 60.00,
+                'extra500' => 30.00
             ];
         }
 
@@ -617,9 +617,9 @@ class EkartLogisticsService
                 'badge' => 'Special Region',
                 'tat' => '6–8 Business Days',
                 'is_local' => false,
-                'base250' => 55.00,
-                'base500' => 68.00,
-                'extra500' => 35.00
+                'base250' => 70.00,
+                'base500' => 85.00,
+                'extra500' => 42.00
             ];
         }
 
@@ -876,25 +876,10 @@ class EkartLogisticsService
         $auth = self::getAccessToken();
         $token = $auth['access_token'] ?? '';
 
-        $pickupLoc = self::getPickupLocation();
-        $defaultPickupPin = $pickupLoc['pincode'] ?? ($pickupLoc['pin'] ?? 500039);
-        $pickupPin = (int)($params['pickupPincode'] ?? ($params['pickup'] ?? $defaultPickupPin));
-        $dropPin = (int)($params['dropPincode'] ?? ($params['drop'] ?? 500039));
-        $weightGrams = max(50, (int)($params['weight'] ?? 500));
-
-        $apiPayload = array_merge([
-            'pickupPincode' => (int)$pickupPin,
-            'dropPincode' => (int)$dropPin,
-            'weight' => $weightGrams,
-            'shippingDirection' => 'FORWARD',
-            'serviceType' => 'SURFACE',
-            'invoiceAmount' => max(1, (float)($params['invoiceAmount'] ?? 299)),
-        ], $params);
-
         // If live Ekart session exists, query live API
         if (!empty($auth['is_live']) && !empty($token)) {
             $endpoint = self::BASE_URL . "/data/pricing/estimate";
-            $response = self::executeHttpRequest('POST', $endpoint, json_encode($apiPayload), ["Authorization: Bearer {$token}"]);
+            $response = self::executeHttpRequest('POST', $endpoint, json_encode($params), ["Authorization: Bearer {$token}"]);
 
             if ($response['success'] && !empty($response['data']['total'])) {
                 $data = $response['data'];
@@ -903,12 +888,18 @@ class EkartLogisticsService
             }
         }
 
+        $pickupLoc = self::getPickupLocation();
+        $defaultPickupPin = $pickupLoc['pincode'] ?? ($pickupLoc['pin'] ?? 500039);
+        $pickupPin = (int)($params['pickupPincode'] ?? ($params['pickup'] ?? $defaultPickupPin));
+        $dropPin = (int)($params['dropPincode'] ?? ($params['drop'] ?? 500039));
+
         $zoneInfo = self::determineZone($dropPin, $pickupPin);
         $zone = $zoneInfo['zone'];
         $base250 = $zoneInfo['base250'];
         $base500 = $zoneInfo['base500'];
         $extra500 = $zoneInfo['extra500'];
 
+        $weightGrams = max(50, (int)($params['weight'] ?? 1000));
         if ($weightGrams <= 250) {
             $shippingCharge = $base250;
         } elseif ($weightGrams <= 500) {
@@ -919,7 +910,7 @@ class EkartLogisticsService
             $shippingCharge = $base500 + ($extraSlabs * $extra500);
         }
 
-        $fuel = 0.00;
+        $fuel = round($shippingCharge * 0.05, 2); // 5% fuel surcharge
         $hasCod = (!empty($params['codAmount']) && (float)$params['codAmount'] > 0);
         $cod = $hasCod ? 25.00 : 0.00; // Flat ₹25 standard courier COD handling fee
         $subtotal = $shippingCharge + $fuel + $cod;
