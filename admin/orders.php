@@ -831,14 +831,6 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                                     $rowTotalRupees = (float)(($order['grand_total_amount'] ?? 0) / 100);
                                                                     $rowPayMode = strtoupper($order['payment_method'] ?? '') === 'COD' ? 'COD' : 'Prepaid';
                                                                 ?>
-                                                                <form method="POST" action="orders.php<?= !empty($statusTab) ? '?tab=' . urlencode($statusTab) : '' ?>" style="margin: 0;">
-                                                                    <input type="hidden" name="action" value="confirm_and_ship_ekart">
-                                                                    <input type="hidden" name="order_id" value="<?= htmlspecialchars($order['id']) ?>">
-                                                                    <button type="submit" class="action-menu-item" style="color: #144D29; font-weight: 700;">
-                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                                                        <span>Confirm &amp; Ship (Ekart)</span>
-                                                                    </button>
-                                                                </form>
                                                                 <button type="button" class="action-menu-item" style="color: #047857; font-weight: 600;" onclick="window.NutronyxOrder.openEkartShipModal('<?= htmlspecialchars($order['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($order['order_number'], ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingName, ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingPhone, ENT_QUOTES) ?>', '<?= htmlspecialchars($rowShippingAddr, ENT_QUOTES) ?>', '<?= $rowTotalRupees ?>', '<?= $rowPayMode ?>')">
                                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                                                                     <span>Ship on Ekart</span>
