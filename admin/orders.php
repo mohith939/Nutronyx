@@ -202,9 +202,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notice = "Order status updated to " . htmlspecialchars($newStatus) . ".";
         } elseif ($action === 'delete_order') {
             $orderId = trim($_POST['order_id'] ?? '');
-            $stmt = $db->prepare("DELETE FROM orders WHERE id = :id");
-            $stmt->execute([':id' => $orderId]);
-            $notice = "Order deleted successfully.";
+            OrderService::deleteOrder($orderId);
+            $notice = "Order deleted permanently.";
         } elseif ($action === 'bulk_action') {
             $subaction = trim($_POST['subaction'] ?? '');
             $ids = array_filter(explode(',', (string)($_POST['selected_ids'] ?? '')));
@@ -844,6 +843,14 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                                 <button type="submit" class="action-menu-item danger">
                                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
                                                                     <span>Cancel Order</span>
+                                                                </button>
+                                                            </form>
+                                                            <form method="POST" action="orders.php<?= !empty($statusTab) ? '?tab=' . urlencode($statusTab) : '' ?>" style="margin: 0;" onsubmit="return confirm('Permanently delete order #<?= htmlspecialchars($order['order_number'], ENT_QUOTES) ?> from backend and frontend?');">
+                                                                <input type="hidden" name="action" value="delete_order">
+                                                                <input type="hidden" name="order_id" value="<?= htmlspecialchars($order['id']) ?>">
+                                                                <button type="submit" class="action-menu-item danger">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                                                    <span>Delete Order</span>
                                                                 </button>
                                                             </form>
                                                         </div>

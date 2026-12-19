@@ -1408,4 +1408,41 @@ class OrderService
             ]);
         }
     }
+
+    /**
+     * Permanently delete an order and all linked records (and cancel active Ekart shipment).
+     */
+    public static function deleteOrder(string $orderId): bool
+    {
+        $db = Database::getConnection();
+        $wid = Context::getWebsiteId();
+        $order = self::getOrder($orderId);
+        if (!$order) {
+            return false;
+        }
+
+        if (!empty($order['tracking_number']) && strtoupper((string)($order['order_status'] ?? '')) !== 'DELIVERED') {
+            try {
+                EkartLogisticsService::cancelShipment((string)$order['tracking_number']);
+            } catch (\Throwable $e) {}
+        }
+
+        $oid = $order['id'];
+        $onum = $order['order_number'] ?? '';
+
+        foreach ([
+            ["DELETE FROM order_items WHERE order_id = :oid", [':oid' => $oid]],
+            ["DELETE FROM order_timeline WHERE order_id = :oid", [':oid' => $oid]],
+            ["DELETE FROM ekart_shipments WHERE order_id = :oid", [':oid' => $oid]],
+            ["DELETE FROM cashfree_transactions WHERE order_id = :onum OR order_id = :oid", [':onum' => $onum, ':oid' => $oid]],
+            ["DELETE FROM coupon_redemptions WHERE order_id = :onum OR order_id = :oid", [':onum' => $onum, ':oid' => $oid]],
+        ] as [$sql, $params]) {
+            try {
+                $db->prepare($sql)->execute($params);
+            } catch (\Throwable $e) {}
+        }
+
+        $stmt = $db->prepare("DELETE FROM orders WHERE id = :id AND website_id = :wid");
+        return $stmt->execute([':id' => $oid, ':wid' => $wid]);
+    }
 }

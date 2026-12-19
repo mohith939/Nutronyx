@@ -436,6 +436,24 @@ class Database
             $db->exec("ALTER TABLE orders ADD COLUMN customer_email TEXT");
         }
 
+        // One-time cleanup for requested test order #NX3563
+        try {
+            $delTarget = $db->query("SELECT id, order_number FROM orders WHERE order_number = 'NX3563' LIMIT 1")->fetch();
+            if ($delTarget) {
+                $tid = $delTarget['id'];
+                foreach ([
+                    ["DELETE FROM order_items WHERE order_id = :oid", [':oid' => $tid]],
+                    ["DELETE FROM order_timeline WHERE order_id = :oid", [':oid' => $tid]],
+                    ["DELETE FROM ekart_shipments WHERE order_id = :oid", [':oid' => $tid]],
+                    ["DELETE FROM cashfree_transactions WHERE order_id = 'NX3563' OR order_id = :oid", [':oid' => $tid]],
+                    ["DELETE FROM coupon_redemptions WHERE order_id = 'NX3563' OR order_id = :oid", [':oid' => $tid]],
+                    ["DELETE FROM orders WHERE id = :oid", [':oid' => $tid]],
+                ] as [$sql, $params]) {
+                    try { $db->prepare($sql)->execute($params); } catch (\Throwable $e) {}
+                }
+            }
+        } catch (\Throwable $e) {}
+
         // 2. Categories extended columns
         $catCols = [
             'image_url' => 'VARCHAR(255)',
