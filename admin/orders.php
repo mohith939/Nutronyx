@@ -284,6 +284,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tabCounts = OrderService::getOrderCounts();
 
 $statusTab = strtoupper($_GET['tab'] ?? 'ALL');
+$pendingSubtab = strtoupper(trim($_GET['subtab'] ?? 'ALL'));
+if (!in_array($pendingSubtab, ['ALL', 'COD', 'ABANDONED', 'PAID'], true)) {
+    $pendingSubtab = 'ALL';
+}
+$pendingSubCounts = ($statusTab === 'PENDING') ? OrderService::getPendingSubtabCounts() : ['ALL' => 0, 'COD' => 0, 'ABANDONED' => 0, 'PAID' => 0];
 $search = trim($_GET['search'] ?? '');
 $dateRange = trim($_GET['date_range'] ?? 'all');
 $paymentFilter = trim($_GET['payment_status'] ?? '');
@@ -296,6 +301,7 @@ $perPage = max(5, min(100, (int)($_GET['per_page'] ?? 10)));
 
 $filters = [
     'tab' => $statusTab,
+    'subtab' => ($statusTab === 'PENDING') ? $pendingSubtab : 'ALL',
     'search' => $search,
     'date_range' => $dateRange,
     'payment_status' => $paymentFilter,
@@ -508,10 +514,35 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                             </a>
                         </div>
 
+                        <?php if ($statusTab === 'PENDING'): ?>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 14px 0;">
+                                <?php
+                                    $subBase = 'orders.php?tab=PENDING' . ($search ? '&search=' . urlencode($search) : '');
+                                    $subItems = [
+                                        'ALL' => 'All',
+                                        'COD' => 'COD',
+                                        'ABANDONED' => 'Abandoned Checkout',
+                                        'PAID' => 'Paid',
+                                    ];
+                                    foreach ($subItems as $subKey => $subLabel):
+                                        $isSubActive = ($pendingSubtab === $subKey);
+                                        $subCount = (int)($pendingSubCounts[$subKey] ?? 0);
+                                ?>
+                                    <a href="<?= $subBase . '&subtab=' . $subKey ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; text-decoration: none; border: 1px solid <?= $isSubActive ? '#143D24' : '#E5E7EB' ?>; background: <?= $isSubActive ? '#143D24' : '#FFFFFF' ?>; color: <?= $isSubActive ? '#FFFFFF' : '#374151' ?>; transition: all 0.15s ease;">
+                                        <span><?= htmlspecialchars($subLabel) ?></span>
+                                        <span style="font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: <?= $isSubActive ? 'rgba(255,255,255,0.2)' : '#F3F4F6' ?>; color: <?= $isSubActive ? '#FFFFFF' : '#4B5563' ?>;"><?= number_format($subCount) ?></span>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+
                         <!-- Filter Toolbar (Matching Mockup: Search | Date [📅 Last 30 Days ⌄] | Payment [All ⌄] | Fulfillment [All ⌄] | [More Filters]) -->
                         <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
                             <form method="GET" action="orders.php" id="orderFilterForm" style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; flex: 1;">
                                 <input type="hidden" name="tab" value="<?= htmlspecialchars($statusTab) ?>">
+                                <?php if ($statusTab === 'PENDING'): ?>
+                                    <input type="hidden" name="subtab" value="<?= htmlspecialchars($pendingSubtab) ?>">
+                                <?php endif; ?>
 
                                 <!-- Search Input -->
                                 <div style="position: relative; min-width: 260px; flex: 1;">

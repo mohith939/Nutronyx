@@ -19,6 +19,7 @@ class OrderService
         $websiteId = Context::getWebsiteId();
 
         $tab = strtoupper(trim((string)($filters['tab'] ?? 'ALL')));
+        $subtab = strtoupper(trim((string)($filters['subtab'] ?? 'ALL')));
         $status = strtoupper(trim((string)($filters['status'] ?? '')));
         $paymentStatus = strtoupper(trim((string)($filters['payment_status'] ?? '')));
         $fulfillmentStatus = strtoupper(trim((string)($filters['fulfillment_status'] ?? '')));
@@ -50,6 +51,13 @@ class OrderService
                 $sql .= " AND (o.order_status = 'RETURNED' OR o.fulfillment_status = 'RETURNED' OR EXISTS (SELECT 1 FROM order_returns ret WHERE ret.order_id = o.id))";
             } elseif ($tab === 'PENDING') {
                 $sql .= " AND (o.order_status = 'PENDING' OR o.order_status = 'PENDING_PAYMENT' OR o.fulfillment_status = 'PENDING') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
+                if ($subtab === 'COD') {
+                    $sql .= " AND UPPER(COALESCE(o.payment_method, '')) = 'COD'";
+                } elseif ($subtab === 'ABANDONED') {
+                    $sql .= " AND UPPER(COALESCE(o.payment_method, '')) != 'COD' AND UPPER(COALESCE(o.payment_status, '')) != 'PAID'";
+                } elseif ($subtab === 'PAID') {
+                    $sql .= " AND UPPER(COALESCE(o.payment_method, '')) != 'COD' AND UPPER(COALESCE(o.payment_status, '')) = 'PAID'";
+                }
             } elseif ($tab === 'PROCESSING') {
                 $sql .= " AND (o.order_status = 'PROCESSING' OR o.fulfillment_status IN ('PREPARING', 'DISPATCHING')) AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'SHIPPED') {
@@ -239,6 +247,35 @@ class OrderService
             'returns' => $returns,
             'cancelled' => $cancelled,
             'delayed' => $delayed
+        ];
+    }
+
+    /**
+     * Sub-category counts within the Pending tab (All, COD, Abandoned Checkout, Paid)
+     */
+    public static function getPendingSubtabCounts(): array
+    {
+        $db = Database::getConnection();
+        $wid = Context::getWebsiteId();
+        $stmt = $db->prepare("
+            SELECT
+                COUNT(*) AS all_count,
+                SUM(CASE WHEN UPPER(COALESCE(payment_method, '')) = 'COD' THEN 1 ELSE 0 END) AS cod_count,
+                SUM(CASE WHEN UPPER(COALESCE(payment_method, '')) != 'COD' AND UPPER(COALESCE(payment_status, '')) != 'PAID' THEN 1 ELSE 0 END) AS abandoned_count,
+                SUM(CASE WHEN UPPER(COALESCE(payment_method, '')) != 'COD' AND UPPER(COALESCE(payment_status, '')) = 'PAID' THEN 1 ELSE 0 END) AS paid_count
+            FROM orders
+            WHERE website_id = :wid
+              AND (order_status = 'PENDING' OR order_status = 'PENDING_PAYMENT' OR fulfillment_status = 'PENDING')
+              AND order_status != 'CANCELLED'
+              AND fulfillment_status != 'CANCELLED'
+        ");
+        $stmt->execute([':wid' => $wid]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        return [
+            'ALL' => (int)($row['all_count'] ?? 0),
+            'COD' => (int)($row['cod_count'] ?? 0),
+            'ABANDONED' => (int)($row['abandoned_count'] ?? 0),
+            'PAID' => (int)($row['paid_count'] ?? 0),
         ];
     }
 
