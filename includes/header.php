@@ -8,6 +8,7 @@ $isHome = ($currentPage === 'home');
 $isCart = ($currentPage === 'cart');
 $isFaq = ($currentPage === 'faq');
 $isTrack = ($currentPage === 'track' || $currentPage === 'track-order');
+$isOrderHistory = ($currentPage === 'order-history');
 $homePath = !$isHome ? '/' : '';
 
 if (!class_exists('Nutronyx\Services\CartService')) {
@@ -83,6 +84,12 @@ $isAnnouncementActive = (!empty($announcement) && !empty($announcement['is_enabl
             <!-- Right Header Icons -->
             <div class="header-actions">
                 <a href="shop" class="header-shop-btn <?= $isShop ? 'active' : '' ?>">Buy Now</a>
+                <a href="order-history" class="action-btn <?= $isOrderHistory ? 'active' : '' ?>" aria-label="Order History" title="My Orders (Order History)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </a>
                 <a href="cart" class="action-btn cart-btn <?= $isCart ? 'active' : '' ?>" aria-label="Shopping Cart" title="Shopping Cart">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
