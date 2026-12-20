@@ -1177,67 +1177,125 @@ TXT;
         $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
 
         $subject = $isPartner
-            ? "Application Successfully Received - Nutronyx"
-            : "Thank You for Reaching Out - Nutronyx";
+            ? "Application Successfully Received | NUTRONYX"
+            : "We've Received Your Enquiry | NUTRONYX";
 
+        $receivedOn = date('d F Y, h:i A') . ' IST';
         $badgeLabel = $isPartner ? "APPLICATION RECEIVED" : "MESSAGE RECEIVED";
-        $badgeType = $isPartner ? "gold" : "green";
-        $headlineSub = $isPartner ? "Partnership Application Confirmation" : "We've Received Your Inquiry";
+        $headingText = $isPartner ? "Thank You for Applying!" : "Thank You for Reaching Out!";
         $greetingBody = $isPartner
-            ? "Thank you, <strong>{$name}</strong>, for your interest in partnering with <strong>NUTRONYX</strong>. We have successfully received your application. Our team will review your details and get in touch with you within 24–48 hours."
-            : "Thank you for reaching out, <strong>{$name}</strong>. We've successfully received your message regarding <strong>{$category}</strong>. Our team will review your inquiry and get back to you via email as soon as possible.";
+            ? "Thank you for your interest in partnering with NUTRONYX. We have successfully received your application, and our team will review your details and get back to you via email within 24–48 hours."
+            : "Thank you for contacting NUTRONYX. We have successfully received your enquiry, and our team will review your message and get back to you via email as soon as possible.";
 
-        $contentHtml = <<<HTML
-        <h2 style="margin: 0 0 12px; font-family: Georgia, 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: #14221A; line-height: 1.35;">
-            {$headlineSub}
-        </h2>
-        <p style="margin: 0 0 20px; font-size: 14.5px; line-height: 1.65; color: #374151;">
-            {$greetingBody}
-        </p>
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{$subject}</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F6F4EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 640px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden;">
+    <tr>
+        <td style="background-color: #143D24; padding: 24px 28px; text-align: left;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #C5A059; margin-bottom: 4px;">
+                CUSTOMER SUPPORT
+            </div>
+            <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #FFFFFF; line-height: 1.2;">
+                NUTRONYX
+            </div>
+            <div style="font-size: 13px; color: #D1E7DD; margin-top: 4px;">
+                The way of natural nutrition
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 28px 28px 24px;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #166534; margin-bottom: 8px;">
+                &#9711; {$badgeLabel}
+            </div>
+            <h2 style="margin: 0 0 14px; font-size: 22px; font-weight: 700; color: #111827; line-height: 1.3;">
+                {$headingText}
+            </h2>
+            <p style="margin: 0 0 12px; font-size: 14.5px; color: #1F2937; line-height: 1.6;">
+                Dear {$name},
+            </p>
+            <p style="margin: 0 0 22px; font-size: 14.5px; color: #374151; line-height: 1.65;">
+                {$greetingBody}
+            </p>
 
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #EDE8DF; border-radius: 12px; overflow: hidden; margin-bottom: 20px; background: #FFFFFF;">
-            <tr>
-                <th style="width: 145px; text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Reference ID</th>
-                <td style="padding: 10px 14px; font-size: 12.5px; font-family: monospace; color: #143D24; border-bottom: 1px solid #EDE8DF;"><code>{$id}</code></td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6;">Topic</th>
-                <td style="padding: 10px 14px; font-size: 13.5px; font-weight: 600; color: #143D24;">{$category}</td>
-            </tr>
-        </table>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 170px; padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Reference ID</td>
+                    <td style="padding: 10px 0; font-size: 14px; font-weight: 500; color: #111827; border-bottom: 1px solid #F3F4F6;">{$id}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Subject</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$category}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Received On</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$receivedOn}</td>
+                </tr>
+            </table>
 
-        <div style="margin: 18px 0 24px; padding: 16px 20px; background: #FAF9F5; border: 1px solid #EAE5D9; border-left: 4px solid #143D24; border-radius: 0 12px 12px 0;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #143D24; margin-bottom: 6px;">Your Submitted Message:</div>
-            <div style="font-size: 13.5px; line-height: 1.6; color: #1C2E24;">{$messageHtml}</div>
-        </div>
+            <div style="background-color: #FAF9F6; border-radius: 10px; padding: 16px 18px; margin-bottom: 22px;">
+                <div style="font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 6px;">Your Submitted Message</div>
+                <div style="font-size: 14px; line-height: 1.65; color: #374151;">{$messageHtml}</div>
+            </div>
 
-        <div style="text-align: center; margin: 24px 0 6px;">
-            <a href="https://nutronyx.in/shop" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: 600; font-size: 13.5px;">
-                Explore Our Products &rarr;
-            </a>
-        </div>
+            <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+                We appreciate your interest in NUTRONYX and look forward to assisting you.
+            </p>
+            <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Warm regards,</p>
+            <p style="margin: 0 0 24px; font-size: 14px; font-weight: 700; color: #111827;">Team NUTRONYX</p>
+
+            <div style="text-align: center; margin: 6px 0 4px;">
+                <a href="https://nutronyx.in/shop" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 28px; border-radius: 999px; font-weight: 700; font-size: 14px;">
+                    Explore Our Products &rarr;
+                </a>
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="background-color: #FAF9F6; padding: 20px 28px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12.5px; color: #6B7280; line-height: 1.65;">
+            <strong style="color: #111827;">NUTRONYX | Customer Support</strong><br>
+            <a href="mailto:contact@nutronyx.in" style="color: #374151; text-decoration: none;">contact@nutronyx.in</a><br>
+            <a href="https://www.nutronyx.in" style="color: #374151; text-decoration: none;">www.nutronyx.in</a><br>
+            This is an automated acknowledgement of your enquiry.
+        </td>
+    </tr>
+</table>
+</body>
+</html>
 HTML;
 
-        $plainGreeting = $isPartner
-            ? "Thank you, {$inquiry['name']}, for your interest in partnering with NUTRONYX. We have successfully received your application. Our team will review your details and get in touch with you within 24-48 hours."
-            : "Thank you for reaching out, {$inquiry['name']}. We've successfully received your message regarding {$inquiry['category']}. Our team will review your inquiry and get back to you via email as soon as possible.";
-
         $plain = <<<TXT
-NUTRONYX — {$badgeLabel}
+NUTRONYX — CUSTOMER SUPPORT
 ==================================================
-{$plainGreeting}
+{$headingText}
+
+Dear {$inquiry['name']},
+
+{$greetingBody}
 
 Reference ID: {$inquiry['id']}
-Topic:        {$inquiry['category']}
+Subject:      {$inquiry['category']}
+Received On:  {$receivedOn}
 
-Your Message:
+Your Submitted Message:
 {$rawMessage}
 
-Need anything else? Reply directly to support@nutronyx.in
+We appreciate your interest in NUTRONYX and look forward to assisting you.
+
+Warm regards,
+Team NUTRONYX
+contact@nutronyx.in
+www.nutronyx.in
 TXT;
 
-        $html = self::wrapHtml($badgeLabel, $badgeType, $headlineSub, $contentHtml);
-        return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $rawEmail);
+        return self::sendEmail($subject, $html, $plain, 'contact@nutronyx.in', $rawEmail);
     }
 
     /**
