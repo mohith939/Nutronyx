@@ -1171,21 +1171,144 @@ TXT;
 
         $isPartner = (strtoupper((string)($inquiry['type'] ?? '')) === 'PARTNERSHIP');
         $name = htmlspecialchars((string)($inquiry['name'] ?? 'there'), ENT_QUOTES, 'UTF-8');
+        $company = htmlspecialchars((string)($inquiry['company'] ?? 'Not specified'), ENT_QUOTES, 'UTF-8');
         $category = htmlspecialchars((string)($inquiry['category'] ?? ($isPartner ? 'Partnership' : 'General Inquiry')), ENT_QUOTES, 'UTF-8');
         $id = htmlspecialchars((string)($inquiry['id'] ?? ''), ENT_QUOTES, 'UTF-8');
         $rawMessage = (string)($inquiry['message'] ?? '');
         $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
-
-        $subject = $isPartner
-            ? "Application Successfully Received | NUTRONYX"
-            : "We've Received Your Enquiry | NUTRONYX";
-
         $receivedOn = date('d F Y, h:i A') . ' IST';
-        $badgeLabel = $isPartner ? "APPLICATION RECEIVED" : "MESSAGE RECEIVED";
-        $headingText = $isPartner ? "Thank You for Applying!" : "Thank You for Reaching Out!";
-        $greetingBody = $isPartner
-            ? "Thank you for your interest in partnering with NUTRONYX. We have successfully received your application, and our team will review your details and get back to you via email within 24–48 hours."
-            : "Thank you for contacting NUTRONYX. We have successfully received your enquiry, and our team will review your message and get back to you via email as soon as possible.";
+
+        if ($isPartner) {
+            $subject = "Partnership Application Received | NUTRONYX";
+            $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{$subject}</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F6F4EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 640px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden;">
+    <tr>
+        <td style="background-color: #143D24; padding: 24px 28px; text-align: left;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #C5A059; margin-bottom: 4px;">
+                BUSINESS &amp; PARTNERSHIPS
+            </div>
+            <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #FFFFFF; line-height: 1.2;">
+                NUTRONYX
+            </div>
+            <div style="font-size: 13px; color: #D1E7DD; margin-top: 4px;">
+                The way of natural nutrition
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 28px 28px 24px;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #166534; margin-bottom: 8px;">
+                &#9711; APPLICATION RECEIVED
+            </div>
+            <h2 style="margin: 0 0 14px; font-size: 22px; font-weight: 700; color: #111827; line-height: 1.3;">
+                Thank You for Your Interest in Partnering with Us!
+            </h2>
+            <p style="margin: 0 0 12px; font-size: 14.5px; color: #1F2937; line-height: 1.6;">
+                Dear {$name},
+            </p>
+            <p style="margin: 0 0 12px; font-size: 14.5px; color: #374151; line-height: 1.65;">
+                Thank you for your interest in partnering with NUTRONYX. We have successfully received your partnership application.
+            </p>
+            <p style="margin: 0 0 22px; font-size: 14.5px; color: #374151; line-height: 1.65;">
+                Our team will carefully review your application and get in touch with you within 24&ndash;48 hours to discuss potential collaboration opportunities.
+            </p>
+
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 175px; padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Application ID</td>
+                    <td style="padding: 10px 0; font-size: 14px; font-weight: 500; color: #111827; border-bottom: 1px solid #F3F4F6;">{$id}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Applicant Name</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$name}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Company / Brand Name</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$company}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Partnership Type</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$category}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Submitted On</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$receivedOn}</td>
+                </tr>
+            </table>
+
+            <div style="background-color: #FAF9F6; border-radius: 10px; padding: 16px 18px; margin-bottom: 22px;">
+                <div style="font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 6px;">Your Partnership Proposal</div>
+                <div style="font-size: 14px; line-height: 1.65; color: #374151;">{$messageHtml}</div>
+            </div>
+
+            <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+                We appreciate your interest in NUTRONYX and look forward to exploring opportunities to grow together.
+            </p>
+            <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Warm regards,</p>
+            <p style="margin: 0 0 24px; font-size: 14px; font-weight: 700; color: #111827;">Team NUTRONYX</p>
+
+            <div style="text-align: center; margin: 6px 0 4px;">
+                <a href="https://nutronyx.in" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 28px; border-radius: 999px; font-weight: 700; font-size: 14px;">
+                    Explore NUTRONYX &rarr;
+                </a>
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="background-color: #FAF9F6; padding: 20px 28px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12.5px; color: #6B7280; line-height: 1.65;">
+            This is an automated acknowledgement of your partnership application.<br>
+            <strong style="color: #111827;">NUTRONYX | Business &amp; Partnerships</strong><br>
+            <a href="mailto:business@nutronyx.in" style="color: #374151; text-decoration: none;">business@nutronyx.in</a><br>
+            <a href="https://www.nutronyx.in" style="color: #374151; text-decoration: none;">www.nutronyx.in</a>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+HTML;
+
+            $plain = <<<TXT
+NUTRONYX — BUSINESS & PARTNERSHIPS
+==================================================
+Thank You for Your Interest in Partnering with Us!
+
+Dear {$inquiry['name']},
+
+Thank you for your interest in partnering with NUTRONYX. We have successfully received your partnership application.
+Our team will carefully review your application and get in touch with you within 24-48 hours to discuss potential collaboration opportunities.
+
+Application ID:       {$inquiry['id']}
+Applicant Name:       {$inquiry['name']}
+Company / Brand Name: {$inquiry['company']}
+Partnership Type:     {$inquiry['category']}
+Submitted On:         {$receivedOn}
+
+Your Partnership Proposal:
+{$rawMessage}
+
+We appreciate your interest in NUTRONYX and look forward to exploring opportunities to grow together.
+
+Warm regards,
+Team NUTRONYX
+business@nutronyx.in
+www.nutronyx.in
+TXT;
+
+            return self::sendEmail($subject, $html, $plain, 'business@nutronyx.in', $rawEmail);
+        }
+
+        $subject = "We've Received Your Enquiry | NUTRONYX";
+        $badgeLabel = "MESSAGE RECEIVED";
+        $headingText = "Thank You for Reaching Out!";
+        $greetingBody = "Thank you for contacting NUTRONYX. We have successfully received your enquiry, and our team will review your message and get back to you via email as soon as possible.";
 
         $html = <<<HTML
 <!DOCTYPE html>
