@@ -1313,77 +1313,121 @@ TXT;
         $messageHtml = nl2br(htmlspecialchars($rawMessage, ENT_QUOTES, 'UTF-8'));
         $id = htmlspecialchars((string)($inquiry['id'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-        $subject = "[Partnership Proposal] {$company} ({$name}) - {$category}";
+        $subject = "[New Partnership Application] – {$company} – {$category}";
+        $receivedOn = date('d F Y, h:i A') . ' IST';
 
-
-        $contentHtml = <<<HTML
-        <h2 style="margin: 0 0 16px; font-family: Georgia, 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: #14221A; line-height: 1.35;">
-            New Strategic Partnership Proposal
-        </h2>
-
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #EDE8DF; border-radius: 12px; overflow: hidden; margin-bottom: 22px; background: #FFFFFF;">
-            <tr>
-                <th style="width: 140px; text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Applicant</th>
-                <td style="padding: 11px 15px; font-size: 14px; font-weight: 600; color: #111827; border-bottom: 1px solid #EDE8DF;">{$name}</td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Company / Brand</th>
-                <td style="padding: 11px 15px; font-size: 15px; font-weight: 700; color: #143D24; border-bottom: 1px solid #EDE8DF;">{$company}</td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Collaboration Focus</th>
-                <td style="padding: 11px 15px; font-size: 13.5px; font-weight: 600; color: #92400E; border-bottom: 1px solid #EDE8DF;">{$category}</td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Email</th>
-                <td style="padding: 11px 15px; font-size: 13.5px; border-bottom: 1px solid #EDE8DF;"><a href="mailto:{$rawEmail}" style="color: #143D24; font-weight: 600; text-decoration: none;">{$email}</a></td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6; border-bottom: 1px solid #EDE8DF;">Phone</th>
-                <td style="padding: 11px 15px; font-size: 13.5px; border-bottom: 1px solid #EDE8DF;"><a href="tel:{$phone}" style="color: #143D24; font-weight: 600; text-decoration: none;">{$phone}</a></td>
-            </tr>
-            <tr>
-                <th style="text-align: left; padding: 11px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #64748B; background: #FAF9F6;">Application ID</th>
-                <td style="padding: 11px 15px; font-size: 12.5px; font-family: monospace; color: #64748B;"><code>{$id}</code></td>
-            </tr>
-        </table>
-
-        <!-- Proposal Box -->
-        <div style="margin: 22px 0 26px; padding: 18px 22px; background: #FAF9F5; border: 1px solid #EAE5D9; border-left: 4px solid #143D24; border-radius: 0 12px 12px 0;">
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #143D24; margin-bottom: 8px;">
-                Partnership Proposal:
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{$subject}</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F6F4EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 640px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden;">
+    <tr>
+        <td style="background-color: #143D24; padding: 24px 28px; text-align: left;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #C5A059; margin-bottom: 4px;">
+                BUSINESS &amp; PARTNERSHIPS
             </div>
-            <div style="font-size: 14px; line-height: 1.65; color: #1C2E24;">
-                {$messageHtml}
+            <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #FFFFFF; line-height: 1.2;">
+                NUTRONYX
             </div>
-        </div>
+            <div style="font-size: 13px; color: #D1E7DD; margin-top: 4px;">
+                The way of natural nutrition
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 28px 28px 22px;">
+            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #6B7280; margin-bottom: 8px;">
+                PARTNERSHIP APPLICATION
+            </div>
+            <h2 style="margin: 0 0 10px; font-size: 21px; font-weight: 700; color: #111827; line-height: 1.3;">
+                New Partnership Application Received
+            </h2>
+            <p style="margin: 0 0 20px; font-size: 14px; color: #374151; line-height: 1.6;">
+                A new partnership application has been submitted through the NUTRONYX website. Please find the applicant details below.
+            </p>
 
-        <div style="text-align: center; margin: 26px 0 8px;">
-            <a href="mailto:{$rawEmail}?subject=Nutronyx%20Partnership%20Discussion%20- {$company}" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 32px; border-radius: 50px; font-weight: 600; font-size: 13.5px; letter-spacing: 0.03em; box-shadow: 0 4px 14px rgba(20, 61, 36, 0.2);">
-                Connect with {$name} &rarr;
-            </a>
-        </div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 175px; padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Application ID</td>
+                    <td style="padding: 10px 0; font-size: 14px; font-weight: 500; color: #111827; border-bottom: 1px solid #F3F4F6;">{$id}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Applicant Name</td>
+                    <td style="padding: 10px 0; font-size: 14px; font-weight: 500; color: #111827; border-bottom: 1px solid #F3F4F6;">{$name}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Company / Brand Name</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$company}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Partnership Type</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$category}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Email Address</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;"><a href="mailto:{$rawEmail}" style="color: #111827; text-decoration: none;">{$email}</a></td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Mobile Number</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;"><a href="tel:{$phone}" style="color: #111827; text-decoration: none;">{$phone}</a></td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px 0; font-size: 13px; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Received On</td>
+                    <td style="padding: 10px 0; font-size: 14px; color: #111827; border-bottom: 1px solid #F3F4F6;">{$receivedOn}</td>
+                </tr>
+            </table>
+
+            <div style="background-color: #FAF9F6; border-radius: 10px; padding: 16px 18px; margin-bottom: 24px;">
+                <div style="font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 6px;">Partnership Proposal</div>
+                <div style="font-size: 14px; line-height: 1.65; color: #374151;">{$messageHtml}</div>
+            </div>
+
+            <div style="text-align: center; margin: 10px 0 6px;">
+                <a href="mailto:{$rawEmail}?subject=Nutronyx%20Partnership%20Discussion%20-%20{$company}" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 13px 28px; border-radius: 999px; font-weight: 700; font-size: 14px;">
+                    Reply to Applicant &rarr;
+                </a>
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="background-color: #FAF9F6; padding: 20px 28px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12.5px; color: #6B7280; line-height: 1.65;">
+            This is an automated notification generated from the NUTRONYX website.<br>
+            <strong style="color: #111827;">NUTRONYX | Business &amp; Partnerships</strong><br>
+            <a href="mailto:business@nutronyx.in" style="color: #374151; text-decoration: none;">business@nutronyx.in</a><br>
+            <a href="https://www.nutronyx.in" style="color: #374151; text-decoration: none;">www.nutronyx.in</a>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
 HTML;
 
         $plain = <<<TXT
+NUTRONYX — BUSINESS & PARTNERSHIPS
 ==================================================
-NUTRONYX — PARTNERSHIP APPLICATION ALERT
-==================================================
-Applicant:  {$inquiry['name']}
-Company:    {$inquiry['company']}
-Category:   {$inquiry['category']}
-Email:      {$inquiry['email']}
-Phone:      {$inquiry['phone']}
-ID:         {$inquiry['id']}
+New Partnership Application Received
 
-PROPOSAL:
+Application ID:       {$inquiry['id']}
+Applicant Name:       {$inquiry['name']}
+Company / Brand Name: {$inquiry['company']}
+Partnership Type:     {$inquiry['category']}
+Email Address:        {$inquiry['email']}
+Mobile Number:        {$inquiry['phone']}
+Received On:          {$receivedOn}
+
+Partnership Proposal:
 {$rawMessage}
 
-Reply directly to {$inquiry['email']}
-Dispatched to support@nutronyx.in
+NUTRONYX | Business & Partnerships
+business@nutronyx.in
+www.nutronyx.in
 TXT;
 
-        $html = self::wrapHtml("PARTNERSHIP PROPOSAL", 'gold', "Strategic Alliance Application", $contentHtml);
         return self::sendEmail($subject, $html, $plain, $inquiry['email'] ?? self::FROM_EMAIL);
     }
 
