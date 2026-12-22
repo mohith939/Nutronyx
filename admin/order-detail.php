@@ -241,13 +241,6 @@ $sdkSidebarWidget = ExtensionRegistry::getInstance()->renderSlot('order.detail.s
                             <span>Track on Ekart (<?= htmlspecialchars($firstAwb) ?>)</span>
                         </a>
                     <?php elseif ($order['order_status'] !== 'CANCELLED' && $order['fulfillment_status'] !== 'FULFILLED' && $order['order_status'] !== 'DELIVERED'): ?>
-                        <?php
-                            $detailShippingAddr = trim(($order['shipping_address_line1'] ?? '') . ' ' . ($order['shipping_address_line2'] ?? '') . ', ' . ($order['shipping_city'] ?? '') . ', ' . ($order['shipping_state'] ?? '') . ' - ' . ($order['shipping_postal_code'] ?? ''));
-                            $detailShippingName = $order['shipping_name'] ?: ($order['customer_name'] ?: 'Customer');
-                            $detailShippingPhone = $order['shipping_phone'] ?: ($order['customer_phone'] ?: '');
-                            $detailTotalRupees = (float)(($order['grand_total_amount'] ?? 0) / 100);
-                            $detailPayMode = strtoupper($order['payment_method'] ?? '') === 'COD' ? 'COD' : 'Prepaid';
-                        ?>
                         <form method="POST" action="order-detail.php?id=<?= urlencode($order['id']) ?>" style="display: inline-block; margin: 0;">
                             <input type="hidden" name="action" value="confirm_and_ship_ekart">
                             <button type="submit" class="btn-action btn-action-sm" style="background: #144D29; color: #FFFFFF; border-color: #144D29; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
@@ -255,11 +248,6 @@ $sdkSidebarWidget = ExtensionRegistry::getInstance()->renderSlot('order.detail.s
                                 <span>Confirm &amp; Send to Ekart</span>
                             </button>
                         </form>
-                        <button type="button" class="btn-action btn-action-sm btn-action-outline" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"
-                            onclick="window.NutronyxOrder.openEkartShipModal('<?= htmlspecialchars($order['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($order['order_number'], ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingName, ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingPhone, ENT_QUOTES) ?>', '<?= htmlspecialchars($detailShippingAddr, ENT_QUOTES) ?>', '<?= $detailTotalRupees ?>', '<?= $detailPayMode ?>')">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-                            <span>Ship on Ekart</span>
-                        </button>
                     <?php endif; ?>
 
                     <?php if ($order['order_status'] !== 'CANCELLED'): ?>
@@ -389,16 +377,6 @@ $sdkSidebarWidget = ExtensionRegistry::getInstance()->renderSlot('order.detail.s
                                 </div>
                             <?php endforeach; ?>
                         </div>
-
-                        <!-- Add Note Form -->
-                        <form action="order-detail.php?id=<?= urlencode($order['id']) ?>" method="POST" style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--admin-border-subtle);">
-                            <input type="hidden" name="action" value="add_note">
-                            <label class="form-label">Add Internal Staff Note</label>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                <input type="text" name="note_text" required placeholder="Type operational note..." class="form-control" style="flex: 1; min-width: 200px;">
-                                <button type="submit" class="btn-action">Save Note</button>
-                            </div>
-                        </form>
                     </div>
                 </div>
 
