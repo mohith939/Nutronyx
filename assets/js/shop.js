@@ -417,20 +417,26 @@ function selectDossierSize(variantId, price, guideText, btnEl) {
         }
     }
     if (priceSub) priceSub.textContent = "Inclusive of all taxes";
-    if (guideEl) guideEl.textContent = guideText;
+    if (guideEl) {
+        if (guideText && guideText.trim() !== '') {
+            guideEl.textContent = guideText;
+            guideEl.style.display = "";
+        } else {
+            guideEl.textContent = "";
+            guideEl.style.display = "none";
+        }
+    }
     if (totalBtnPrice) {
         totalBtnPrice.textContent = "₹" + (price * flagshipQty).toLocaleString("en-IN");
     }
 }
 
 function onDossierVariantChange(variantId) {
-    if (variantId === 'var_abc_500g') {
-        const btn500 = document.getElementById('pill_var_abc_500g');
-        selectDossierSize('var_abc_500g', 499, 'Save ₹150 (Best Value)', btn500);
-    } else {
-        const btn250 = document.getElementById('pill_var_abc_250g');
-        selectDossierSize('var_abc_250g', 299, 'Save ₹99', btn250);
-    }
+    const btn = document.getElementById('pill_' + variantId) || document.getElementById(variantId === 'var_abc_500g' ? 'pill_var_abc_500g' : 'pill_var_abc_250g');
+    const fallbackPrice = variantId === 'var_abc_500g' ? 499 : 299;
+    const price = (btn && btn.dataset && btn.dataset.price) ? parseInt(btn.dataset.price, 10) : fallbackPrice;
+    const save = (btn && btn.dataset && typeof btn.dataset.save === 'string') ? btn.dataset.save : '';
+    selectDossierSize(variantId, price, save, btn);
 }
 
 function changeDossierQty(delta) {
