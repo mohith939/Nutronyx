@@ -617,12 +617,7 @@ if (!empty($awbNumber)) {
 
     <main>
         <div class="track-hero">
-            <div style="display: inline-flex; align-items: center; gap: 8px; background: #EAF6ED; border: 1px solid #BBF7D0; padding: 4px 14px; border-radius: 9999px; margin-bottom: 12px;">
-                <span class="radar-pulse"></span>
-                <span style="font-size: 11.5px; font-weight: 700; color: #144D29; text-transform: uppercase; letter-spacing: 0.08em;">Live Ekart Logistics Integration</span>
-            </div>
             <h1 style="font-family: var(--font-serif, 'Playfair Display'); font-size: clamp(32px, 4.5vw, 44px); font-weight: 600; color: #14221A; margin: 0;">Track Your Order</h1>
-            <p style="font-size: 14.5px; color: #586B5F; margin-top: 10px; line-height: 1.5;">Real-time shipment telemetry synchronized with Ekart Logistics network.</p>
         </div>
 
         <div class="track-card">
@@ -656,7 +651,7 @@ if (!empty($awbNumber)) {
             <form id="trackMobileForm" action="track-order" method="GET" style="display: <?= $activeSearchMode === 'mobile' ? 'flex' : 'none' ?>; flex-direction: column; gap: 16px; margin-bottom: 14px;">
                 <div>
                     <label style="font-size: 12px; font-weight: 700; color: #14221A; display: block; margin-bottom: 6px;">Registered Mobile Number</label>
-                    <input type="tel" name="mobile" value="<?= htmlspecialchars($mobileNumber) ?>" placeholder="e.g. 9392633211 or +91 9392633211" required style="width: 100%; padding: 12px 16px; border: 1.5px solid #E2DBD0; border-radius: 12px; font-size: 14px; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.03em;">
+                    <input type="tel" name="mobile" value="<?= htmlspecialchars($mobileNumber) ?>" placeholder="e.g. 9876543210 or +91 9876543210" required style="width: 100%; padding: 12px 16px; border: 1.5px solid #E2DBD0; border-radius: 12px; font-size: 14px; outline: none; background: #FAF9F6; font-weight: 700; letter-spacing: 0.03em;">
                 </div>
                 <button type="submit" class="btn-track" style="align-self: center; width: 100%; max-width: 260px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
