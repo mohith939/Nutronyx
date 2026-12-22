@@ -106,11 +106,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
             } else {
                 // Check default legacy fallback
-                if ((in_array(strtolower($email), ['nutronyx@gmail.com', 'svgdryfruits@gmail.com', 'mohith@nutronyx.com'], true)) && $password === 'Mohith@123') {
+                if ((in_array(strtolower($email), ['nutronyx@gmail.com', 'support@nutronyx.in', 'mohith@nutronyx.com'], true)) && $password === 'Mohith@123') {
                     $_SESSION['nutronyx_admin_logged'] = true;
-                    $_SESSION['nutronyx_admin_id'] = ($lookupEmail === 'svgdryfruits@gmail.com') ? 'usr_svgdryfruits' : 'usr_mohith';
+                    $_SESSION['nutronyx_admin_id'] = ($lookupEmail === 'support@nutronyx.in') ? 'usr_support' : 'usr_mohith';
                     $_SESSION['nutronyx_admin_email'] = $email;
-                    $_SESSION['nutronyx_admin_name'] = ($lookupEmail === 'svgdryfruits@gmail.com') ? 'SVG Dry Fruits Admin' : 'Nutronyx Admin';
+                    $_SESSION['nutronyx_admin_name'] = ($lookupEmail === 'support@nutronyx.in') ? 'Nutronyx Super Admin' : 'Nutronyx Admin';
                     $_SESSION['nutronyx_admin_role'] = 'SUPER_ADMIN';
                     $_SESSION['nutronyx_admin_store_access'] = 'ALL';
                     $_SESSION['nutronyx_admin_allowed_stores'] = ['web_nutronyx_d2c'];
@@ -169,14 +169,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             <div class="admin-left-content">
                 <!-- Brand Emblem -->
                 <a href="../index.php" class="admin-brand" aria-label="Nutronyx Home">
-                    <div class="admin-sprout-icon" aria-hidden="true">
-                        <svg class="admin-sprout-svg" viewBox="0 0 40 28" fill="none">
-                            <path d="M20 25C20 18 14 9 2 7C2 19 11 25 20 25Z" fill="#78C694"/>
-                            <path d="M20 25C20 18 26 9 38 7C38 19 29 25 20 25Z" fill="#58AB76"/>
-                            <path d="M20 28V24" stroke="#78C694" stroke-width="2.2" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-                    <div class="admin-brand-text">Nutronyx<sup>&reg;</sup></div>
+                    <img src="../assets/images/logo.png" alt="NUTRONYX — Daily Wellness, Made Easy" style="height: 54px; width: auto; display: block; background: rgba(255, 255, 255, 0.96); padding: 8px 16px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);">
                 </a>
 
                 <!-- Accent Hairline -->
@@ -261,14 +254,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 
                 <!-- Card Brand Header -->
                 <div class="admin-card-header">
-                    <div class="admin-card-sprout" aria-hidden="true">
-                        <svg viewBox="0 0 40 28" fill="none">
-                            <path d="M20 25C20 18 14 9 2 7C2 19 11 25 20 25Z" fill="#2E6B42"/>
-                            <path d="M20 25C20 18 26 9 38 7C38 19 29 25 20 25Z" fill="#1E5736"/>
-                            <path d="M20 28V24" stroke="#1E5736" stroke-width="2.2" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-                    <div class="admin-card-brand-name">Nutronyx<sup>&reg;</sup></div>
+                    <img src="../assets/images/logo.png" alt="NUTRONYX — Daily Wellness, Made Easy" style="height: 66px; width: auto; display: block; margin: 0 auto 12px;">
 
                     <!-- Divider Flanked by Fine Rules -->
                     <div class="admin-login-divider-row" aria-hidden="true">
@@ -384,7 +370,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 <div class="admin-demo-hint">
                     <div>
                         <span>Credentials: </span>
-                        <span class="admin-demo-creds">svgdryfruits@gmail.com</span> / <span class="admin-demo-creds">Mohith@123</span>
+                        <span class="admin-demo-creds">support@nutronyx.in</span> / <span class="admin-demo-creds">Mohith@123</span>
                     </div>
                     <button type="button" class="admin-autofill-btn" id="autofillBtn">Auto-fill</button>
                 </div>
@@ -427,7 +413,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // Demo Autofill Helper
         if (autofillBtn && emailInput && passwordInput) {
             autofillBtn.addEventListener("click", () => {
-                emailInput.value = "svgdryfruits@gmail.com";
+                emailInput.value = "support@nutronyx.in";
                 passwordInput.value = "Mohith@123";
                 emailInput.focus();
             });

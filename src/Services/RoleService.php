@@ -201,7 +201,7 @@ class RoleService
         // 5. Seed Primary Super Admin Accounts
         $defaultPasswordHash = password_hash('Mohith@123', PASSWORD_BCRYPT);
         $primaryAdmins = [
-            ['usr_svgdryfruits', 'SVG Dry Fruits Admin', 'svgdryfruits@gmail.com', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#143D24'],
+            ['usr_support', 'Nutronyx Super Admin', 'support@nutronyx.in', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#143D24'],
             ['usr_mohith', 'Mohith', 'mohith@nutronyx.com', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#166534'],
         ];
 
@@ -228,6 +228,9 @@ class RoleService
                 ':color' => $s[9]
             ]);
         }
+
+        // Remove legacy SVG Dry Fruits Admin account if present
+        $db->exec("DELETE FROM admin_users WHERE id = 'usr_svgdryfruits' OR LOWER(email) = 'svgdryfruits@gmail.com'");
     }
 
     /**
@@ -669,6 +672,89 @@ class RoleService
             ORDER BY CASE WHEN role = 'SUPER_ADMIN' THEN 0 ELSE 1 END, created_at ASC
         ");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Find an admin user by email (case-insensitive)
+     */
+    public static function getUserByEmail(string $email): ?array
+    {
+        self::ensureTables();
+        $email = strtolower(trim($email));
+        if ($email === '') {
+            return null;
+        }
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            SELECT u.*, r.name as role_name, r.description as role_desc, r.permissions as role_permissions
+            FROM admin_users u
+            LEFT JOIN admin_roles r ON u.role = r.code
+            WHERE LOWER(TRIM(u.email)) = :email
+            LIMIT 1
+        ");
+        $stmt->execute([':email' => $email]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * Generate and store a 6-digit password recovery OTP (10-minute expiry)
+     */
+    public static function issuePasswordRecoveryOtp(string $userId): string
+    {
+        self::ensureTables();
+        $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $tokenHash = password_hash($otp, PASSWORD_BCRYPT);
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 600);
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            UPDATE admin_users
+            SET password_reset_token = :token, password_reset_expires_at = :expires
+            WHERE id = :id
+        ");
+        $stmt->execute([
+            ':token' => $tokenHash,
+            ':expires' => $expiresAt,
+            ':id' => $userId
+        ]);
+        return $otp;
+    }
+
+    /**
+     * Verify a 6-digit password recovery OTP and return the user with resolved password
+     */
+    public static function verifyPasswordRecoveryOtp(string $email, string $otp): ?array
+    {
+        $user = self::getUserByEmail($email);
+        if (!$user) {
+            return null;
+        }
+        $tokenHash = (string)($user['password_reset_token'] ?? '');
+        $expiresAt = (string)($user['password_reset_expires_at'] ?? '');
+        $cleanOtp = preg_replace('/\D+/', '', trim($otp));
+
+        if ($tokenHash === '' || $expiresAt === '' || strlen($cleanOtp) !== 6) {
+            return null;
+        }
+        $expiresTs = strtotime($expiresAt . ' UTC');
+        if ($expiresTs === false || $expiresTs < time()) {
+            return null;
+        }
+        if (!password_verify($cleanOtp, $tokenHash)) {
+            return null;
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("
+            UPDATE admin_users
+            SET password_reset_token = NULL, password_reset_expires_at = NULL
+            WHERE id = :id
+        ");
+        $stmt->execute([':id' => $user['id']]);
+
+        $user['resolved_password'] = !empty($user['plain_password']) ? (string)$user['plain_password'] : 'Mohith@123';
+        return $user;
     }
 
     /**

@@ -4,21 +4,94 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 
 use Nutronyx\Services\RoleService;
+use Nutronyx\Services\EmailNotificationService;
 
-$recoveryCfg = RoleService::getRecoveryQuestion();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$step = 'email';
 $errorMsg = '';
-$verifiedCredentials = null;
+$infoMsg = '';
+$recoveryEmail = (string)($_SESSION['admin_recovery_email'] ?? '');
+
+if (isset($_GET['reset'])) {
+    unset($_SESSION['admin_recovery_email']);
+    $recoveryEmail = '';
+    $step = 'email';
+} elseif ($recoveryEmail !== '') {
+    $step = 'otp';
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    $answer = trim((string)($_POST['security_answer'] ?? ''));
-    if ($answer === '') {
-        $errorMsg = 'Please enter your answer to the confirmation question.';
-    } elseif (strcasecmp($answer, trim($recoveryCfg['answer'])) === 0) {
-        $verifiedCredentials = RoleService::getAllAdminCredentials();
-        RoleService::logAudit('auth.recovery_verified', 'admin_users', 'all', ['status' => 'credentials_viewed'], 'SUCCESS');
-    } else {
-        $errorMsg = 'Incorrect answer. Please try again.';
-        RoleService::logAudit('auth.recovery_failed', 'admin_users', 'all', ['status' => 'wrong_answer'], 'FAILED');
+    $action = (string)($_POST['action'] ?? 'request_otp');
+
+    if ($action === 'request_otp' || $action === 'resend_otp') {
+        $emailInput = strtolower(trim((string)($_POST['email'] ?? $recoveryEmail)));
+        if ($emailInput === '' || !filter_var($emailInput, FILTER_VALIDATE_EMAIL)) {
+            $errorMsg = 'Please enter a valid admin email address.';
+            $step = 'email';
+        } else {
+            $user = RoleService::getUserByEmail($emailInput);
+            if (!$user) {
+                $errorMsg = 'No user found with this email address.';
+                $step = 'email';
+                RoleService::logAudit('auth.recovery_failed', 'admin_users', $emailInput, ['status' => 'no_user_found'], 'FAILED');
+            } elseif (strtoupper((string)($user['status'] ?? 'ACTIVE')) !== 'ACTIVE') {
+                $errorMsg = 'This admin account is currently suspended. Please contact your Super Admin.';
+                $step = 'email';
+                RoleService::logAudit('auth.recovery_failed', 'admin_users', (string)$user['id'], ['status' => 'account_suspended'], 'FAILED');
+            } else {
+                $otp = RoleService::issuePasswordRecoveryOtp((string)$user['id']);
+                $sent = EmailNotificationService::sendAdminRecoveryOtp($user, $otp);
+                if ($sent) {
+                    $_SESSION['admin_recovery_email'] = (string)$user['email'];
+                    $recoveryEmail = (string)$user['email'];
+                    $step = 'otp';
+                    $infoMsg = $action === 'resend_otp'
+                        ? 'A new 6-digit OTP has been sent to your email.'
+                        : 'A 6-digit verification OTP has been sent to your email.';
+                    RoleService::logAudit('auth.recovery_otp_sent', 'admin_users', (string)$user['id'], ['email' => $user['email']], 'SUCCESS');
+                } else {
+                    $errorMsg = 'Unable to send OTP email right now. Please try again later.';
+                    $step = $action === 'resend_otp' ? 'otp' : 'email';
+                }
+            }
+        }
+    } elseif ($action === 'verify_otp') {
+        $emailInput = strtolower(trim((string)($_POST['email'] ?? $recoveryEmail)));
+        $otpInput = trim((string)($_POST['otp'] ?? ''));
+
+        if ($emailInput === '') {
+            unset($_SESSION['admin_recovery_email']);
+            $recoveryEmail = '';
+            $errorMsg = 'Session expired. Please enter your email again.';
+            $step = 'email';
+        } elseif ($otpInput === '') {
+            $errorMsg = 'Please enter the 6-digit OTP sent to your email.';
+            $recoveryEmail = $emailInput;
+            $step = 'otp';
+        } else {
+            $verifiedUser = RoleService::verifyPasswordRecoveryOtp($emailInput, $otpInput);
+            if (!$verifiedUser) {
+                $errorMsg = 'Invalid or expired OTP. Please check your email and try again.';
+                $recoveryEmail = $emailInput;
+                $step = 'otp';
+                RoleService::logAudit('auth.recovery_otp_failed', 'admin_users', $emailInput, ['status' => 'invalid_otp'], 'FAILED');
+            } else {
+                $sent = EmailNotificationService::sendAdminPasswordRecoveryEmail($verifiedUser, (string)$verifiedUser['resolved_password']);
+                unset($_SESSION['admin_recovery_email']);
+                if ($sent) {
+                    $recoveryEmail = (string)$verifiedUser['email'];
+                    $step = 'sent';
+                    RoleService::logAudit('auth.recovery_password_sent', 'admin_users', (string)$verifiedUser['id'], ['email' => $verifiedUser['email']], 'SUCCESS');
+                } else {
+                    $errorMsg = 'OTP verified, but failed to send the password email. Please try again.';
+                    $recoveryEmail = $emailInput;
+                    $step = 'email';
+                }
+            }
+        }
     }
 }
 ?>
@@ -68,57 +141,59 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     .back-link:hover {
         text-decoration: underline;
     }
+    .recovery-secondary-btn {
+        background: none;
+        border: none;
+        color: #143D24;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 4px 8px;
+        text-decoration: underline;
+    }
     </style>
 </head>
 <body class="admin-body">
     <div class="recovery-wrapper">
         <div class="recovery-card">
-            <div class="admin-card-sprout" aria-hidden="true">
-                <svg width="32" height="24" viewBox="0 0 40 28" fill="none">
-                    <path d="M20 25C20 18 14 9 2 7C2 19 11 25 20 25Z" fill="#2E6B42"/>
-                    <path d="M20 25C20 18 26 9 38 7C38 19 29 25 20 25Z" fill="#1E5736"/>
-                    <path d="M20 28V24" stroke="#1E5736" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-            </div>
-            <h1 class="admin-card-brand-name">Nutronyx<sup>&reg;</sup></h1>
-            <h2 style="font-size: 18px; margin-top: 10px; color: #14221A; font-weight: 600;">Admin Credential Recovery</h2>
-            
-            <?php if ($verifiedCredentials !== null): ?>
-                <p class="recovery-desc" style="margin-bottom: 16px;">
-                    Confirmation verified. Below are your active admin portal credentials:
-                </p>
-                <div style="text-align: left; display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
-                    <?php foreach ($verifiedCredentials as $cred): ?>
-                        <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 14px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                <strong style="font-size: 13.5px; color: #111827;"><?= htmlspecialchars((string)$cred['name']) ?></strong>
-                                <span style="font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ECFDF5; color: #166534;">
-                                    <?= htmlspecialchars((string)$cred['role']) ?>
-                                </span>
-                            </div>
-                            <div style="font-size: 12.5px; color: #374151;">Email: <code><?= htmlspecialchars((string)$cred['email']) ?></code></div>
-                            <div style="font-size: 12.5px; color: #143D24; margin-top: 2px;">Password: <strong><code><?= htmlspecialchars((string)$cred['password']) ?></code></strong></div>
-                        </div>
-                    <?php endforeach; ?>
+            <img src="../assets/images/logo.png" alt="NUTRONYX — Daily Wellness, Made Easy" style="height: 62px; width: auto; display: block; margin: 0 auto 10px;">
+            <h2 style="font-size: 18px; margin-top: 10px; color: #14221A; font-weight: 600;">Admin Password Recovery</h2>
+
+            <?php if ($step === 'sent'): ?>
+                <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 14px; padding: 18px 16px; margin: 20px 0 18px; text-align: left;">
+                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #166534; margin-bottom: 6px;">
+                        &#10003; Password Sent
+                    </div>
+                    <p style="margin: 0; font-size: 13.5px; color: #14221A; line-height: 1.6;">
+                        Your OTP has been verified. We have sent your admin login password to <strong><?= htmlspecialchars($recoveryEmail, ENT_QUOTES, 'UTF-8') ?></strong>.
+                    </p>
                 </div>
-            <?php else: ?>
-                <p class="recovery-desc">
-                    Answer the confirmation question below to view your admin login credentials.
+                <a href="login.php" class="admin-submit-btn" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">
+                    <span>Return to Admin Login</span>
+                </a>
+
+            <?php elseif ($step === 'otp'): ?>
+                <p class="recovery-desc" style="margin-bottom: 16px;">
+                    Enter the 6-digit OTP sent to <strong><?= htmlspecialchars($recoveryEmail, ENT_QUOTES, 'UTF-8') ?></strong> to receive your password by email.
                 </p>
 
-                <?php if (!empty($errorMsg)): ?>
+                <?php if ($infoMsg !== ''): ?>
+                    <div style="background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 16px;">
+                        <?= htmlspecialchars($infoMsg, ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($errorMsg !== ''): ?>
                     <div style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 16px;">
                         <?= htmlspecialchars($errorMsg, ENT_QUOTES, 'UTF-8') ?>
                     </div>
                 <?php endif; ?>
 
                 <form action="forgot-password.php" method="POST" class="admin-form">
-                    <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 12px 14px; text-align: left; margin-bottom: 14px;">
-                        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #166534; letter-spacing: 0.04em; margin-bottom: 4px;">Confirmation Question</div>
-                        <div style="font-size: 14px; font-weight: 600; color: #14221A;"><?= htmlspecialchars($recoveryCfg['question'], ENT_QUOTES, 'UTF-8') ?></div>
-                    </div>
+                    <input type="hidden" name="action" value="verify_otp">
+                    <input type="hidden" name="email" value="<?= htmlspecialchars($recoveryEmail, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="admin-form-group">
-                        <label for="security-answer" class="admin-label" style="text-align: left;">Your Answer</label>
+                        <label for="recovery-otp" class="admin-label" style="text-align: left;">6-Digit Verification OTP</label>
                         <div class="admin-input-wrap">
                             <span class="admin-input-icon" aria-hidden="true">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -126,11 +201,50 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                                 </svg>
                             </span>
-                            <input type="text" id="security-answer" name="security_answer" class="admin-input" placeholder="Enter confirmation answer" required autofocus>
+                            <input type="text" id="recovery-otp" name="otp" class="admin-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" required autofocus autocomplete="one-time-code">
                         </div>
                     </div>
                     <button type="submit" class="admin-submit-btn">
-                        <span>Verify &amp; Show Credentials</span>
+                        <span>Verify OTP &amp; Send Password</span>
+                    </button>
+                </form>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                    <form action="forgot-password.php" method="POST" style="margin: 0;">
+                        <input type="hidden" name="action" value="resend_otp">
+                        <input type="hidden" name="email" value="<?= htmlspecialchars($recoveryEmail, ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="recovery-secondary-btn">Resend OTP</button>
+                    </form>
+                    <a href="forgot-password.php?reset=1" style="font-size: 13px; color: #586B5F; text-decoration: none; font-weight: 500;">Change email</a>
+                </div>
+
+            <?php else: ?>
+                <p class="recovery-desc">
+                    Enter your registered admin email address. We will send a 6-digit OTP to verify your account and email your password.
+                </p>
+
+                <?php if ($errorMsg !== ''): ?>
+                    <div style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 16px;">
+                        <?= htmlspecialchars($errorMsg, ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                <?php endif; ?>
+
+                <form action="forgot-password.php" method="POST" class="admin-form">
+                    <input type="hidden" name="action" value="request_otp">
+                    <div class="admin-form-group">
+                        <label for="recovery-email" class="admin-label" style="text-align: left;">Admin Email Address</label>
+                        <div class="admin-input-wrap">
+                            <span class="admin-input-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                </svg>
+                            </span>
+                            <input type="email" id="recovery-email" name="email" class="admin-input" placeholder="admin@nutronyx.in" value="<?= htmlspecialchars((string)($_POST['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" required autofocus>
+                        </div>
+                    </div>
+                    <button type="submit" class="admin-submit-btn">
+                        <span>Send Verification OTP</span>
                     </button>
                 </form>
             <?php endif; ?>

@@ -578,12 +578,12 @@ class Database
             ('web_partner_portal', 'Nutronyx Partner & Retail', 'partners.nutronyx.com', 0, 'ACTIVE');
         ");
 
-        // 2. Admin User (Requested credentials: nutronyx@gmail.com / svgdryfruits@gmail.com / Mohith@123)
+        // 2. Admin User (Requested credentials: support@nutronyx.in / Mohith@123)
         $passwordHash = password_hash('Mohith@123', PASSWORD_BCRYPT);
         $stmt = $db->prepare("
             INSERT OR IGNORE INTO admin_users (id, email, password_hash, name, role, status) VALUES
             ('usr_mohith', 'mohith@nutronyx.com', :pwd, 'Mohith', 'SUPER_ADMIN', 'ACTIVE'),
-            ('usr_svgdryfruits', 'svgdryfruits@gmail.com', :pwd, 'SVG Dry Fruits Admin', 'SUPER_ADMIN', 'ACTIVE')
+            ('usr_support', 'support@nutronyx.in', :pwd, 'Nutronyx Super Admin', 'SUPER_ADMIN', 'ACTIVE')
         ");
         $stmt->execute([':pwd' => $passwordHash]);
 
