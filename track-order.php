@@ -836,18 +836,6 @@ if (!empty($awbNumber)) {
                         </div>
                     <?php endif; ?>
 
-                    <!-- Real-Time Telemetry Bar -->
-                    <div style="background: #F0FDF4; border: 1.5px solid #BBF7D0; border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                        <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #166534; font-weight: 600;">
-                            <span class="radar-pulse"></span>
-                            <span id="liveSyncStatusText">Live Ekart Telemetry Active &bull; Last synchronized: Just now</span>
-                        </div>
-                        <button type="button" class="btn-sync-live" id="btnLiveSync" onclick="window.fetchLiveTrackUpdates(this)">
-                            <svg id="syncSpinnerIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                            <span>Live Refresh</span>
-                        </button>
-                    </div>
-
                     <!-- Live Checkpoints Timeline -->
                     <div style="background: #FFFFFF; border: 1.5px solid #E8E2D8; border-radius: 16px; padding: 20px; margin-bottom: 24px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
