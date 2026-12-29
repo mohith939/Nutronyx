@@ -249,7 +249,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 </form>
             <?php endif; ?>
 
-            <a href="login.php" class="back-link">&larr; Back to Admin Login</a>
+            <?php if ($step !== 'sent'): ?>
+                <a href="login.php" class="back-link">&larr; Back to Admin Login</a>
+            <?php endif; ?>
         </div>
     </div>
 </body>
