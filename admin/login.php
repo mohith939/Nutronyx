@@ -67,8 +67,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $passwordValid = false;
                     if (!empty($user['password_hash']) && password_verify($password, (string)$user['password_hash'])) {
                         $passwordValid = true;
-                    } elseif ($password === 'Mohith@123') {
-                        $passwordValid = true;
                     }
 
                     if ($passwordValid) {

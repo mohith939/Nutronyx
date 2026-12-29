@@ -1486,7 +1486,7 @@ foreach ($allRoles as $r) {
                     <input type="hidden" name="allowed_stores[]" value="<?= htmlspecialchars($activeWebsite['id']) ?>">
                     <div class="form-group">
                         <label class="form-label">Initial Password *</label>
-                        <input type="text" name="password" required value="Mohith@123" class="form-input">
+                        <input type="text" name="password" required placeholder="Enter initial password" class="form-input">
                         <div class="form-hint">Staff member can reset their password upon initial login.</div>
                     </div>
                 </div>
@@ -1642,8 +1642,8 @@ foreach ($allRoles as $r) {
                         Reset password for <strong id="resetPwdUserName">Staff Member</strong>.
                     </p>
                     <div class="form-group">
-                        <label class="form-label">New Password</label>
-                        <input type="text" name="new_password" id="resetPwdInput" value="Mohith@123" class="form-input">
+                        <label class="form-label">New Password *</label>
+                        <input type="text" name="new_password" id="resetPwdInput" required placeholder="Enter new password" class="form-input">
                         <button type="button" class="btn-gov-secondary" style="font-size: 12px; margin-top: 8px; padding: 4px 10px;" onclick="generateStrongPwd()">Generate Random Key</button>
                     </div>
                 </div>
@@ -1840,6 +1840,7 @@ foreach ($allRoles as $r) {
         function openResetPasswordModal(userId, name) {
             document.getElementById('resetPwdUserId').value = userId;
             document.getElementById('resetPwdUserName').textContent = name;
+            document.getElementById('resetPwdInput').value = '';
             openModal('resetPasswordModal');
         }
         function generateStrongPwd() {
