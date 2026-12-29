@@ -1751,4 +1751,134 @@ HTML;
         $plain = "NUTRONYX Admin Portal - Your Login Credentials\n\nHi {$adminUser['name']},\n\nEmail: {$email}\nPassword: {$password}\nLogin: https://nutronyx.in/admin/login.php\n";
         return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $email);
     }
+
+    /**
+     * Send 6-digit verification OTP to a prospective admin user during account creation
+     */
+    public static function sendNewAdminCreationOtp(string $name, string $email, string $otp): bool
+    {
+        $email = trim($email);
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $nameSafe = htmlspecialchars($name !== '' ? $name : 'Team Member', ENT_QUOTES, 'UTF-8');
+        $otpSafe = htmlspecialchars($otp, ENT_QUOTES, 'UTF-8');
+        $subject = 'Admin Account Verification OTP | NUTRONYX';
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F6F4EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden;">
+    <tr>
+        <td style="background-color: #143D24; padding: 24px 28px; text-align: left;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #C5A059; margin-bottom: 4px;">
+                ADMIN ACCOUNT VERIFICATION
+            </div>
+            <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #FFFFFF; line-height: 1.2;">
+                NUTRONYX
+            </div>
+            <div style="font-size: 13px; color: #D1E7DD; margin-top: 4px;">
+                Daily wellness made easy
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 28px;">
+            <h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #111827;">Verify Your Admin Account Creation</h2>
+            <p style="margin: 0 0 18px; font-size: 14px; color: #374151; line-height: 1.6;">
+                Hi {$nameSafe}, an administrator is creating your NUTRONYX Admin Portal account. Please share the 6-digit OTP below with your administrator to complete your account setup. This code expires in 10 minutes.
+            </p>
+            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 18px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #166534; margin-bottom: 6px;">Account Verification OTP</div>
+                <div style="font-size: 32px; font-weight: 800; letter-spacing: 0.22em; color: #143D24; font-family: monospace;">{$otpSafe}</div>
+            </div>
+            <p style="margin: 0; font-size: 12.5px; color: #6B7280; line-height: 1.5;">
+                Once verified, your login password will be sent to this email address.
+            </p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+HTML;
+
+        $plain = "NUTRONYX Admin Portal - Account Verification OTP\n\nHi {$name},\n\nYour verification OTP is: {$otp}\nPlease share this OTP with your administrator to complete account creation (expires in 10 minutes).\n";
+        return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $email);
+    }
+
+    /**
+     * Send newly created admin user their login credentials and password via email
+     */
+    public static function sendNewAdminWelcomeCredentialsEmail(array $adminUser, string $password): bool
+    {
+        $email = trim((string)($adminUser['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $name = htmlspecialchars((string)($adminUser['name'] ?? 'Admin'), ENT_QUOTES, 'UTF-8');
+        $emailSafe = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+        $roleSafe = htmlspecialchars((string)($adminUser['role'] ?? 'Admin'), ENT_QUOTES, 'UTF-8');
+        $pwdSafe = htmlspecialchars($password, ENT_QUOTES, 'UTF-8');
+        $subject = 'Your NUTRONYX Admin Account & Password';
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F6F4EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1F2937;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E5E7EB; overflow: hidden;">
+    <tr>
+        <td style="background-color: #143D24; padding: 24px 28px; text-align: left;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #C5A059; margin-bottom: 4px;">
+                WELCOME TO ADMIN PORTAL
+            </div>
+            <div style="font-size: 24px; font-weight: 800; letter-spacing: 0.04em; color: #FFFFFF; line-height: 1.2;">
+                NUTRONYX
+            </div>
+            <div style="font-size: 13px; color: #D1E7DD; margin-top: 4px;">
+                Daily wellness made easy
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 28px;">
+            <h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #111827;">Your Admin Account Is Ready</h2>
+            <p style="margin: 0 0 18px; font-size: 14px; color: #374151; line-height: 1.6;">
+                Hi {$name}, your NUTRONYX Admin Portal account has been verified and created. Below are your login credentials:
+            </p>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden; margin-bottom: 22px;">
+                <tr>
+                    <th style="text-align: left; padding: 11px 14px; font-size: 12px; color: #6B7280; background: #F9FAFB; border-bottom: 1px solid #E5E7EB; width: 34%;">Account Name</th>
+                    <td style="padding: 11px 14px; font-size: 13.5px; color: #111827; font-weight: 600; border-bottom: 1px solid #E5E7EB;">{$name}</td>
+                </tr>
+                <tr>
+                    <th style="text-align: left; padding: 11px 14px; font-size: 12px; color: #6B7280; background: #F9FAFB; border-bottom: 1px solid #E5E7EB;">Role</th>
+                    <td style="padding: 11px 14px; font-size: 13.5px; color: #111827; border-bottom: 1px solid #E5E7EB;">{$roleSafe}</td>
+                </tr>
+                <tr>
+                    <th style="text-align: left; padding: 11px 14px; font-size: 12px; color: #6B7280; background: #F9FAFB; border-bottom: 1px solid #E5E7EB;">Login Email</th>
+                    <td style="padding: 11px 14px; font-size: 13.5px; color: #111827; font-family: monospace; border-bottom: 1px solid #E5E7EB;">{$emailSafe}</td>
+                </tr>
+                <tr>
+                    <th style="text-align: left; padding: 11px 14px; font-size: 12px; color: #6B7280; background: #F9FAFB;">Password</th>
+                    <td style="padding: 11px 14px; font-size: 14px; color: #143D24; font-weight: 700; font-family: monospace;">{$pwdSafe}</td>
+                </tr>
+            </table>
+            <div style="text-align: center;">
+                <a href="https://nutronyx.in/admin/login.php" style="display: inline-block; background-color: #143D24; color: #FFFFFF !important; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: 600; font-size: 13.5px;">
+                    Log In to Admin Portal &rarr;
+                </a>
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+HTML;
+
+        $plain = "NUTRONYX Admin Portal - Account Created\n\nHi {$adminUser['name']},\n\nEmail: {$email}\nPassword: {$password}\nRole: {$adminUser['role']}\nLogin: https://nutronyx.in/admin/login.php\n";
+        return self::sendEmail($subject, $html, $plain, self::FROM_EMAIL, $email);
+    }
 }

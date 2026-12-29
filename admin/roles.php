@@ -7,6 +7,7 @@ use Nutronyx\Database;
 use Nutronyx\Context;
 use Nutronyx\Services\AuthService;
 use Nutronyx\Services\RoleService;
+use Nutronyx\Services\EmailNotificationService;
 
 AuthService::requireAuth();
 
@@ -16,6 +17,7 @@ $activePage = 'roles';
 $activeWebsite = Context::getWebsite();
 $notice = '';
 $error = '';
+$showCreateOtpModal = false;
 $db = Database::getConnection();
 
 // Check logged in user authority
@@ -36,9 +38,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
     try {
         if ($action === 'create_admin_user') {
             $name = trim($_POST['name'] ?? '');
-            $email = trim($_POST['email'] ?? '');
+            $email = strtolower(trim($_POST['email'] ?? ''));
             $password = $_POST['password'] ?? '';
-            $role = trim($_POST['role'] ?? 'OPERATIONS');
+            $role = trim($_POST['role'] ?? 'STORE_MANAGER');
             $phone = trim($_POST['phone'] ?? '');
             $storeAccessType = $_POST['store_access_type'] ?? 'ALL';
             $allowedStores = $_POST['allowed_stores'] ?? [];
@@ -49,18 +51,81 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             if (empty($name) || empty($email) || empty($password)) {
                 throw new \InvalidArgumentException("Name, Email, and Password are required.");
             }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new \InvalidArgumentException("Please enter a valid email address.");
+            }
+            if (RoleService::getUserByEmail($email)) {
+                throw new \InvalidArgumentException("An administrator account with email '{$email}' already exists.");
+            }
 
-            RoleService::createUser([
-                'name' => $name,
-                'email' => $email,
-                'password' => $password,
-                'role' => $role,
-                'phone' => $phone,
-                'store_access_type' => $storeAccessType,
-                'allowed_stores' => $allowedStores,
-                'status' => 'ACTIVE'
-            ]);
-            $notice = "Admin user {$email} ({$name}) has been successfully created.";
+            $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $sent = EmailNotificationService::sendNewAdminCreationOtp($name, $email, $otp);
+            if (!$sent) {
+                throw new \RuntimeException("Failed to send verification OTP to {$email}. Please check SMTP/mail settings.");
+            }
+
+            $_SESSION['pending_admin_create'] = [
+                'user_data' => [
+                    'name' => $name,
+                    'email' => $email,
+                    'password' => $password,
+                    'role' => $role,
+                    'phone' => $phone,
+                    'store_access_type' => $storeAccessType,
+                    'allowed_stores' => $allowedStores,
+                    'status' => 'ACTIVE'
+                ],
+                'otp_hash' => password_hash($otp, PASSWORD_BCRYPT),
+                'expires_at' => time() + 600
+            ];
+            $showCreateOtpModal = true;
+            $notice = "Verification OTP sent to {$email}. Ask the user to share the 6-digit OTP and enter it below to create their account.";
+
+        } elseif ($action === 'verify_create_admin_otp') {
+            $pending = $_SESSION['pending_admin_create'] ?? null;
+            $otpInput = preg_replace('/\D+/', '', trim((string)($_POST['otp'] ?? '')));
+
+            if (!$pending || empty($pending['user_data'])) {
+                throw new \RuntimeException("No pending user creation found or session expired. Please submit the form again.");
+            }
+            if (time() > (int)($pending['expires_at'] ?? 0)) {
+                unset($_SESSION['pending_admin_create']);
+                throw new \RuntimeException("The verification OTP has expired. Please start user creation again.");
+            }
+            if (strlen($otpInput) !== 6 || !password_verify($otpInput, (string)$pending['otp_hash'])) {
+                $showCreateOtpModal = true;
+                throw new \InvalidArgumentException("Invalid OTP. Please ask the user for the 6-digit code sent to {$pending['user_data']['email']} and try again.");
+            }
+
+            $userData = $pending['user_data'];
+            RoleService::createUser($userData);
+            $pwdSent = EmailNotificationService::sendNewAdminWelcomeCredentialsEmail($userData, (string)$userData['password']);
+            unset($_SESSION['pending_admin_create']);
+
+            $notice = $pwdSent
+                ? "OTP verified! Admin user {$userData['email']} ({$userData['name']}) has been created and their password has been emailed to {$userData['email']}."
+                : "OTP verified! Admin user {$userData['email']} ({$userData['name']}) has been created, but the welcome password email could not be sent.";
+
+        } elseif ($action === 'resend_create_admin_otp') {
+            $pending = $_SESSION['pending_admin_create'] ?? null;
+            if (!$pending || empty($pending['user_data'])) {
+                throw new \RuntimeException("No pending user creation found. Please fill out the Create User form again.");
+            }
+            $userData = $pending['user_data'];
+            $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $sent = EmailNotificationService::sendNewAdminCreationOtp((string)$userData['name'], (string)$userData['email'], $otp);
+            if (!$sent) {
+                $showCreateOtpModal = true;
+                throw new \RuntimeException("Failed to resend OTP to {$userData['email']}.");
+            }
+            $_SESSION['pending_admin_create']['otp_hash'] = password_hash($otp, PASSWORD_BCRYPT);
+            $_SESSION['pending_admin_create']['expires_at'] = time() + 600;
+            $showCreateOtpModal = true;
+            $notice = "A new 6-digit verification OTP has been sent to {$userData['email']}.";
+
+        } elseif ($action === 'cancel_create_admin_otp') {
+            unset($_SESSION['pending_admin_create']);
+            $notice = "Pending user creation cancelled.";
 
         } elseif ($action === 'invite_staff_user') {
             $email = trim($_POST['email'] ?? '');
@@ -1427,9 +1492,47 @@ foreach ($allRoles as $r) {
                 </div>
                 <div class="gov-modal-footer">
                     <button type="button" class="btn-gov-secondary" onclick="closeModal('createUserModal')">Cancel</button>
-                    <button type="submit" class="btn-gov-primary">Create User Account</button>
+                    <button type="submit" class="btn-gov-primary">Send Verification OTP</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL 1B: VERIFY OTP TO COMPLETE USER CREATION -->
+    <?php $pendingCreate = $_SESSION['pending_admin_create']['user_data'] ?? null; ?>
+    <div id="createUserOtpModal" class="gov-modal-backdrop">
+        <div class="gov-modal-content" style="max-width: 460px;">
+            <div class="gov-modal-header">
+                <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #111827;">Verify User OTP</h3>
+                <button type="button" class="action-menu-btn" onclick="closeModal('createUserOtpModal')">&times;</button>
+            </div>
+            <?php if ($pendingCreate): ?>
+                <form method="POST" action="roles.php?tab=users">
+                    <input type="hidden" name="action" value="verify_create_admin_otp">
+                    <div class="gov-modal-body">
+                        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #14221A;">
+                            An OTP has been sent to <strong><?= htmlspecialchars((string)$pendingCreate['email']) ?></strong> (<?= htmlspecialchars((string)$pendingCreate['name']) ?>). Ask the user for the 6-digit OTP and enter it below to create their account and email their password.
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">6-Digit Verification OTP *</label>
+                            <input type="text" name="otp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" class="form-input" style="font-size: 18px; letter-spacing: 0.2em; text-align: center; font-weight: 700;" autofocus>
+                        </div>
+                    </div>
+                    <div class="gov-modal-footer" style="justify-content: space-between;">
+                        <div style="display: flex; gap: 8px;">
+                            <button type="submit" form="resendCreateOtpForm" class="btn-gov-secondary" style="font-size: 12.5px;">Resend OTP</button>
+                            <button type="submit" form="cancelCreateOtpForm" class="btn-gov-secondary" style="font-size: 12.5px; color: #991B1B;">Cancel</button>
+                        </div>
+                        <button type="submit" class="btn-gov-primary">Verify OTP &amp; Create User</button>
+                    </div>
+                </form>
+                <form id="resendCreateOtpForm" method="POST" action="roles.php?tab=users" style="display: none;">
+                    <input type="hidden" name="action" value="resend_create_admin_otp">
+                </form>
+                <form id="cancelCreateOtpForm" method="POST" action="roles.php?tab=users" style="display: none;">
+                    <input type="hidden" name="action" value="cancel_create_admin_otp">
+                </form>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -1838,6 +1941,12 @@ foreach ($allRoles as $r) {
             }
             form.submit();
         }
+
+        <?php if (!empty($showCreateOtpModal) && !empty($_SESSION['pending_admin_create']['user_data'])): ?>
+        document.addEventListener('DOMContentLoaded', function() {
+            openModal('createUserOtpModal');
+        });
+        <?php endif; ?>
     </script>
     <script src="../assets/js/admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin.js') ?>"></script>
 </body>
