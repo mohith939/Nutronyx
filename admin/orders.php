@@ -561,7 +561,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <!-- Date Range Dropdown with Stacked Label -->
                                 <div class="filter-field-group">
                                     <label class="filter-field-label">Order Date</label>
-                                    <select name="date_range" class="filter-select" onchange="document.getElementById('orderFilterForm').submit()">
+                                    <select name="date_range" id="orderDateRangeSelect" class="filter-select" onchange="document.getElementById('orderDateFrom').value=''; document.getElementById('orderDateTo').value=''; document.getElementById('orderFilterForm').submit()">
                                         <option value="all" <?= ($dateRange === 'all') ? 'selected' : '' ?>>All Time</option>
                                         <option value="today" <?= ($dateRange === 'today') ? 'selected' : '' ?>>Today</option>
                                         <option value="yesterday" <?= ($dateRange === 'yesterday') ? 'selected' : '' ?>>Yesterday</option>
@@ -574,13 +574,13 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <!-- From Date -->
                                 <div class="filter-field-group">
                                     <label class="filter-field-label" for="orderDateFrom">From Date</label>
-                                    <input type="date" id="orderDateFrom" name="date_from" value="<?= htmlspecialchars($dateFrom) ?>" onchange="document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
+                                    <input type="date" id="orderDateFrom" name="date_from" value="<?= htmlspecialchars($dateFrom) ?>" onchange="document.getElementById('orderDateRangeSelect').value='all'; document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
                                 </div>
 
                                 <!-- To Date -->
                                 <div class="filter-field-group">
                                     <label class="filter-field-label" for="orderDateTo">To Date</label>
-                                    <input type="date" id="orderDateTo" name="date_to" value="<?= htmlspecialchars($dateTo) ?>" onchange="document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
+                                    <input type="date" id="orderDateTo" name="date_to" value="<?= htmlspecialchars($dateTo) ?>" onchange="document.getElementById('orderDateRangeSelect').value='all'; document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
                                 </div>
 
                                 <!-- Payment Status Dropdown with Stacked Label -->
@@ -930,11 +930,32 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <?php endif; ?>
                             </div>
 
+                            <?php
+                                $baseOrderQueryParams = [
+                                    'tab' => $statusTab,
+                                    'subtab' => ($statusTab === 'PENDING') ? $pendingSubtab : null,
+                                    'search' => ($search !== '') ? $search : null,
+                                    'date_range' => $dateRange,
+                                    'date_from' => ($dateFrom !== '') ? $dateFrom : null,
+                                    'date_to' => ($dateTo !== '') ? $dateTo : null,
+                                    'payment_status' => ($paymentFilter !== '') ? $paymentFilter : null,
+                                    'fulfillment_status' => ($fulfillmentFilter !== '') ? $fulfillmentFilter : null,
+                                    'carrier' => ($carrierFilter !== '') ? $carrierFilter : null,
+                                    'min_amount' => $minAmount,
+                                    'max_amount' => $maxAmount,
+                                ];
+                                $orderPageUrl = function(int $targetPage, ?int $targetPerPage = null) use ($baseOrderQueryParams, $perPage): string {
+                                    $q = array_filter($baseOrderQueryParams, fn($v) => $v !== null && $v !== '');
+                                    $q['page'] = $targetPage;
+                                    $q['per_page'] = $targetPerPage ?? $perPage;
+                                    return 'orders.php?' . http_build_query($q);
+                                };
+                            ?>
                             <div style="display: flex; align-items: center; gap: 16px;">
                                 <!-- Rows Per Page Selector -->
                                 <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6B7280;">
                                     <span>Rows per page:</span>
-                                    <select onchange="window.location.href = 'orders.php?tab=<?= urlencode($statusTab) ?>&page=1&per_page=' + this.value" class="filter-select" style="padding: 4px 8px; font-size: 12.5px;">
+                                    <select onchange="window.location.href = '<?= htmlspecialchars($orderPageUrl(1, 0), ENT_QUOTES) ?>'.replace('per_page=0', 'per_page=' + this.value)" class="filter-select" style="padding: 4px 8px; font-size: 12.5px;">
                                         <option value="10" <?= ($perPage == 10) ? 'selected' : '' ?>>10</option>
                                         <option value="25" <?= ($perPage == 25) ? 'selected' : '' ?>>25</option>
                                         <option value="50" <?= ($perPage == 50) ? 'selected' : '' ?>>50</option>
@@ -944,7 +965,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <!-- Page Navigation Buttons -->
                                 <div style="display: flex; gap: 6px; align-items: center;">
                                     <?php if ($page > 1): ?>
-                                        <a href="orders.php?tab=<?= urlencode($statusTab) ?>&page=<?= $page - 1 ?>&per_page=<?= $perPage ?>" class="page-num-btn" title="Previous">&lsaquo;</a>
+                                        <a href="<?= htmlspecialchars($orderPageUrl($page - 1)) ?>" class="page-num-btn" title="Previous">&lsaquo;</a>
                                     <?php else: ?>
                                         <span class="page-num-btn" style="opacity: 0.4; pointer-events: none;">&lsaquo;</span>
                                     <?php endif; ?>
@@ -953,18 +974,18 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                         <span class="page-num-btn active">1</span>
                                     <?php else: ?>
                                         <?php for ($p = 1; $p <= min(3, $totalPages); $p++): ?>
-                                            <a href="orders.php?tab=<?= urlencode($statusTab) ?>&page=<?= $p ?>&per_page=<?= $perPage ?>" class="page-num-btn <?= ($page === $p) ? 'active' : '' ?>"><?= $p ?></a>
+                                            <a href="<?= htmlspecialchars($orderPageUrl($p)) ?>" class="page-num-btn <?= ($page === $p) ? 'active' : '' ?>"><?= $p ?></a>
                                         <?php endfor; ?>
                                         <?php if ($totalPages > 4): ?>
                                             <span style="font-size: 12.5px; color: #9CA3AF; padding: 0 2px;">...</span>
-                                            <a href="orders.php?tab=<?= urlencode($statusTab) ?>&page=<?= $totalPages ?>&per_page=<?= $perPage ?>" class="page-num-btn <?= ($page === $totalPages) ? 'active' : '' ?>"><?= $totalPages ?></a>
+                                            <a href="<?= htmlspecialchars($orderPageUrl($totalPages)) ?>" class="page-num-btn <?= ($page === $totalPages) ? 'active' : '' ?>"><?= $totalPages ?></a>
                                         <?php elseif ($totalPages === 4): ?>
-                                            <a href="orders.php?tab=<?= urlencode($statusTab) ?>&page=4&per_page=<?= $perPage ?>" class="page-num-btn <?= ($page === 4) ? 'active' : '' ?>">4</a>
+                                            <a href="<?= htmlspecialchars($orderPageUrl(4)) ?>" class="page-num-btn <?= ($page === 4) ? 'active' : '' ?>">4</a>
                                         <?php endif; ?>
                                     <?php endif; ?>
 
                                     <?php if ($page < $totalPages): ?>
-                                        <a href="orders.php?tab=<?= urlencode($statusTab) ?>&page=<?= $page + 1 ?>&per_page=<?= $perPage ?>" class="page-num-btn" title="Next">&rsaquo;</a>
+                                        <a href="<?= htmlspecialchars($orderPageUrl($page + 1)) ?>" class="page-num-btn" title="Next">&rsaquo;</a>
                                     <?php else: ?>
                                         <span class="page-num-btn" style="opacity: 0.4; pointer-events: none;">&rsaquo;</span>
                                     <?php endif; ?>

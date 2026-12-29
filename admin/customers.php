@@ -225,7 +225,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'find_duplicates_ajax') {
 $search = $_GET['search'] ?? null;
 $statusFilter = $_GET['status'] ?? null;
 $tagFilter = $_GET['tag'] ?? null;
-$dateRangeFilter = $_GET['date_range'] ?? '30_days';
+$dateRangeFilter = $_GET['date_range'] ?? 'all';
 $dateFrom = trim((string)($_GET['date_from'] ?? ''));
 $dateTo = trim((string)($_GET['date_to'] ?? ''));
 if (($dateFrom !== '' || $dateTo !== '') && $dateRangeFilter !== 'custom') {
@@ -236,7 +236,7 @@ $sortFilter = $_GET['sort'] ?? 'recent';
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 10;
 
-$kpis = CustomerService::getCustomerKpis();
+$kpis = CustomerService::getCustomerKpis($dateRangeFilter, $dateFrom, $dateTo);
 $directory = CustomerService::getCustomersAdvanced(
     $search,
     $statusFilter,
@@ -426,23 +426,24 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                     </div>
 
                     <!-- Date Range Filter -->
-                    <div style="min-width: 155px;">
-                        <select name="date_range" id="customerDateRangeSelect" onchange="if(this.value === 'custom'){ document.getElementById('customDateRangeWrap').style.display='inline-flex'; } else { document.getElementById('customerCustomFrom').value=''; document.getElementById('customerCustomTo').value=''; document.getElementById('customerFilterForm').submit(); }" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #374151; background: #FFFFFF; outline: none;">
+                    <div style="min-width: 150px;">
+                        <select name="date_range" id="customerDateRangeSelect" onchange="document.getElementById('customerCustomFrom').value=''; document.getElementById('customerCustomTo').value=''; document.getElementById('customerFilterForm').submit();" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #374151; background: #FFFFFF; outline: none;">
+                            <option value="all" <?= ($dateRangeFilter === 'all') ? 'selected' : '' ?>>📅 All Time</option>
+                            <option value="today" <?= ($dateRangeFilter === 'today') ? 'selected' : '' ?>>📅 Today</option>
+                            <option value="yesterday" <?= ($dateRangeFilter === 'yesterday') ? 'selected' : '' ?>>📅 Yesterday</option>
                             <option value="7_days" <?= ($dateRangeFilter === '7_days') ? 'selected' : '' ?>>📅 Last 7 Days</option>
                             <option value="30_days" <?= ($dateRangeFilter === '30_days') ? 'selected' : '' ?>>📅 Last 30 Days</option>
                             <option value="90_days" <?= ($dateRangeFilter === '90_days') ? 'selected' : '' ?>>📅 Last 90 Days</option>
                             <option value="this_year" <?= ($dateRangeFilter === 'this_year') ? 'selected' : '' ?>>📅 This Year</option>
-                            <option value="all" <?= ($dateRangeFilter === 'all') ? 'selected' : '' ?>>📅 All Time</option>
                             <option value="custom" <?= ($dateRangeFilter === 'custom') ? 'selected' : '' ?>>📅 Custom (From – To)</option>
                         </select>
                     </div>
 
-                    <!-- Custom From - To Date Range -->
-                    <div id="customDateRangeWrap" style="display: <?= ($dateRangeFilter === 'custom') ? 'inline-flex' : 'none' ?>; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <input type="date" name="date_from" id="customerCustomFrom" value="<?= htmlspecialchars($dateFrom) ?>" title="From Date" style="padding: 7px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12.5px; color: #374151; background: #FFFFFF;">
+                    <!-- From - To Date Range (Always Accessible) -->
+                    <div id="customDateRangeWrap" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <input type="date" name="date_from" id="customerCustomFrom" value="<?= htmlspecialchars($dateFrom) ?>" title="From Date" onchange="document.getElementById('customerDateRangeSelect').value='custom'; document.getElementById('customerFilterForm').submit();" style="padding: 7px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12.5px; color: #374151; background: #FFFFFF;">
                         <span style="font-size: 12px; color: #6B7280;">to</span>
-                        <input type="date" name="date_to" id="customerCustomTo" value="<?= htmlspecialchars($dateTo) ?>" title="To Date" style="padding: 7px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12.5px; color: #374151; background: #FFFFFF;">
-                        <button type="submit" class="btn-bulk-item" style="padding: 7px 12px; font-size: 12.5px; font-weight: 600;">Apply</button>
+                        <input type="date" name="date_to" id="customerCustomTo" value="<?= htmlspecialchars($dateTo) ?>" title="To Date" onchange="document.getElementById('customerDateRangeSelect').value='custom'; document.getElementById('customerFilterForm').submit();" style="padding: 7px 10px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 12.5px; color: #374151; background: #FFFFFF;">
                     </div>
 
                     <!-- Top / Sort Filter -->
@@ -485,7 +486,7 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                         </div>
                     </div>
 
-                    <?php if ($search || $statusFilter || $tagFilter || $dateRangeFilter !== '30_days' || $dateFrom !== '' || $dateTo !== '' || $sortFilter !== 'recent' || $cohortFilter): ?>
+                    <?php if ($search || $statusFilter || $tagFilter || $dateRangeFilter !== 'all' || $dateFrom !== '' || $dateTo !== '' || $sortFilter !== 'recent' || $cohortFilter): ?>
                         <a href="customers.php" style="font-size: 13px; color: #DC2626; text-decoration: none; font-weight: 500; margin-left: 4px;">Reset</a>
                     <?php endif; ?>
                 </form>
@@ -602,7 +603,11 @@ $activeCustomerDetails = $selectedCustomerId ? CustomerService::getCustomerDetai
                                                     <?php endif; ?>
                                                 </td>
                                                 <td style="font-size: 12.5px; color: #6B7280; white-space: nowrap;">
-                                                    <?= date('M d, Y', strtotime($c['created_at'])) ?>
+                                                    <?php
+                                                        $cDt = new DateTime($c['created_at'], new DateTimeZone('UTC'));
+                                                        $cDt->setTimezone(new DateTimeZone('Asia/Kolkata'));
+                                                    ?>
+                                                    <?= $cDt->format('M d, Y') ?>
                                                 </td>
                                                 <td style="text-align: right; padding-right: 16px;" onclick="event.stopPropagation()">
                                                     <div style="position: relative; display: inline-block;">

@@ -38,57 +38,129 @@ class CustomerService
         $stmt->execute([':k' => 'repeat_min_orders_' . $wid, ':v' => (string)$minOrders]);
     }
 
-    public static function getCustomerKpis(): array
+    private static function phoneMatchSql(string $orderAlias = 'o', string $custAlias = 'c'): string
+    {
+        return "({$orderAlias}.customer_id = {$custAlias}.id OR ({$custAlias}.phone IS NOT NULL AND {$custAlias}.phone != '' AND ({$orderAlias}.shipping_phone = {$custAlias}.phone OR REPLACE(REPLACE(REPLACE({$orderAlias}.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE({$custAlias}.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE({$custAlias}.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND {$orderAlias}.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE({$custAlias}.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
+    }
+
+    private static function buildDateCondition(string $col, ?string $dateRange, ?string $dateFrom, ?string $dateTo, array &$params, string $prefix = 'dr'): ?string
+    {
+        $dateFrom = trim((string)$dateFrom);
+        $dateTo = trim((string)$dateTo);
+        $dateRange = trim((string)$dateRange);
+
+        if ($dateFrom !== '' || $dateTo !== '') {
+            $parts = [];
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $k = ":{$prefix}_from";
+                $parts[] = "date(datetime({$col}, '+330 minutes')) >= {$k}";
+                $params[$k] = $dateFrom;
+            }
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $k = ":{$prefix}_to";
+                $parts[] = "date(datetime({$col}, '+330 minutes')) <= {$k}";
+                $params[$k] = $dateTo;
+            }
+            return !empty($parts) ? '(' . implode(' AND ', $parts) . ')' : null;
+        }
+
+        if ($dateRange === '' || $dateRange === 'all' || $dateRange === 'custom') {
+            return null;
+        }
+
+        if ($dateRange === 'today') {
+            return "date(datetime({$col}, '+330 minutes')) = date(datetime('now', '+330 minutes'))";
+        }
+        if ($dateRange === 'yesterday') {
+            return "date(datetime({$col}, '+330 minutes')) = date(datetime('now', '+330 minutes'), '-1 day')";
+        }
+        if ($dateRange === '7_days' || $dateRange === '7d' || $dateRange === 'Last 7 Days') {
+            return "date(datetime({$col}, '+330 minutes')) >= date(datetime('now', '+330 minutes'), '-6 days')";
+        }
+        if ($dateRange === '30_days' || $dateRange === '30d' || $dateRange === 'Last 30 Days') {
+            return "date(datetime({$col}, '+330 minutes')) >= date(datetime('now', '+330 minutes'), '-29 days')";
+        }
+        if ($dateRange === '90_days' || $dateRange === '90d' || $dateRange === 'Last 90 Days') {
+            return "date(datetime({$col}, '+330 minutes')) >= date(datetime('now', '+330 minutes'), '-89 days')";
+        }
+        if ($dateRange === 'month' || $dateRange === 'this_month') {
+            return "strftime('%Y-%m', datetime({$col}, '+330 minutes')) = strftime('%Y-%m', datetime('now', '+330 minutes'))";
+        }
+        if ($dateRange === 'this_year' || $dateRange === 'This Year') {
+            return "strftime('%Y', datetime({$col}, '+330 minutes')) = strftime('%Y', datetime('now', '+330 minutes'))";
+        }
+        return null;
+    }
+
+    public static function getCustomerKpis(?string $dateRange = 'all', ?string $dateFrom = null, ?string $dateTo = null): array
     {
         $db = Database::getConnection();
         $wid = Context::getWebsiteId();
-
         $minRepeatOrders = self::getRepeatMinOrders();
+        $phoneMatchSql = self::phoneMatchSql('o', 'c');
+
+        $custParams = [':wid' => $wid];
+        $custDateCond = self::buildDateCondition('c.created_at', $dateRange, $dateFrom, $dateTo, $custParams, 'kc');
+        $ordCondForCust = self::buildDateCondition('o.created_at', $dateRange, $dateFrom, $dateTo, $custParams, 'kco');
+
+        $custWhere = "
+            c.website_id = :wid AND (c.is_anonymized IS NULL OR c.is_anonymized = 0)
+            AND (c.customer_type IS NULL OR c.customer_type != 'Lead')
+            AND (c.email IS NULL OR c.email NOT LIKE 'lead_%@nutronyx.in')
+        ";
+        if ($custDateCond !== null && $ordCondForCust !== null) {
+            $custWhere .= " AND ({$custDateCond} OR EXISTS (SELECT 1 FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql} AND {$ordCondForCust}))";
+        }
 
         $stmt = $db->prepare("
             SELECT 
                 COUNT(*) as total_customers,
-                COALESCE(SUM(total_spent_amount), 0) as lifetime_revenue,
-                COALESCE(SUM(total_orders), 0) as total_orders
-            FROM customers
-            WHERE website_id = :wid AND (is_anonymized IS NULL OR is_anonymized = 0)
-              AND (customer_type IS NULL OR customer_type != 'Lead')
-              AND (email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')
+                COALESCE(SUM(c.total_spent_amount), 0) as lifetime_revenue,
+                COALESCE(SUM(c.total_orders), 0) as total_orders
+            FROM customers c
+            WHERE {$custWhere}
         ");
-        $stmt->execute([':wid' => $wid]);
+        $stmt->execute($custParams);
         $row = $stmt->fetch();
 
         $totalCustomers = (int)($row['total_customers'] ?? 0);
         $lifetimeRevenue = (int)($row['lifetime_revenue'] ?? 0);
         $totalOrders = (int)($row['total_orders'] ?? 0);
 
+        $isDateFiltered = ($custDateCond !== null);
+
         // Compute repeat customers accurately using live orders + configurable threshold
-        $phoneMatchSql = "(o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND (o.shipping_phone = c.phone OR REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND o.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
+        $repParams = $custParams;
+        $repParams[':min_ord'] = $minRepeatOrders;
+        $repOrderDateFilter = ($ordCondForCust !== null) ? " AND {$ordCondForCust}" : '';
         $repLiveStmt = $db->prepare("
             SELECT COUNT(*) FROM customers c
-            WHERE c.website_id = :wid
-              AND (c.is_anonymized IS NULL OR c.is_anonymized = 0)
-              AND (c.customer_type IS NULL OR c.customer_type != 'Lead')
-              AND (c.email IS NULL OR c.email NOT LIKE 'lead_%@nutronyx.in')
+            WHERE {$custWhere}
               AND MAX(
-                    COALESCE(c.total_orders, 0),
-                    (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql})
+                    " . ($isDateFiltered ? '0' : 'COALESCE(c.total_orders, 0)') . ",
+                    (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql}{$repOrderDateFilter})
                   ) >= :min_ord
         ");
-        $repLiveStmt->execute([':wid' => $wid, ':min_ord' => $minRepeatOrders]);
+        $repLiveStmt->execute($repParams);
         $repeatCustomers = (int)$repLiveStmt->fetchColumn();
 
-        // Also query orders table directly if orders exist
+        // Query orders table directly with the same active date filter
+        $ordParams = [':wid' => $wid];
+        $ordDateCond = self::buildDateCondition('created_at', $dateRange, $dateFrom, $dateTo, $ordParams, 'ko');
+        $ordWhere = "website_id = :wid AND order_status != 'CANCELLED'" . ($ordDateCond ? " AND {$ordDateCond}" : '');
         $ordStmt = $db->prepare("
             SELECT 
                 COUNT(*) as ord_count,
                 COALESCE(SUM(grand_total_amount), 0) as ord_rev
             FROM orders
-            WHERE website_id = :wid AND order_status != 'CANCELLED'
+            WHERE {$ordWhere}
         ");
-        $ordStmt->execute([':wid' => $wid]);
+        $ordStmt->execute($ordParams);
         $ordRow = $ordStmt->fetch();
-        if ($ordRow) {
+        if ($isDateFiltered) {
+            $totalOrders = (int)($ordRow['ord_count'] ?? 0);
+            $lifetimeRevenue = (int)($ordRow['ord_rev'] ?? 0);
+        } elseif ($ordRow) {
             $totalOrders = max($totalOrders, (int)($ordRow['ord_count'] ?? 0));
             $lifetimeRevenue = max($lifetimeRevenue, (int)($ordRow['ord_rev'] ?? 0));
         }
@@ -98,15 +170,16 @@ class CustomerService
             SELECT COUNT(*) FROM (
                 SELECT customer_id, COUNT(*) as c 
                 FROM orders 
-                WHERE website_id = :wid 
+                WHERE {$ordWhere}
                   AND customer_id IS NOT NULL 
                   AND customer_id != ''
-                  AND order_status != 'CANCELLED' 
                 GROUP BY customer_id 
-                HAVING c > 1
+                HAVING c >= :min_ord
             )
         ");
-        $repStmt->execute([':wid' => $wid]);
+        $repOrderParams = $ordParams;
+        $repOrderParams[':min_ord'] = $minRepeatOrders;
+        $repStmt->execute($repOrderParams);
         $repOrdersCount = (int)$repStmt->fetchColumn();
         $repeatCustomers = max($repeatCustomers, $repOrdersCount);
 
@@ -204,80 +277,66 @@ class CustomerService
         $db = Database::getConnection();
         $wid = Context::getWebsiteId();
 
+        $phoneMatchSql = self::phoneMatchSql('o', 'c');
         $where = [
-            "website_id = :wid",
-            "(is_anonymized IS NULL OR is_anonymized = 0)",
-            "(customer_type IS NULL OR customer_type != 'Lead')",
-            "(email IS NULL OR email NOT LIKE 'lead_%@nutronyx.in')"
+            "c.website_id = :wid",
+            "(c.is_anonymized IS NULL OR c.is_anonymized = 0)",
+            "(c.customer_type IS NULL OR c.customer_type != 'Lead')",
+            "(c.email IS NULL OR c.email NOT LIKE 'lead_%@nutronyx.in')"
         ];
         $params = [':wid' => $wid];
 
         if (!empty($search)) {
-            $where[] = "(name LIKE :s OR email LIKE :s OR phone LIKE :s OR customer_number LIKE :s)";
+            $where[] = "(c.name LIKE :s OR c.email LIKE :s OR c.phone LIKE :s OR c.customer_number LIKE :s)";
             $params[':s'] = '%' . trim($search) . '%';
         }
 
         if (!empty($status) && $status !== 'All statuses' && $status !== 'All Status' && $status !== 'all') {
-            $where[] = "status = :status";
+            $where[] = "c.status = :status";
             $params[':status'] = $status;
         }
 
         if (!empty($tag) && $tag !== 'All Tags' && $tag !== 'all') {
-            $where[] = "tags LIKE :tag";
+            $where[] = "c.tags LIKE :tag";
             $params[':tag'] = '%' . trim($tag) . '%';
         }
 
-        if (!empty($dateRange) && $dateRange !== 'all') {
-            if ($dateRange === '7_days' || $dateRange === 'Last 7 Days') {
-                $where[] = "created_at >= datetime('now', '-7 days')";
-            } elseif ($dateRange === '30_days' || $dateRange === 'Last 30 Days') {
-                $where[] = "created_at >= datetime('now', '-30 days')";
-            } elseif ($dateRange === '90_days' || $dateRange === 'Last 90 Days') {
-                $where[] = "created_at >= datetime('now', '-90 days')";
-            } elseif ($dateRange === 'this_year' || $dateRange === 'This Year') {
-                $where[] = "created_at >= datetime('now', 'start of year')";
-            }
-        }
-        if (!empty($dateFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($dateFrom))) {
-            $where[] = "created_at >= :date_from";
-            $params[':date_from'] = trim($dateFrom) . ' 00:00:00';
-        }
-        if (!empty($dateTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($dateTo))) {
-            $where[] = "created_at <= :date_to";
-            $params[':date_to'] = trim($dateTo) . ' 23:59:59';
+        $custDateCond = self::buildDateCondition('c.created_at', $dateRange, $dateFrom, $dateTo, $params, 'lc');
+        $ordDateCond = self::buildDateCondition('o.created_at', $dateRange, $dateFrom, $dateTo, $params, 'lo');
+        if ($custDateCond !== null && $ordDateCond !== null) {
+            $where[] = "({$custDateCond} OR EXISTS (SELECT 1 FROM orders o WHERE o.website_id = c.website_id AND o.order_status != 'CANCELLED' AND {$phoneMatchSql} AND {$ordDateCond}))";
         }
 
         if (!empty($cohort)) {
             if ($cohort === 'repeat' || $cohort === 'Repeat buyers') {
-                $where[] = "total_orders > 1";
+                $where[] = "c.total_orders > 1";
             } elseif ($cohort === 'first_time' || $cohort === 'First-time buyers') {
-                $where[] = "total_orders = 1";
+                $where[] = "c.total_orders = 1";
             } elseif ($cohort === 'inactive' || $cohort === 'No orders') {
-                $where[] = "total_orders = 0";
+                $where[] = "c.total_orders = 0";
             }
         }
 
         $whereClause = implode(" AND ", $where);
 
         // Count total matching
-        $countStmt = $db->prepare("SELECT COUNT(*) FROM customers WHERE {$whereClause}");
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM customers c WHERE {$whereClause}");
         $countStmt->execute($params);
         $totalCount = (int)$countStmt->fetchColumn();
 
         // Sort order
-        $orderBy = "created_at DESC";
+        $orderBy = "c.created_at DESC";
         if ($sort === 'highest_spend' || $sort === 'Highest spenders') {
-            $orderBy = "total_spent_amount DESC";
+            $orderBy = "c.total_spent_amount DESC";
         } elseif ($sort === 'most_orders' || $sort === 'Most orders') {
-            $orderBy = "total_orders DESC";
+            $orderBy = "c.total_orders DESC";
         } elseif ($sort === 'name_asc') {
-            $orderBy = "name ASC";
+            $orderBy = "c.name ASC";
         } elseif ($sort === 'recent' || $sort === 'Recent activity') {
-            $orderBy = "(last_order_at IS NOT NULL) DESC, last_order_at DESC, created_at DESC";
+            $orderBy = "(c.last_order_at IS NOT NULL) DESC, c.last_order_at DESC, c.created_at DESC";
         }
 
         $offset = max(0, ($page - 1) * $perPage);
-        $phoneMatchSql = "(o.customer_id = c.id OR (c.phone IS NOT NULL AND c.phone != '' AND (o.shipping_phone = c.phone OR REPLACE(REPLACE(REPLACE(o.shipping_phone, ' ', ''), '+', ''), '-', '') = REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '') OR (LENGTH(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', '')) >= 10 AND o.shipping_phone LIKE '%' || SUBSTR(REPLACE(REPLACE(REPLACE(c.phone, ' ', ''), '+', ''), '-', ''), -10)))))";
         $sql = "
             SELECT c.*,
                 (SELECT COUNT(*) FROM orders o WHERE o.website_id = c.website_id AND {$phoneMatchSql}) as live_all_orders_count,
