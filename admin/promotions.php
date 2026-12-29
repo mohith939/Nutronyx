@@ -1392,25 +1392,7 @@ if (!empty($_GET['selected_id'])) {
 
             </div> <!-- /.gov-content-wrap -->
 
-            <?php if (!$isSuperAdmin): ?>
-            <div class="gov-lock-screen-overlay">
-                <div class="gov-lock-card">
-                    <div class="gov-lock-icon">
-                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                    </div>
-                    <span class="gov-lock-tag">Restricted Access</span>
-                    <h2 class="gov-lock-title">Access Restricted</h2>
-                    <p class="gov-lock-desc">Store Manager is not having the access. Please contact the Super Admin.</p>
-                    <a href="orders.php" class="btn-save-changes" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; margin-top: 0;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-                        <span>Return to Orders</span>
-                    </a>
-                </div>
-            </div>
-            <?php endif; ?>
+            <?php if (!$isSuperAdmin): include __DIR__ . '/includes/restricted-access.php'; endif; ?>
 
         </main>
     </div>
