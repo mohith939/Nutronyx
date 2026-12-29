@@ -24,6 +24,8 @@ class OrderService
         $paymentStatus = strtoupper(trim((string)($filters['payment_status'] ?? '')));
         $fulfillmentStatus = strtoupper(trim((string)($filters['fulfillment_status'] ?? '')));
         $dateRange = trim((string)($filters['date_range'] ?? ''));
+        $dateFrom = trim((string)($filters['date_from'] ?? ''));
+        $dateTo = trim((string)($filters['date_to'] ?? ''));
         $search = trim((string)($filters['search'] ?? ''));
         $carrier = trim((string)($filters['carrier'] ?? ''));
         $minAmount = isset($filters['min_amount']) && is_numeric($filters['min_amount']) ? (int)round((float)$filters['min_amount'] * 100) : null;
@@ -90,18 +92,27 @@ class OrderService
             $params[':fulfillment_status'] = $fulfillmentStatus;
         }
 
-        // 5. Date Range Filter
-        if ($dateRange !== '' && $dateRange !== 'all') {
+        // 5. Date Range & From/To Date Filter (IST-aligned)
+        if ($dateFrom !== '' || $dateTo !== '') {
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $sql .= " AND date(datetime(o.created_at, '+330 minutes')) >= :date_from";
+                $params[':date_from'] = $dateFrom;
+            }
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $sql .= " AND date(datetime(o.created_at, '+330 minutes')) <= :date_to";
+                $params[':date_to'] = $dateTo;
+            }
+        } elseif ($dateRange !== '' && $dateRange !== 'all') {
             if ($dateRange === 'today') {
-                $sql .= " AND date(o.created_at) = date('now')";
+                $sql .= " AND date(datetime(o.created_at, '+330 minutes')) = date(datetime('now', '+330 minutes'))";
             } elseif ($dateRange === 'yesterday') {
-                $sql .= " AND date(o.created_at) = date('now', '-1 day')";
+                $sql .= " AND date(datetime(o.created_at, '+330 minutes')) = date(datetime('now', '+330 minutes'), '-1 day')";
             } elseif ($dateRange === '7d' || $dateRange === 'last_7_days') {
                 $sql .= " AND o.created_at >= datetime('now', '-7 days')";
             } elseif ($dateRange === '30d' || $dateRange === 'last_30_days') {
                 $sql .= " AND o.created_at >= datetime('now', '-30 days')";
             } elseif ($dateRange === 'month' || $dateRange === 'this_month') {
-                $sql .= " AND strftime('%Y-%m', o.created_at) = strftime('%Y-%m', 'now')";
+                $sql .= " AND strftime('%Y-%m', datetime(o.created_at, '+330 minutes')) = strftime('%Y-%m', datetime('now', '+330 minutes'))";
             }
         }
 

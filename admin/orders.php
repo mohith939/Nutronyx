@@ -291,6 +291,8 @@ if (!in_array($pendingSubtab, ['ALL', 'COD', 'ABANDONED', 'PAID'], true)) {
 $pendingSubCounts = ($statusTab === 'PENDING') ? OrderService::getPendingSubtabCounts() : ['ALL' => 0, 'COD' => 0, 'ABANDONED' => 0, 'PAID' => 0];
 $search = trim($_GET['search'] ?? '');
 $dateRange = trim($_GET['date_range'] ?? 'all');
+$dateFrom = trim($_GET['date_from'] ?? '');
+$dateTo = trim($_GET['date_to'] ?? '');
 $paymentFilter = trim($_GET['payment_status'] ?? '');
 $fulfillmentFilter = trim($_GET['fulfillment_status'] ?? '');
 $carrierFilter = trim($_GET['carrier'] ?? '');
@@ -304,6 +306,8 @@ $filters = [
     'subtab' => ($statusTab === 'PENDING') ? $pendingSubtab : 'ALL',
     'search' => $search,
     'date_range' => $dateRange,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
     'payment_status' => $paymentFilter,
     'fulfillment_status' => $fulfillmentFilter,
     'carrier' => $carrierFilter,
@@ -567,6 +571,18 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                     </select>
                                 </div>
 
+                                <!-- From Date -->
+                                <div class="filter-field-group">
+                                    <label class="filter-field-label" for="orderDateFrom">From Date</label>
+                                    <input type="date" id="orderDateFrom" name="date_from" value="<?= htmlspecialchars($dateFrom) ?>" onchange="document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
+                                </div>
+
+                                <!-- To Date -->
+                                <div class="filter-field-group">
+                                    <label class="filter-field-label" for="orderDateTo">To Date</label>
+                                    <input type="date" id="orderDateTo" name="date_to" value="<?= htmlspecialchars($dateTo) ?>" onchange="document.getElementById('orderFilterForm').submit()" class="filter-select" style="padding: 6px 10px; min-width: 132px;">
+                                </div>
+
                                 <!-- Payment Status Dropdown with Stacked Label -->
                                 <div class="filter-field-group">
                                     <label class="filter-field-label">Payment</label>
@@ -594,7 +610,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 </div>
 
                                 <button type="submit" class="btn-action btn-action-sm" style="display: none;">Filter</button>
-                                <?php if ($search || $dateRange !== 'all' || $paymentFilter || $fulfillmentFilter || $carrierFilter): ?>
+                                <?php if ($search || $dateRange !== 'all' || $dateFrom !== '' || $dateTo !== '' || $paymentFilter || $fulfillmentFilter || $carrierFilter): ?>
                                     <a href="orders.php?tab=<?= urlencode($statusTab) ?>" style="font-size: 12.5px; color: #EF4444; text-decoration: none; font-weight: 600; padding-bottom: 6px;">Reset</a>
                                 <?php endif; ?>
                             </form>
@@ -613,6 +629,8 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                 <input type="hidden" name="tab" value="<?= htmlspecialchars($statusTab) ?>">
                                 <input type="hidden" name="search" value="<?= htmlspecialchars($search) ?>">
                                 <input type="hidden" name="date_range" value="<?= htmlspecialchars($dateRange) ?>">
+                                <input type="hidden" name="date_from" value="<?= htmlspecialchars($dateFrom) ?>">
+                                <input type="hidden" name="date_to" value="<?= htmlspecialchars($dateTo) ?>">
                                 <input type="hidden" name="payment_status" value="<?= htmlspecialchars($paymentFilter) ?>">
                                 <input type="hidden" name="fulfillment_status" value="<?= htmlspecialchars($fulfillmentFilter) ?>">
 
