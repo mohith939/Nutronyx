@@ -284,11 +284,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tabCounts = OrderService::getOrderCounts();
 
 $statusTab = strtoupper($_GET['tab'] ?? 'ALL');
+if ($statusTab === 'PENDING') {
+    $statusTab = 'PAYMENTS';
+} elseif ($statusTab === 'PROCESSING') {
+    $statusTab = 'SHIPPING_PENDING';
+}
 $pendingSubtab = strtoupper(trim($_GET['subtab'] ?? 'ALL'));
 if (!in_array($pendingSubtab, ['ALL', 'COD', 'ABANDONED', 'PAID'], true)) {
     $pendingSubtab = 'ALL';
 }
-$pendingSubCounts = ($statusTab === 'PENDING') ? OrderService::getPendingSubtabCounts() : ['ALL' => 0, 'COD' => 0, 'ABANDONED' => 0, 'PAID' => 0];
+$pendingSubCounts = ($statusTab === 'PAYMENTS') ? OrderService::getPendingSubtabCounts() : ['ALL' => 0, 'COD' => 0, 'ABANDONED' => 0, 'PAID' => 0];
 $search = trim($_GET['search'] ?? '');
 $dateRange = trim($_GET['date_range'] ?? 'all');
 $dateFrom = trim($_GET['date_from'] ?? '');
@@ -303,7 +308,7 @@ $perPage = max(5, min(100, (int)($_GET['per_page'] ?? 10)));
 
 $filters = [
     'tab' => $statusTab,
-    'subtab' => ($statusTab === 'PENDING') ? $pendingSubtab : 'ALL',
+    'subtab' => ($statusTab === 'PAYMENTS') ? $pendingSubtab : 'ALL',
     'search' => $search,
     'date_range' => $dateRange,
     'date_from' => $dateFrom,
@@ -494,19 +499,19 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                             </div>
                         <?php endif; ?>
 
-                        <!-- Horizontal Status Tabs Bar (Matching Mockup) -->
+                        <!-- Horizontal Status Tabs Bar -->
                         <div class="order-tabs-bar">
                             <a href="orders.php?tab=ALL<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'ALL') ? 'active' : '' ?>">
                                 <span>All Orders</span>
                                 <span class="order-tab-counter"><?= number_format($tabCounts['ALL'] ?? 0) ?></span>
                             </a>
-                            <a href="orders.php?tab=PENDING<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'PENDING') ? 'active' : '' ?>">
-                                <span>Pending</span>
-                                <span class="order-tab-counter"><?= number_format($tabCounts['PENDING'] ?? 0) ?></span>
+                            <a href="orders.php?tab=PAYMENTS<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'PAYMENTS') ? 'active' : '' ?>">
+                                <span>Payments</span>
+                                <span class="order-tab-counter"><?= number_format($tabCounts['PAYMENTS'] ?? 0) ?></span>
                             </a>
-                            <a href="orders.php?tab=PROCESSING<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'PROCESSING') ? 'active' : '' ?>">
-                                <span>Processing</span>
-                                <span class="order-tab-counter"><?= number_format($tabCounts['PROCESSING'] ?? 0) ?></span>
+                            <a href="orders.php?tab=SHIPPING_PENDING<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'SHIPPING_PENDING') ? 'active' : '' ?>">
+                                <span>Shipping Pending</span>
+                                <span class="order-tab-counter"><?= number_format($tabCounts['SHIPPING_PENDING'] ?? 0) ?></span>
                             </a>
                             <a href="orders.php?tab=SHIPPED<?= $search ? '&search=' . urlencode($search) : '' ?>" class="order-tab-btn <?= ($statusTab === 'SHIPPED') ? 'active' : '' ?>">
                                 <span>Shipped</span>
@@ -522,10 +527,10 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                             </a>
                         </div>
 
-                        <?php if ($statusTab === 'PENDING'): ?>
+                        <?php if ($statusTab === 'PAYMENTS'): ?>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -6px 0 14px 0;">
                                 <?php
-                                    $subBase = 'orders.php?tab=PENDING' . ($search ? '&search=' . urlencode($search) : '');
+                                    $subBase = 'orders.php?tab=PAYMENTS' . ($search ? '&search=' . urlencode($search) : '');
                                     $subItems = [
                                         'ALL' => 'All',
                                         'COD' => 'COD',
@@ -548,7 +553,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                         <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
                             <form method="GET" action="orders.php" id="orderFilterForm" style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; flex: 1;">
                                 <input type="hidden" name="tab" value="<?= htmlspecialchars($statusTab) ?>">
-                                <?php if ($statusTab === 'PENDING'): ?>
+                                <?php if ($statusTab === 'PAYMENTS'): ?>
                                     <input type="hidden" name="subtab" value="<?= htmlspecialchars($pendingSubtab) ?>">
                                 <?php endif; ?>
 
@@ -732,7 +737,19 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                             <?php 
                                                 $isSelected = ($initialOrder && $initialOrder['id'] === $order['id']);
                                                 $isRowChecked = false; // Only checked when clicked
-                                                $paymentPillClass = strtolower($order['payment_status'] ?? 'pending');
+                                                $rawPayStatus = strtoupper(trim((string)($order['payment_status'] ?? 'PENDING')));
+                                                $rawPayMethod = strtoupper(trim((string)($order['payment_method'] ?? '')));
+                                                $isPaidOrCod = ($rawPayStatus === 'PAID' || $rawPayMethod === 'COD');
+                                                $paymentPillClass = strtolower($rawPayStatus);
+                                                if ($rawPayStatus === 'PAID') {
+                                                    $paymentPillLabel = 'Paid';
+                                                } elseif ($rawPayMethod === 'COD') {
+                                                    $paymentPillLabel = 'COD';
+                                                } elseif ($rawPayStatus === 'REFUNDED') {
+                                                    $paymentPillLabel = 'Refunded';
+                                                } else {
+                                                    $paymentPillLabel = 'Abandoned';
+                                                }
                                                 $dt = new DateTime($order['created_at'], new DateTimeZone('UTC'));
                                                 $dt->setTimezone(new DateTimeZone('Asia/Kolkata'));
                                                 $datePart = $dt->format('M d, Y');
@@ -802,7 +819,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                 <td>
                                                     <span class="status-pill-dot <?= $paymentPillClass ?>">
                                                         <span class="dot"></span>
-                                                        <span><?= htmlspecialchars(ucfirst(strtolower($order['payment_status'] ?? 'Pending'))) ?></span>
+                                                        <span><?= htmlspecialchars($paymentPillLabel) ?></span>
                                                     </span>
                                                 </td>
 
@@ -822,7 +839,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                                                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                                                                 <span><?= htmlspecialchars($order['tracking_number']) ?></span>
                                                             </a>
-                                                        <?php elseif ($fulfillmentLabel === 'Pending'): ?>
+                                                        <?php elseif ($fulfillmentLabel === 'Pending' && $isPaidOrCod): ?>
                                                             <?php
                                                                 $rowShippingAddr = trim(($order['shipping_address_line1'] ?? '') . ' ' . ($order['shipping_address_line2'] ?? '') . ', ' . ($order['shipping_city'] ?? '') . ', ' . ($order['shipping_state'] ?? '') . ' - ' . ($order['shipping_postal_code'] ?? ''));
                                                                 $rowShippingName = $order['shipping_name'] ?: ($order['customer_name'] ?: 'Customer');
@@ -933,7 +950,7 @@ $initialOrder = $initialOrderId ? OrderService::getOrder($initialOrderId) : null
                             <?php
                                 $baseOrderQueryParams = [
                                     'tab' => $statusTab,
-                                    'subtab' => ($statusTab === 'PENDING') ? $pendingSubtab : null,
+                                    'subtab' => ($statusTab === 'PAYMENTS') ? $pendingSubtab : null,
                                     'search' => ($search !== '') ? $search : null,
                                     'date_range' => $dateRange,
                                     'date_from' => ($dateFrom !== '') ? $dateFrom : null,

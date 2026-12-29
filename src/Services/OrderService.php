@@ -51,8 +51,8 @@ class OrderService
         if ($tab !== 'ALL' && $tab !== '') {
             if ($tab === 'RETURNS' || $tab === 'RETURNED') {
                 $sql .= " AND (o.order_status = 'RETURNED' OR o.fulfillment_status = 'RETURNED' OR EXISTS (SELECT 1 FROM order_returns ret WHERE ret.order_id = o.id))";
-            } elseif ($tab === 'PENDING') {
-                $sql .= " AND (o.order_status = 'PENDING' OR o.order_status = 'PENDING_PAYMENT' OR o.fulfillment_status = 'PENDING') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
+            } elseif ($tab === 'PENDING' || $tab === 'PAYMENTS') {
+                $sql .= " AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
                 if ($subtab === 'COD') {
                     $sql .= " AND UPPER(COALESCE(o.payment_method, '')) = 'COD'";
                 } elseif ($subtab === 'ABANDONED') {
@@ -60,8 +60,8 @@ class OrderService
                 } elseif ($subtab === 'PAID') {
                     $sql .= " AND UPPER(COALESCE(o.payment_method, '')) != 'COD' AND UPPER(COALESCE(o.payment_status, '')) = 'PAID'";
                 }
-            } elseif ($tab === 'PROCESSING') {
-                $sql .= " AND (o.order_status = 'PROCESSING' OR o.fulfillment_status IN ('PREPARING', 'DISPATCHING')) AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
+            } elseif ($tab === 'PROCESSING' || $tab === 'SHIPPING_PENDING') {
+                $sql .= " AND o.order_status NOT IN ('SHIPPED', 'DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED') AND o.fulfillment_status NOT IN ('SHIPPED', 'DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED') AND (UPPER(COALESCE(o.payment_method, '')) = 'COD' OR UPPER(COALESCE(o.payment_status, '')) = 'PAID' OR UPPER(o.order_status) = 'PROCESSING')";
             } elseif ($tab === 'SHIPPED') {
                 $sql .= " AND (o.order_status = 'SHIPPED' OR o.fulfillment_status = 'SHIPPED') AND o.order_status != 'CANCELLED' AND o.fulfillment_status != 'CANCELLED'";
             } elseif ($tab === 'DELIVERED') {
@@ -221,8 +221,8 @@ class OrderService
         $stmt = $db->prepare("
             SELECT 
                 COUNT(*) as all_count,
-                SUM(CASE WHEN (order_status IN ('PENDING', 'PENDING_PAYMENT') OR fulfillment_status = 'PENDING') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as pending_count,
-                SUM(CASE WHEN (order_status = 'PROCESSING' OR fulfillment_status IN ('PREPARING', 'DISPATCHING')) AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as processing_count,
+                SUM(CASE WHEN order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as pending_count,
+                SUM(CASE WHEN order_status NOT IN ('SHIPPED', 'DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED') AND fulfillment_status NOT IN ('SHIPPED', 'DELIVERED', 'FULFILLED', 'CANCELLED', 'RETURNED') AND (UPPER(COALESCE(payment_method, '')) = 'COD' OR UPPER(COALESCE(payment_status, '')) = 'PAID' OR UPPER(order_status) = 'PROCESSING') THEN 1 ELSE 0 END) as processing_count,
                 SUM(CASE WHEN (order_status = 'SHIPPED' OR fulfillment_status = 'SHIPPED') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as shipped_count,
                 SUM(CASE WHEN (order_status IN ('DELIVERED', 'FULFILLED') OR fulfillment_status = 'DELIVERED') AND order_status != 'CANCELLED' AND fulfillment_status != 'CANCELLED' THEN 1 ELSE 0 END) as delivered_count,
                 SUM(CASE WHEN order_status = 'RETURNED' OR fulfillment_status = 'RETURNED' THEN 1 ELSE 0 END) as returns_count,
@@ -245,7 +245,9 @@ class OrderService
 
         return [
             'ALL' => $all,
+            'PAYMENTS' => $pending,
             'PENDING' => $pending,
+            'SHIPPING_PENDING' => $processing,
             'PROCESSING' => $processing,
             'SHIPPED' => $shipped,
             'DELIVERED' => $delivered,
@@ -253,7 +255,9 @@ class OrderService
             'CANCELLED' => $cancelled,
             'DELAYED' => $delayed,
             'all' => $all,
+            'payments' => $pending,
             'pending' => $pending,
+            'shipping_pending' => $processing,
             'processing' => $processing,
             'shipped' => $shipped,
             'delivered' => $delivered,
@@ -264,7 +268,7 @@ class OrderService
     }
 
     /**
-     * Sub-category counts within the Pending tab (All, COD, Abandoned Checkout, Paid)
+     * Sub-category counts within the Payments tab (All, COD, Abandoned Checkout, Paid)
      */
     public static function getPendingSubtabCounts(): array
     {
@@ -278,7 +282,6 @@ class OrderService
                 SUM(CASE WHEN UPPER(COALESCE(payment_method, '')) != 'COD' AND UPPER(COALESCE(payment_status, '')) = 'PAID' THEN 1 ELSE 0 END) AS paid_count
             FROM orders
             WHERE website_id = :wid
-              AND (order_status = 'PENDING' OR order_status = 'PENDING_PAYMENT' OR fulfillment_status = 'PENDING')
               AND order_status != 'CANCELLED'
               AND fulfillment_status != 'CANCELLED'
         ");
