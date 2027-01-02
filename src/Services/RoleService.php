@@ -242,6 +242,8 @@ class RoleService
                 ':created_at' => $s[10],
                 ':color' => $s[11]
             ]);
+            $db->prepare("UPDATE admin_users SET plain_password = :plain_pwd WHERE id = :id AND (plain_password IS NULL OR plain_password = '')")
+               ->execute([':plain_pwd' => $s[4], ':id' => $s[0]]);
         }
 
         // Remove legacy accounts if present
