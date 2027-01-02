@@ -48,8 +48,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
                 $allowedStores = [$allowedStores];
             }
 
-            if (empty($name) || empty($email) || empty($password)) {
-                throw new \InvalidArgumentException("Name, Email, and Password are required.");
+            if (empty($name) || empty($email) || empty($phone) || empty($password)) {
+                throw new \InvalidArgumentException("Name, Email, Mobile Number, and Password are required.");
             }
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw new \InvalidArgumentException("Please enter a valid email address.");
@@ -157,8 +157,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action'])) {
             }
             $status = trim($_POST['status'] ?? 'ACTIVE');
 
-            if (empty($userId) || empty($name) || empty($email)) {
-                throw new \InvalidArgumentException("User ID, Name, and Email are required.");
+            if (empty($userId) || empty($name) || empty($email) || empty($phone)) {
+                throw new \InvalidArgumentException("User ID, Name, Email, and Mobile Number are required.");
             }
 
             RoleService::updateUser($userId, [
@@ -1460,8 +1460,8 @@ foreach ($allRoles as $r) {
                         <input type="email" name="email" required placeholder="e.g. rahul@nutronyx.com" class="form-input">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Phone Number (Optional)</label>
-                        <input type="text" name="phone" placeholder="+91 98765 43210" class="form-input">
+                        <label class="form-label">Mobile Number *</label>
+                        <input type="tel" name="phone" required placeholder="+91 98765 43210" class="form-input">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Administrative Role *</label>
@@ -1586,8 +1586,8 @@ foreach ($allRoles as $r) {
                         <input type="email" name="email" id="editUserEmail" required class="form-input">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Phone Number</label>
-                        <input type="text" name="phone" id="editUserPhone" class="form-input">
+                        <label class="form-label">Mobile Number *</label>
+                        <input type="tel" name="phone" id="editUserPhone" required placeholder="+91 98765 43210" class="form-input">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Administrative Role *</label>
