@@ -30,9 +30,9 @@ class AuthService
             session_start();
         }
         return [
-            'id' => $_SESSION['nutronyx_admin_id'] ?? 'usr_mohith',
-            'email' => $_SESSION['nutronyx_admin_email'] ?? 'mohith@nutronyx.com',
-            'name' => $_SESSION['nutronyx_admin_name'] ?? 'Mohith',
+            'id' => $_SESSION['nutronyx_admin_id'] ?? 'usr_support',
+            'email' => $_SESSION['nutronyx_admin_email'] ?? 'support@nutronyx.in',
+            'name' => $_SESSION['nutronyx_admin_name'] ?? 'Nutronyx Super Admin',
             'role' => $_SESSION['nutronyx_admin_role'] ?? 'SUPER_ADMIN',
         ];
     }

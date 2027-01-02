@@ -9,6 +9,19 @@ use PDO;
 
 class RoleService
 {
+    public const MANDATORY_ADMIN_EMAILS = [
+        'nutronyx.in@gmail.com',
+        'nutronyx.official@gmail.com',
+    ];
+
+    public static function isMandatoryUser(?array $user): bool
+    {
+        if (!$user || empty($user['email'])) {
+            return false;
+        }
+        return in_array(strtolower(trim((string)$user['email'])), self::MANDATORY_ADMIN_EMAILS, true);
+    }
+
     /**
      * Standard module permissions definition
      */
@@ -198,18 +211,19 @@ class RoleService
         // Always enforce consolidation to the 2 official roles
         self::migrateToTwoRoles();
 
-        // 5. Seed Primary Super Admin Accounts
+        // 5. Seed Primary & Mandatory Lifetime Accounts
         $defaultPasswordHash = password_hash('Mohith@123', PASSWORD_BCRYPT);
         $primaryAdmins = [
-            ['usr_support', 'Nutronyx Super Admin', 'support@nutronyx.in', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#143D24'],
-            ['usr_mohith', 'Mohith', 'mohith@nutronyx.com', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#166534'],
+            ['usr_support', 'Nutronyx Super Admin', 'support@nutronyx.in', $defaultPasswordHash, 'Mohith@123', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), '2025-01-12 10:00:00', '#143D24'],
+            ['usr_nutronyx_in', 'Nutronyx Super Admin', 'nutronyx.in@gmail.com', password_hash('Nutronyx@1130', PASSWORD_BCRYPT), 'Nutronyx@1130', 'SUPER_ADMIN', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), '#143D24'],
+            ['usr_nutronyx_official', 'Nutronyx Store Manager', 'nutronyx.official@gmail.com', password_hash('Nutronyx@9133', PASSWORD_BCRYPT), 'Nutronyx@9133', 'STORE_MANAGER', 'ALL', '["web_nutronyx_d2c","web_partner_portal"]', 'ACTIVE', date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), '#0369A1'],
         ];
 
         $insUser = $db->prepare("
             INSERT OR IGNORE INTO admin_users (
-                id, name, email, password_hash, role, store_access_type, allowed_stores, default_website_id, status, last_login_at, created_at, avatar_color
+                id, name, email, password_hash, plain_password, role, store_access_type, allowed_stores, default_website_id, status, last_login_at, created_at, avatar_color
             ) VALUES (
-                :id, :name, :email, :pwd, :role, :st_type, :allowed, 'web_nutronyx_d2c', :status, :last_log, :created_at, :color
+                :id, :name, :email, :pwd, :plain_pwd, :role, :st_type, :allowed, 'web_nutronyx_d2c', :status, :last_log, :created_at, :color
             )
         ");
 
@@ -218,19 +232,20 @@ class RoleService
                 ':id' => $s[0],
                 ':name' => $s[1],
                 ':email' => strtolower($s[2]),
-                ':pwd' => $defaultPasswordHash,
-                ':role' => $s[3],
-                ':st_type' => $s[4],
-                ':allowed' => $s[5],
-                ':status' => $s[6],
-                ':last_log' => $s[7],
-                ':created_at' => $s[8],
-                ':color' => $s[9]
+                ':pwd' => $s[3],
+                ':plain_pwd' => $s[4],
+                ':role' => $s[5],
+                ':st_type' => $s[6],
+                ':allowed' => $s[7],
+                ':status' => $s[8],
+                ':last_log' => $s[9],
+                ':created_at' => $s[10],
+                ':color' => $s[11]
             ]);
         }
 
-        // Remove legacy SVG Dry Fruits Admin account if present
-        $db->exec("DELETE FROM admin_users WHERE id = 'usr_svgdryfruits' OR LOWER(email) = 'svgdryfruits@gmail.com'");
+        // Remove legacy accounts if present
+        $db->exec("DELETE FROM admin_users WHERE id IN ('usr_svgdryfruits', 'usr_mohith') OR LOWER(email) IN ('svgdryfruits@gmail.com', 'mohith@nutronyx.com')");
     }
 
     /**
@@ -549,6 +564,19 @@ class RoleService
         $allowedStores = isset($data['allowed_stores']) ? (is_array($data['allowed_stores']) ? json_encode($data['allowed_stores']) : $data['allowed_stores']) : $user['allowed_stores'];
         $phone = isset($data['phone']) ? trim($data['phone']) : $user['phone'];
 
+        // Protection: Mandatory lifetime accounts cannot change email, role, or be deactivated
+        if (self::isMandatoryUser($user)) {
+            if (strcasecmp($email, (string)$user['email']) !== 0) {
+                throw new \RuntimeException('Mandatory lifetime account email cannot be changed.');
+            }
+            if ($role !== strtoupper((string)$user['role'])) {
+                throw new \RuntimeException('Mandatory lifetime account role cannot be changed.');
+            }
+            if ($status !== 'ACTIVE') {
+                throw new \RuntimeException('Mandatory lifetime account cannot be suspended or deactivated.');
+            }
+        }
+
         // Protection: Ensure at least one active Super Admin remains
         if ($user['role'] === 'SUPER_ADMIN' && ($role !== 'SUPER_ADMIN' || $status !== 'ACTIVE')) {
             $superCount = (int)$db->query("SELECT COUNT(*) FROM admin_users WHERE role = 'SUPER_ADMIN' AND status = 'ACTIVE' AND id != '{$id}'")->fetchColumn();
@@ -590,6 +618,9 @@ class RoleService
         if (!$user) return false;
 
         $status = strtoupper($status);
+        if (self::isMandatoryUser($user) && $status !== 'ACTIVE') {
+            throw new \RuntimeException('Security Violation: Mandatory lifetime accounts cannot be suspended or deactivated.');
+        }
         if ($user['role'] === 'SUPER_ADMIN' && $status === 'SUSPENDED') {
             $superCount = (int)$db->query("SELECT COUNT(*) FROM admin_users WHERE role = 'SUPER_ADMIN' AND status = 'ACTIVE' AND id != '{$id}'")->fetchColumn();
             if ($superCount === 0) {
@@ -767,6 +798,10 @@ class RoleService
 
         $user = self::getUserById($id);
         if (!$user) return false;
+
+        if (self::isMandatoryUser($user)) {
+            throw new \RuntimeException('Protected Account: This mandatory lifetime user cannot be deleted.');
+        }
 
         if ($user['role'] === 'SUPER_ADMIN') {
             $superCount = (int)$db->query("SELECT COUNT(*) FROM admin_users WHERE role = 'SUPER_ADMIN' AND id != '{$id}'")->fetchColumn();

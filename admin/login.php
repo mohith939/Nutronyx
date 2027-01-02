@@ -46,14 +46,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         try {
             $db = Database::getConnection();
             $lookupEmail = strtolower($email);
-
-            if ($lookupEmail === 'nutronyx@gmail.com') {
-                $stmt = $db->prepare("SELECT * FROM admin_users WHERE LOWER(email) = 'mohith@nutronyx.com' LIMIT 1");
-                $stmt->execute();
-            } else {
-                $stmt = $db->prepare("SELECT * FROM admin_users WHERE LOWER(email) = :em LIMIT 1");
-                $stmt->execute([':em' => $lookupEmail]);
-            }
+            $stmt = $db->prepare("SELECT * FROM admin_users WHERE LOWER(email) = :em LIMIT 1");
+            $stmt->execute([':em' => $lookupEmail]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($user) {
@@ -104,11 +98,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
             } else {
                 // Check default legacy fallback
-                if ((in_array(strtolower($email), ['nutronyx@gmail.com', 'support@nutronyx.in', 'mohith@nutronyx.com'], true)) && $password === 'Mohith@123') {
+                if ($lookupEmail === 'support@nutronyx.in' && $password === 'Mohith@123') {
                     $_SESSION['nutronyx_admin_logged'] = true;
-                    $_SESSION['nutronyx_admin_id'] = ($lookupEmail === 'support@nutronyx.in') ? 'usr_support' : 'usr_mohith';
-                    $_SESSION['nutronyx_admin_email'] = $email;
-                    $_SESSION['nutronyx_admin_name'] = ($lookupEmail === 'support@nutronyx.in') ? 'Nutronyx Super Admin' : 'Nutronyx Admin';
+                    $_SESSION['nutronyx_admin_id'] = 'usr_support';
+                    $_SESSION['nutronyx_admin_email'] = 'support@nutronyx.in';
+                    $_SESSION['nutronyx_admin_name'] = 'Nutronyx Super Admin';
                     $_SESSION['nutronyx_admin_role'] = 'SUPER_ADMIN';
                     $_SESSION['nutronyx_admin_store_access'] = 'ALL';
                     $_SESSION['nutronyx_admin_allowed_stores'] = ['web_nutronyx_d2c'];

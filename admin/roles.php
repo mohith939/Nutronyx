@@ -1308,10 +1308,11 @@ foreach ($allRoles as $r) {
                                                     $lastLoginFormatted = date('d M, Y', $ts);
                                                 }
                                             }
+                                            $isMandatoryUsr = RoleService::isMandatoryUser($usr);
                                         ?>
                                             <tr>
                                                 <td style="text-align: center;">
-                                                    <input type="checkbox" name="selected_users[]" value="<?= htmlspecialchars($usr['id']) ?>" class="user-row-checkbox" onchange="updateSelectedCount()" style="cursor: pointer; accent-color: var(--gov-primary);">
+                                                    <input type="checkbox" name="selected_users[]" value="<?= htmlspecialchars($usr['id']) ?>" class="user-row-checkbox" onchange="updateSelectedCount()" <?= $isMandatoryUsr ? 'disabled title="Mandatory lifetime account"' : '' ?> style="cursor: <?= $isMandatoryUsr ? 'not-allowed' : 'pointer' ?>; accent-color: var(--gov-primary);">
                                                 </td>
                                                 <td>
                                                     <div style="display: flex; align-items: center; gap: 12px;">
@@ -1321,6 +1322,9 @@ foreach ($allRoles as $r) {
                                                         <span style="font-weight: 600; color: #111827;">
                                                             <?= htmlspecialchars($usr['name']) ?>
                                                         </span>
+                                                        <?php if ($isMandatoryUsr): ?>
+                                                            <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: #ECFDF5; color: #166534; border: 1px solid #BBF7D0; padding: 2px 7px; border-radius: 999px;">Mandatory</span>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                                 <td style="color: #4B5563;">
@@ -1363,21 +1367,27 @@ foreach ($allRoles as $r) {
                                                             <span>Reset Password</span>
                                                         </button>
                                                         <div class="dropdown-divider"></div>
-                                                        <?php if ($statusKey === 'ACTIVE'): ?>
-                                                            <button type="button" class="dropdown-item" style="color: #D97706;" onclick="submitSingleAction('toggle_user_status', {user_id: '<?= $usr['id'] ?>', new_status: 'SUSPENDED'}, 'Are you sure you want to suspend <?= htmlspecialchars($usr['name']) ?>?')">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
-                                                                <span>Suspend Account</span>
-                                                            </button>
+                                                        <?php if ($isMandatoryUsr): ?>
+                                                            <div style="padding: 6px 12px; font-size: 11.5px; color: #166534; font-weight: 600; background: #F0FDF4; border-radius: 6px; margin: 2px 6px;">
+                                                                &#128274; Mandatory Lifetime Account
+                                                            </div>
                                                         <?php else: ?>
-                                                            <button type="button" class="dropdown-item" style="color: #16A34A;" onclick="submitSingleAction('toggle_user_status', {user_id: '<?= $usr['id'] ?>', new_status: 'ACTIVE'})">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                                                <span>Activate Account</span>
+                                                            <?php if ($statusKey === 'ACTIVE'): ?>
+                                                                <button type="button" class="dropdown-item" style="color: #D97706;" onclick="submitSingleAction('toggle_user_status', {user_id: '<?= $usr['id'] ?>', new_status: 'SUSPENDED'}, 'Are you sure you want to suspend <?= htmlspecialchars($usr['name']) ?>?')">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+                                                                    <span>Suspend Account</span>
+                                                                </button>
+                                                            <?php else: ?>
+                                                                <button type="button" class="dropdown-item" style="color: #16A34A;" onclick="submitSingleAction('toggle_user_status', {user_id: '<?= $usr['id'] ?>', new_status: 'ACTIVE'})">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                                    <span>Activate Account</span>
+                                                                </button>
+                                                            <?php endif; ?>
+                                                            <button type="button" class="dropdown-item danger" onclick="submitSingleAction('delete_user', {user_id: '<?= $usr['id'] ?>'}, 'Are you sure you want to delete this admin account permanently?')">
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                                                <span>Delete User</span>
                                                             </button>
                                                         <?php endif; ?>
-                                                        <button type="button" class="dropdown-item danger" onclick="submitSingleAction('delete_user', {user_id: '<?= $usr['id'] ?>'}, 'Are you sure you want to delete this admin account permanently?')">
-                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                                            <span>Delete User</span>
-                                                        </button>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -1731,7 +1741,7 @@ foreach ($allRoles as $r) {
             <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 10px; padding: 16px; margin-bottom: 20px;">
                 <div style="font-size: 12px; font-weight: 600; color: #6B7280; text-transform: uppercase; margin-bottom: 10px;">Security Credentials</div>
                 <div style="font-size: 13px; color: #374151; line-height: 1.8;">
-                    <div><strong>User ID:</strong> <code id="drawerUserId" style="font-family: monospace;">usr_mohith</code></div>
+                    <div><strong>User ID:</strong> <code id="drawerUserId" style="font-family: monospace;">usr_nutronyx_in</code></div>
                     <div><strong>Phone:</strong> <span id="drawerPhone">—</span></div>
                     <div><strong>Store Scope:</strong> <span id="drawerStoreScope">All Stores</span></div>
                     <div><strong>Last Login:</strong> <span id="drawerLastLogin">Today, 11:24 AM</span></div>
